@@ -108,8 +108,8 @@ export function TherapyToysPage() {
         const t = new Date(dateStr).getTime();
         return Number.isNaN(t) ? 0 : t;
       };
-      const timeA = parseTime(a.createdAt);
-      const timeB = parseTime(b.createdAt);
+      const timeA = parseTime(a.toyDate || a.createdAt);
+      const timeB = parseTime(b.toyDate || b.createdAt);
       if (timeA !== timeB) {
         return sortByTime === 'old-to-new' ? timeA - timeB : timeB - timeA;
       }

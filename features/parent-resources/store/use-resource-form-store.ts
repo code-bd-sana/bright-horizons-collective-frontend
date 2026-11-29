@@ -12,6 +12,17 @@ import {
   getUiTierFromAccessLevel,
 } from '../model/parent-resource.types';
 
+export function toDateInputValue(dateStr?: string | Date | null): string {
+  if (!dateStr) return new Date().toISOString().split('T')[0];
+  try {
+    const d = new Date(dateStr);
+    if (isNaN(d.getTime())) return new Date().toISOString().split('T')[0];
+    return d.toISOString().split('T')[0];
+  } catch {
+    return new Date().toISOString().split('T')[0];
+  }
+}
+
 export interface ResourceFormState {
   // Step 1: Basic Info
   title: string;
@@ -20,6 +31,7 @@ export interface ResourceFormState {
   resourceType: UiResourceType;
   author: string;
   readingTime: string;
+  resourceDate: string;
   coverImageUrl: string;
   coverImageFile: File | null;
   coverImageName: string;
@@ -58,6 +70,7 @@ export interface ResourceFormState {
       resourceType: UiResourceType;
       author: string;
       readingTime: string;
+      resourceDate: string;
       coverImageUrl: string;
       coverImageFile: File | null;
       coverImageName: string;
@@ -87,6 +100,7 @@ const initialState = {
   resourceType: 'Article' as UiResourceType,
   author: 'Sarah K.',
   readingTime: '',
+  resourceDate: toDateInputValue(),
   coverImageUrl: '',
   coverImageFile: null,
   coverImageName: '',
@@ -146,6 +160,7 @@ export const useResourceFormStore = create<ResourceFormState>((set, get) => ({
       resourceType: BACKEND_TO_UI_RESOURCE_TYPE[resource.resourceType] || 'Article',
       author: resource.author || 'Sarah K.',
       readingTime: resource.estimatedReadTime || '',
+      resourceDate: toDateInputValue(resource.resourceDate || resource.createdAt),
       coverImageUrl: resource.coverImageUrl || '',
       coverImageFile: null,
       coverImageName: resource.coverImageUrl ? resource.coverImageUrl.split('/').pop() || '' : '',
@@ -170,6 +185,7 @@ export const useResourceFormStore = create<ResourceFormState>((set, get) => ({
       resourceType: UI_TO_BACKEND_RESOURCE_TYPE[state.resourceType] || 'ARTICLE',
       author: state.author.trim() || undefined,
       estimatedReadTime: state.readingTime.trim() || undefined,
+      resourceDate: state.resourceDate ? new Date(state.resourceDate).toISOString() : undefined,
       coverImageUrl: state.coverImageUrl.trim() || undefined,
       content: state.content.trim() || undefined,
       attachments: state.attachments.map(({ name, url, size, type }) => ({

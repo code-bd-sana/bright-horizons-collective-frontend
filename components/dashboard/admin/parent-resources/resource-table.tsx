@@ -205,9 +205,9 @@ export function ResourceTable({
                       </span>
                     </p>
                     <p>
-                      Updated{' '}
+                      Date{' '}
                       <span className="mt-1 block font-medium text-[#263238]">
-                        {formatDate(resource.updatedAt)}
+                        {formatDate(resource.resourceDate || resource.createdAt)}
                       </span>
                     </p>
                   </div>
@@ -243,7 +243,7 @@ export function ResourceTable({
               <div role="columnheader">Membership</div>
               <div role="columnheader">Attachments</div>
               <div role="columnheader">Status</div>
-              <div role="columnheader">Last Updated</div>
+              <div role="columnheader">Date</div>
               <div role="columnheader" className="text-right">
                 Actions
               </div>
@@ -326,9 +326,9 @@ export function ResourceTable({
                         <StatusBadge status={resource.status} />
                       </div>
 
-                      {/* Last Updated */}
+                      {/* Date */}
                       <div role="cell" className="whitespace-nowrap text-xs text-[#607d8b]">
-                        {formatDate(resource.updatedAt)}
+                        {formatDate(resource.resourceDate || resource.createdAt)}
                       </div>
 
                       {/* Actions */}

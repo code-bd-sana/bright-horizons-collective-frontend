@@ -60,6 +60,7 @@ export type ParentResource = {
   seoDescription?: string | null;
   status: ContentStatus;
   isFavorited?: boolean;
+  resourceDate?: string | null;
   createdAt: string;
   updatedAt: string;
 };
@@ -79,6 +80,7 @@ export type CreateParentResourceInput = {
   accessLevel: MembershipTier[];
   seoTitle?: string;
   seoDescription?: string;
+  resourceDate?: string;
   status?: ContentStatus;
 };
 

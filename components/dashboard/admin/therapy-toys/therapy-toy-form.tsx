@@ -20,6 +20,41 @@ import type { TherapyToy, TherapyToyStatus } from '@/features/therapy-toys/model
 
 const developmentAreas = ['Fine Motor', 'Gross Motor', 'Sensory', 'Visual Motor', 'Regulation'];
 
+const ageYearOptions = Array.from({ length: 18 }, (_, i) => ({
+  label: `${i} ${i === 1 ? 'Year' : 'Years'}`,
+  value: String(i),
+}));
+
+const ageMonthOptions = Array.from({ length: 12 }, (_, i) => ({
+  label: `${i + 1} ${i + 1 === 1 ? 'Month' : 'Months'}`,
+  value: String(i + 1),
+}));
+
+function decomposeAgeMonths(
+  totalMonths?: number | null,
+  fallbackYears = 0,
+  fallbackMonths = 1
+): { years: string; months: string } {
+  if (totalMonths === undefined || totalMonths === null || isNaN(totalMonths)) {
+    return { years: String(fallbackYears), months: String(fallbackMonths) };
+  }
+  const safeMonths = Math.max(1, Math.min(216, totalMonths));
+  const y = Math.floor((safeMonths - 1) / 12);
+  const m = ((safeMonths - 1) % 12) + 1;
+  return { years: String(y), months: String(m) };
+}
+
+function toDateInputValue(dateStr?: string | Date | null): string {
+  if (!dateStr) return new Date().toISOString().split('T')[0];
+  try {
+    const d = new Date(dateStr);
+    if (isNaN(d.getTime())) return new Date().toISOString().split('T')[0];
+    return d.toISOString().split('T')[0];
+  } catch {
+    return new Date().toISOString().split('T')[0];
+  }
+}
+
 const formSchema = z
   .object({
     name: z.string().trim().min(1, 'Please enter a toy name.').max(200),
@@ -38,23 +73,25 @@ const formSchema = z
           /^\d+(?:\.\d{1,2})?$/.test(value.replace(/^\$/, ''))
         );
       }, 'Enter a valid US dollar amount.'),
-    minAgeMonths: z
-      .string()
-      .trim()
-      .min(1, 'Please enter a minimum age.')
-      .refine((value) => /^\d+$/.test(value), 'Use a whole number of months.'),
-    maxAgeMonths: z
-      .string()
-      .trim()
-      .min(1, 'Please enter a maximum age.')
-      .refine((value) => /^\d+$/.test(value), 'Use a whole number of months.'),
+    toyDate: z.string().min(1, 'Please select a toy date.'),
+    startAgeYears: z.string().min(1, 'Please select starting year.'),
+    startAgeMonths: z.string().min(1, 'Please select starting month.'),
+    endAgeYears: z.string().min(1, 'Please select ending year.'),
+    endAgeMonths: z.string().min(1, 'Please select ending month.'),
     affiliateLink: z.string().trim().url('Please enter a valid affiliate link.'),
     imageUrl: z.string().url().nullable(),
   })
-  .refine((value) => Number(value.maxAgeMonths) >= Number(value.minAgeMonths), {
-    message: 'Maximum age must be greater than or equal to minimum age.',
-    path: ['maxAgeMonths'],
-  })
+  .refine(
+    (value) => {
+      const startTotal = Number(value.startAgeYears) * 12 + Number(value.startAgeMonths);
+      const endTotal = Number(value.endAgeYears) * 12 + Number(value.endAgeMonths);
+      return endTotal >= startTotal;
+    },
+    {
+      message: 'Ending age must be greater than or equal to starting age.',
+      path: ['endAgeYears'],
+    }
+  )
   .refine(
     (value) => value.developmentArea !== 'Other' || Boolean(value.customDevelopmentArea?.trim()),
     {
@@ -246,15 +283,101 @@ function ToyFields({
         </label>
       ) : null}
       <div className="mt-4 grid gap-4 xl:grid-cols-2 xl:gap-5">
+        <div>
+          <span className={fieldLabelClassName}>Starting Age *</span>
+          <div className="mt-1.5 grid grid-cols-2 gap-3">
+            <div className="relative">
+              <select
+                {...register('startAgeYears')}
+                className={`${inputClassName} appearance-none pr-8`}
+              >
+                {ageYearOptions.map((opt) => (
+                  <option key={opt.value} value={opt.value}>
+                    {opt.label}
+                  </option>
+                ))}
+              </select>
+              <ChevronDown
+                aria-hidden="true"
+                className="pointer-events-none absolute right-3 top-1/2 size-3.5 -translate-y-1/2 text-[#607d8b]"
+                strokeWidth={1.8}
+              />
+            </div>
+            <div className="relative">
+              <select
+                {...register('startAgeMonths')}
+                className={`${inputClassName} appearance-none pr-8`}
+              >
+                {ageMonthOptions.map((opt) => (
+                  <option key={opt.value} value={opt.value}>
+                    {opt.label}
+                  </option>
+                ))}
+              </select>
+              <ChevronDown
+                aria-hidden="true"
+                className="pointer-events-none absolute right-3 top-1/2 size-3.5 -translate-y-1/2 text-[#607d8b]"
+                strokeWidth={1.8}
+              />
+            </div>
+          </div>
+          {(errors.startAgeYears || errors.startAgeMonths) && (
+            <span className="mt-1 block font-manrope text-xs text-[#b24b4b]">
+              {errors.startAgeYears?.message || errors.startAgeMonths?.message}
+            </span>
+          )}
+        </div>
+
+        <div>
+          <span className={fieldLabelClassName}>Ending Age *</span>
+          <div className="mt-1.5 grid grid-cols-2 gap-3">
+            <div className="relative">
+              <select
+                {...register('endAgeYears')}
+                className={`${inputClassName} appearance-none pr-8`}
+              >
+                {ageYearOptions.map((opt) => (
+                  <option key={opt.value} value={opt.value}>
+                    {opt.label}
+                  </option>
+                ))}
+              </select>
+              <ChevronDown
+                aria-hidden="true"
+                className="pointer-events-none absolute right-3 top-1/2 size-3.5 -translate-y-1/2 text-[#607d8b]"
+                strokeWidth={1.8}
+              />
+            </div>
+            <div className="relative">
+              <select
+                {...register('endAgeMonths')}
+                className={`${inputClassName} appearance-none pr-8`}
+              >
+                {ageMonthOptions.map((opt) => (
+                  <option key={opt.value} value={opt.value}>
+                    {opt.label}
+                  </option>
+                ))}
+              </select>
+              <ChevronDown
+                aria-hidden="true"
+                className="pointer-events-none absolute right-3 top-1/2 size-3.5 -translate-y-1/2 text-[#607d8b]"
+                strokeWidth={1.8}
+              />
+            </div>
+          </div>
+          {(errors.endAgeYears || errors.endAgeMonths) && (
+            <span className="mt-1 block font-manrope text-xs text-[#b24b4b]">
+              {errors.endAgeYears?.message || errors.endAgeMonths?.message}
+            </span>
+          )}
+        </div>
+      </div>
+      <div className="mt-4">
         <label className="block">
-          <span className={fieldLabelClassName}>Min Age (months)</span>
-          <input {...register('minAgeMonths')} inputMode="numeric" className={inputClassName} />
-          <FieldError message={errors.minAgeMonths?.message} />
-        </label>
-        <label className="block">
-          <span className={fieldLabelClassName}>Max Age (months)</span>
-          <input {...register('maxAgeMonths')} inputMode="numeric" className={inputClassName} />
-          <FieldError message={errors.maxAgeMonths?.message} />
+          <span className={fieldLabelClassName}>Toy Date *</span>
+          <input type="date" {...register('toyDate')} className={inputClassName} />
+          <FieldError message={errors.toyDate?.message} />
         </label>
       </div>
       <ImageField
@@ -290,6 +413,9 @@ export function TherapyToyForm({ toy, isLoading = false }: TherapyToyFormProps) 
     updateToy.isPending ||
     uploadImage.isPending ||
     deleteImage.isPending;
+  const startAge = decomposeAgeMonths(toy?.minAgeMonths, 0, 1);
+  const endAge = decomposeAgeMonths(toy?.maxAgeMonths, 2, 12);
+
   const form = useForm<FormValues>({
     resolver: zodResolver(formSchema),
     mode: 'onBlur',
@@ -304,8 +430,11 @@ export function TherapyToyForm({ toy, isLoading = false }: TherapyToyFormProps) 
       customDevelopmentArea:
         toy && !developmentAreas.includes(toy.developmentArea) ? toy.developmentArea : '',
       price: toy?.price?.toFixed(2) ?? '',
-      minAgeMonths: toy ? String(toy.minAgeMonths) : '',
-      maxAgeMonths: toy ? String(toy.maxAgeMonths) : '',
+      toyDate: toDateInputValue(toy?.toyDate || toy?.createdAt),
+      startAgeYears: startAge.years,
+      startAgeMonths: startAge.months,
+      endAgeYears: endAge.years,
+      endAgeMonths: endAge.months,
       affiliateLink: toy?.affiliateLink ?? '',
       imageUrl: toy?.imageUrl ?? null,
     },
@@ -345,13 +474,18 @@ export function TherapyToyForm({ toy, isLoading = false }: TherapyToyFormProps) 
       if (!toy && !imageUrl) {
         throw new Error('Please upload one image before creating the therapy toy.');
       }
+      const minAgeMonths = Number(values.startAgeYears) * 12 + Number(values.startAgeMonths);
+      const maxAgeMonths = Number(values.endAgeYears) * 12 + Number(values.endAgeMonths);
+      const toyDate = values.toyDate ? new Date(values.toyDate).toISOString() : undefined;
+
       const payload = {
         name: values.name.trim(),
         description: values.description.trim(),
         developmentArea,
         price: Number(values.price.replace(/^\$/, '')),
-        minAgeMonths: Number(values.minAgeMonths),
-        maxAgeMonths: Number(values.maxAgeMonths),
+        minAgeMonths,
+        maxAgeMonths,
+        toyDate,
         affiliateLink: values.affiliateLink.trim(),
         imageUrl: imageUrl ?? undefined,
         status,

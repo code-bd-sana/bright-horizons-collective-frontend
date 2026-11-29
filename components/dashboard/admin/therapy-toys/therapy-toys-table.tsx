@@ -107,7 +107,7 @@ export function TherapyToysTable({
               <div className="min-w-0 flex-1">
                 <h2 className="font-manrope text-sm font-semibold text-[#263238]">{toy.name}</h2>
                 <p className="mt-1 font-manrope text-xs text-[#607d8b]">
-                  {toy.developmentArea} · {age(toy)}
+                  {toy.developmentArea} · {age(toy)} · {date(toy.toyDate || toy.createdAt)}
                 </p>
               </div>
               <span
@@ -174,7 +174,7 @@ export function TherapyToysTable({
               <th>Age Range</th>
               <th>Membership</th>
               <th>Status</th>
-              <th>Last Updated</th>
+              <th>Date</th>
               <th>Actions</th>
             </tr>
           </thead>
@@ -208,7 +208,7 @@ export function TherapyToysTable({
                     {statusLabel(toy.status)}
                   </span>
                 </td>
-                <td>{date(toy.updatedAt)}</td>
+                <td>{date(toy.toyDate || toy.createdAt)}</td>
                 <td>
                   <div className="flex gap-1">
                     <button

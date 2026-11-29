@@ -2,6 +2,7 @@ export const THERAPY_TOY_STATUSES = ['DRAFT', 'PUBLISHED', 'ARCHIVED'] as const;
 export const MEMBERSHIP_TIERS = ['LITTLE_STEPS', 'GROW_TOGETHER', 'PERSONALIZED_PATHWAYS'] as const;
 export const THERAPY_TOY_SORT_FIELDS = [
   'createdAt',
+  'toyDate',
   'updatedAt',
   'name',
   'developmentArea',
@@ -30,6 +31,7 @@ export interface TherapyToy {
   affiliateLink: string | null;
   accessLevel: MembershipTier[];
   status: TherapyToyStatus;
+  toyDate?: string | null;
   createdAt: string;
   updatedAt: string;
 }
@@ -91,6 +93,7 @@ export interface CreateTherapyToyInput {
   affiliateLink?: string;
   accessLevel?: MembershipTier[];
   status?: TherapyToyStatus;
+  toyDate?: string;
 }
 
 export type UpdateTherapyToyInput = Omit<Partial<CreateTherapyToyInput>, 'imageUrl'> & {

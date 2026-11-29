@@ -5,6 +5,7 @@ import {
   useSaveResourceDraft,
   useUploadParentResourceFile,
   UI_TO_BACKEND_RESOURCE_TYPE,
+  toDateInputValue,
 } from '@/features/parent-resources';
 import { DynamicForm } from '@/components/ui/dynamic-form';
 import { ChevronDown, FileText, ImageUp, Loader2 } from 'lucide-react';
@@ -37,6 +38,7 @@ const basicInfoSchema = z
     resourceType: z.enum(resourceTypes, { message: 'Please select a resource type.' }),
     author: z.string().trim().min(1, 'Please enter an author.'),
     readingTime: z.string().trim().min(1, 'Please enter an estimated reading time.'),
+    resourceDate: z.string().min(1, 'Please select a resource date.'),
     coverImage: z.unknown().optional(),
   })
   .refine(
@@ -66,6 +68,7 @@ export function AddResourceBasicInfo() {
     resourceType,
     author,
     readingTime,
+    resourceDate,
     coverImageUrl,
     coverImageName,
     editingResourceId,
@@ -94,6 +97,7 @@ export function AddResourceBasicInfo() {
       resourceType: data.resourceType,
       author: data.author,
       readingTime: data.readingTime,
+      resourceDate: data.resourceDate,
     });
     toast.success(`Basic info for “${data.title}” saved.`);
     router.push('/dashboard/admin/parent-resources/add-resource/content');
@@ -126,6 +130,7 @@ export function AddResourceBasicInfo() {
           resourceType: resourceType || 'Article',
           author: author || 'Sarah K.',
           readingTime: readingTime || '',
+          resourceDate: resourceDate || toDateInputValue(),
           coverImage: undefined,
         }}
         fields={[]}
@@ -259,6 +264,24 @@ export function AddResourceBasicInfo() {
                       className={`mt-1.5 ${inputClassName}`}
                       placeholder="e.g. 8 min read"
                     />
+                  </label>
+                </div>
+
+                <div className="max-w-179.5">
+                  <label className="block">
+                    <span className="font-manrope text-sm font-semibold leading-5">
+                      Resource Date *
+                    </span>
+                    <input
+                      type="date"
+                      {...form.register('resourceDate')}
+                      className={`mt-1.5 ${inputClassName}`}
+                    />
+                    {form.formState.errors.resourceDate && (
+                      <span className="mt-1 block font-manrope text-xs text-[#b24b4b]">
+                        {form.formState.errors.resourceDate.message}
+                      </span>
+                    )}
                   </label>
                 </div>
 
