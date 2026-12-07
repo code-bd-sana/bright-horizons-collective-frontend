@@ -151,13 +151,16 @@ function DesktopHero({
 
         <div className="absolute left-[calc(50%-0.5px)] top-[148px] z-20 flex -translate-x-1/2 flex-col items-center gap-8 text-center">
           <div className="flex w-[965px] flex-col items-center gap-4">
-            <div className="flex w-[178px] items-center gap-2.5 rounded-xl border border-[#E8EBE8] bg-white px-2 py-1.5 font-manrope text-sm leading-5.5 tracking-[-0.084px] shadow-sm">
-              <span className="flex items-center gap-1">
+            <div className="w-[278px] text-center gap-2.5 rounded-xl border border-[#E8EBE8] bg-white px-2 py-1.5 font-manrope text-sm leading-5.5 tracking-[-0.084px] shadow-sm">
+              {/* <span className="flex items-center gap-1">
                 <Image src={heroAssets.ratingStar} alt="" width={16} height={16} />
                 {rating}
-              </span>
-              <Image src={heroAssets.divider} alt="" width={1} height={10} className="h-2.5 w-px" />
-              <span>{familyCount}</span>
+              </span> */}
+              {/* <Image src={heroAssets.divider} alt="" width={1} height={10} className="h-2.5 w-px" /> */}
+              {/* <span>{familyCount}</span> */}
+              <div>
+                <p>All Memberships Free through 12/31/26</p>
+              </div>
             </div>
 
             <div className="relative">
