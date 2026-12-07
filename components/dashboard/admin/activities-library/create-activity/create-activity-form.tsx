@@ -54,22 +54,25 @@ const ageYearOptions = Array.from({ length: 18 }, (_, i) => ({
   value: String(i),
 }));
 
-const ageMonthOptions = Array.from({ length: 12 }, (_, i) => ({
-  label: `${i + 1} ${i + 1 === 1 ? 'Month' : 'Months'}`,
-  value: String(i + 1),
+const ageMonthOptions = Array.from({ length: 13 }, (_, i) => ({
+  label: `${i} ${i === 1 ? 'Month' : 'Months'}`,
+  value: String(i),
 }));
 
 function decomposeAgeMonths(
   totalMonths?: number | null,
   fallbackYears = 0,
-  fallbackMonths = 1
+  fallbackMonths = 0
 ): { years: string; months: string } {
   if (totalMonths === undefined || totalMonths === null || isNaN(totalMonths)) {
     return { years: String(fallbackYears), months: String(fallbackMonths) };
   }
-  const safeMonths = Math.max(1, Math.min(216, totalMonths));
-  const y = Math.floor((safeMonths - 1) / 12);
-  const m = ((safeMonths - 1) % 12) + 1;
+  const safeMonths = Math.max(0, Math.min(216, totalMonths));
+  if (safeMonths > 204) {
+    return { years: '17', months: String(safeMonths - 17 * 12) };
+  }
+  const y = Math.floor(safeMonths / 12);
+  const m = safeMonths % 12;
   return { years: String(y), months: String(m) };
 }
 
@@ -178,9 +181,9 @@ function getInitialFormValues(activity?: Activity, isDuplicate = false): Activit
       customCategory: '',
       activityDate: toDateInputValue(),
       startAgeYears: '0',
-      startAgeMonths: '1',
-      endAgeYears: '2',
-      endAgeMonths: '12',
+      startAgeMonths: '0',
+      endAgeYears: '3',
+      endAgeMonths: '0',
       developmentGoal: '',
       materialsSummary: '',
       otDesigned: 'Therapist-approved',
@@ -207,8 +210,8 @@ function getInitialFormValues(activity?: Activity, isDuplicate = false): Activit
       )?.value ?? activity.developmentCategory)
     : 'Other';
 
-  const startAge = decomposeAgeMonths(activity.minAgeMonths, 0, 1);
-  const endAge = decomposeAgeMonths(activity.maxAgeMonths, 2, 12);
+  const startAge = decomposeAgeMonths(activity.minAgeMonths, 0, 0);
+  const endAge = decomposeAgeMonths(activity.maxAgeMonths, 3, 0);
 
   return {
     title: isDuplicate ? `${activity.title} (Copy)` : activity.title,
