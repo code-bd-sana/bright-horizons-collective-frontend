@@ -9,7 +9,7 @@ function FounderHeading() {
         Who we are
       </span>
       <h2 className="font-nunito text-[clamp(28px,5vw,48px)] leading-[1.16] font-semibold tracking-[-0.48px] text-[#263238]">
-        The person behind the plan
+        Meet the OT Behind Bright Horizons Collective.
       </h2>
     </header>
   );
@@ -26,7 +26,7 @@ const credentialsList = [
 
 function Credentials() {
   return (
-    <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 border-t border-l border-[#F5C4B2] w-full max-w-[600px]">
+    <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 border-t border-l border-[#F5C4B2] w-full max-w-150">
       {credentialsList.map((cred) => (
         <div
           key={cred}
@@ -43,7 +43,7 @@ function Credentials() {
 
 function FounderCopy() {
   return (
-    <div className="flex w-full max-w-[719px] flex-col items-start gap-6">
+    <div className="flex w-full max-w-179.75 flex-col items-start gap-6">
       <div className="flex w-full flex-col gap-5 sm:gap-6">
         <div className="w-full font-manrope text-sm sm:text-base lg:text-lg leading-relaxed lg:leading-6.75 tracking-[-0.27px] text-[#263238] space-y-4">
           <p className="font-medium text-lg sm:text-xl text-[#174A4D]">Hi, I&apos;m Jaicy.</p>
@@ -62,13 +62,13 @@ function FounderCopy() {
             creating meaningful moments together.
           </p>
         </div>
-        <div className="w-full max-w-[531px]">
+        <div className="w-full max-w-132.75">
           <Image
             src={`${assetBase}-line4.svg`}
             alt=""
             width={531}
             height={18}
-            className="h-auto w-full max-w-[531px] object-contain"
+            className="h-auto w-full max-w-132.75 object-contain"
           />
         </div>
       </div>
@@ -85,9 +85,9 @@ function FounderCopy() {
 
 function FounderPortrait() {
   return (
-    <div className="relative h-full w-[430px] shrink-0">
+    <div className="relative h-full w-107.5 shrink-0">
       <div
-        className="absolute -left-[66.33px] top-[43.95px] size-[552.748px]"
+        className="absolute left-[-66.33px] top-[43.95px] size-[552.748px]"
         style={{
           maskImage: `url('${assetBase}-image130.svg')`,
           maskPosition: '81.269px 86.005px',
@@ -129,10 +129,10 @@ function FounderPortrait() {
 
 function DesktopFounder() {
   return (
-    <div className="relative mx-auto hidden h-[903px] max-w-[1920px] min-[1600px]:block">
+    <div className="relative mx-auto hidden h-225.75 max-w-[1920px] min-[1600px]:block">
       <div className="flex h-full flex-col items-center gap-20 bg-[#F6E6D4] p-20">
         <FounderHeading />
-        <div className="flex w-[1214px] items-center justify-between self-center">
+        <div className="flex w-303.5 items-center justify-between self-center">
           <FounderCopy />
           <div className="flex self-stretch">
             <FounderPortrait />
@@ -145,8 +145,8 @@ function DesktopFounder() {
 
 function CompactFounderPortrait() {
   return (
-    <div className="relative h-[424px] w-[344px] max-[360px]:h-[356px] max-[360px]:w-[287px] sm:h-[530px] sm:w-[430px]">
-      <div className="absolute left-0 top-0 h-[530px] w-[430px] origin-top-left scale-80 max-[360px]:scale-[0.67] sm:scale-100">
+    <div className="relative h-1063w-86-[360px]:h-[356px] max-[360px]:w-71.75 sm:h-132.5 sm:w-107.5">
+      <div className="absolute left-0 top-0 h-132.5 w-107.5 origin-top-left scale-80 max-[360px]:scale-[0.67] sm:scale-100">
         <FounderPortrait />
       </div>
     </div>
