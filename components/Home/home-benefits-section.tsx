@@ -1,4 +1,5 @@
 import Image from 'next/image';
+import Link from 'next/link';
 
 const assetBase = '/Home/figma-home-1183-11227-img';
 
@@ -58,13 +59,48 @@ const parentMask = {
   WebkitMaskSize: '380.289px 430.558px',
 };
 
-type BenefitCaptionProps = {
-  className: string;
+type BenefitItem = {
+  title: string;
+  description: string;
   color: string;
   contentWidth: number;
-  description: string;
-  title: string;
+  href: string;
 };
+
+const benefits: BenefitItem[] = [
+  {
+    title: 'Parent Resources',
+    description:
+      'OT-written guides, milestone tools, and everyday strategies tailored to your child’s real-life routines.',
+    color: '#FEEED7',
+    contentWidth: 293,
+    href: '/explore?tab=parent-resources',
+  },
+  {
+    title: 'Explore',
+    description:
+      'Browse activities, play invitations, and therapist-picked toys filtered by age, skill, and goal.',
+    color: '#FFE3E2',
+    contentWidth: 297,
+    href: '/explore',
+  },
+  {
+    title: 'Toolkits',
+    description:
+      'Comprehensive printable packs and curated bundles designed to simplify big emotions, sleep, sensory play, and more.',
+    color: '#D5E5E5',
+    contentWidth: 288,
+    href: '/explore?tab=parent-resources',
+  },
+  {
+    title: 'Free Resources',
+    description:
+      'Start right away with free checklists, quick play prompts, and practical OT activities at no cost.',
+    color: '#F7FEE7',
+    contentWidth: 294,
+    href: '/explore?tab=activities',
+  },
+];
 
 function BenefitCaption({
   className,
@@ -72,11 +108,17 @@ function BenefitCaption({
   contentWidth,
   description,
   title,
-}: BenefitCaptionProps) {
+}: {
+  className: string;
+  color: string;
+  contentWidth: number;
+  description: string;
+  title: string;
+}) {
   return (
-    <article className={`absolute h-[282px] w-[422px] overflow-hidden ${className}`}>
+    <article className={`absolute h-70.5 w-105.5 overflow-hidden ${className}`}>
       <div
-        className="absolute left-0 top-[-265px] h-[547px] w-[422px] rounded-[249px]"
+        className="absolute left-0 -top-66.25 h-136.75 w-105.5 rounded-[249px]"
         style={{ backgroundColor: color }}
       />
       <div
@@ -96,151 +138,124 @@ function BenefitCaption({
 
 function BenefitsHeading() {
   return (
-    <header className="flex w-full items-start justify-between">
+    <header className="flex w-full items-start justify-between gap-10">
       <div className="flex flex-col items-start gap-4">
-        <span className="rounded-xl border border-[#FAE1D9] bg-[#FCE9E3] px-2 py-1.5 font-manrope text-sm leading-5.5 tracking-[-0.084px] text-[#614840]">
-          Feature
+        <span className="rounded-xl border border-[#FAE1D9] bg-[#FCE9E3] px-2.5 py-1 font-manrope text-sm leading-5.5 tracking-[-0.084px] text-[#614840]">
+          What You&apos;ll Find
         </span>
-        <h2 className="whitespace-nowrap font-nunito text-5xl font-semibold leading-14 tracking-[-0.48px] text-[#263238]">
-          Designed to Make Every Week Easier
+        <h2 className="font-nunito text-5xl font-semibold leading-14 tracking-[-0.48px] text-[#263238]">
+          Practical Support Made Simple
         </h2>
       </div>
-      <p className="w-[571px] font-manrope text-base leading-6 tracking-[-0.176px] text-[#515B60]">
-        From customized weekly developmental plans to expert OT guidance and evidence-based
-        resources, you&apos;ll have everything you need to confidently support your child&apos;s
-        growth every step of the way.
+      <p className="w-142.75 shrink-0 font-manrope text-base leading-6 tracking-[-0.176px] text-[#515B60]">
+        Whether you&apos;re looking for free starter activities, targeted parent guides, or
+        comprehensive toolkits, explore trusted OT resources built for everyday family life.
       </p>
     </header>
   );
 }
 
 function BenefitArtwork() {
-  return (
-    <div className="relative h-[533px] w-full">
-      <div className="absolute left-[4.98px] top-3 size-[406px]" style={weeklyMask}>
-        <Image
-          src={`${assetBase}-image108.png`}
-          alt=""
-          fill
-          sizes="406px"
-          className="pointer-events-none object-cover"
-        />
-      </div>
+  const leftPositions = ['left-0', 'left-[446px]', 'left-[892px]', 'left-[1338px]'];
 
-      <div className="absolute left-[430px] top-[-104px] flex size-[502.361px] items-center justify-center">
-        <div className="relative size-[469.089px] rotate-[4.22deg]" style={activityMask}>
+  return (
+    <div className="relative h-133.25 w-full">
+      <Link href={benefits[0].href} className="block" aria-label={`Explore ${benefits[0].title}`}>
+        <div className="absolute left-[4.98px] top-3 size-101.5" style={weeklyMask}>
           <Image
-            src={`${assetBase}-image114.png`}
+            src={`${assetBase}-image108.png`}
             alt=""
             fill
-            sizes="469px"
+            sizes="406px"
             className="pointer-events-none object-cover"
           />
         </div>
-      </div>
-
-      <div className="absolute left-[801.98px] top-[-132px] size-[530px]" style={developmentMask}>
-        <Image
-          src={`${assetBase}-image113.png`}
-          alt=""
-          fill
-          sizes="530px"
-          className="pointer-events-none object-cover"
+        <BenefitCaption
+          className={`${leftPositions[0]} top-62.75`}
+          color={benefits[0].color}
+          contentWidth={benefits[0].contentWidth}
+          title={benefits[0].title}
+          description={benefits[0].description}
         />
-      </div>
+      </Link>
 
-      <div className="absolute left-[1342px] top-[-14px] size-[416.606px]" style={parentMask}>
-        <Image
-          src={`${assetBase}-image112.png`}
-          alt=""
-          fill
-          sizes="417px"
-          className="pointer-events-none object-cover"
+      <Link href={benefits[1].href} className="block" aria-label={`Explore ${benefits[1].title}`}>
+        <div className="absolute left-107.5 -top-26 flex size-[502.361px] items-center justify-center">
+          <div className="relative size-[469.089px] rotate-[4.22deg]" style={activityMask}>
+            <Image
+              src={`${assetBase}-image114.png`}
+              alt=""
+              fill
+              sizes="469px"
+              className="pointer-events-none object-cover"
+            />
+          </div>
+        </div>
+        <BenefitCaption
+          className={`${leftPositions[1]} top-62.75`}
+          color={benefits[1].color}
+          contentWidth={benefits[1].contentWidth}
+          title={benefits[1].title}
+          description={benefits[1].description}
         />
-      </div>
+      </Link>
 
-      <BenefitCaption
-        className="left-0 top-[251px]"
-        color="#FEEED7"
-        contentWidth={293}
-        title="Weekly Plan"
-        description="One personalized developmental plan every week with daily activities, caregiver tips, and expert guidance tailored to your child."
-      />
-      <BenefitCaption
-        className="left-[446px] top-[251px]"
-        color="#FFE3E2"
-        contentWidth={297}
-        title="Activities"
-        description="Therapist-designed activities with step-by-step instructions, developmental purpose, materials, and easy modifications."
-      />
-      <BenefitCaption
-        className="left-[892px] top-[251px]"
-        color="#D5E5E5"
-        contentWidth={278}
-        title="Development Tips"
-        description={
-          'Simple OT strategies that explain the "why" behind each activity and help you support your child\'s development with confidence.'
-        }
-      />
-      <BenefitCaption
-        className="left-[1338px] top-[251px]"
-        color="#F7FEE7"
-        contentWidth={294}
-        title="Parent Education"
-        description="Evidence-based articles, printable resources, milestone information, and practical guidance for everyday routines."
-      />
+      <Link href={benefits[2].href} className="block" aria-label={`Explore ${benefits[2].title}`}>
+        <div className="absolute left-[801.98px] -top-33 size-132.5" style={developmentMask}>
+          <Image
+            src={`${assetBase}-image113.png`}
+            alt=""
+            fill
+            sizes="530px"
+            className="pointer-events-none object-cover"
+          />
+        </div>
+        <BenefitCaption
+          className={`${leftPositions[2]} top-62.75`}
+          color={benefits[2].color}
+          contentWidth={benefits[2].contentWidth}
+          title={benefits[2].title}
+          description={benefits[2].description}
+        />
+      </Link>
+
+      <Link href={benefits[3].href} className="block" aria-label={`Explore ${benefits[3].title}`}>
+        <div className="absolute left-335.5 -top-3.5 size-[416.606px]" style={parentMask}>
+          <Image
+            src={`${assetBase}-image112.png`}
+            alt=""
+            fill
+            sizes="417px"
+            className="pointer-events-none object-cover"
+          />
+        </div>
+        <BenefitCaption
+          className={`${leftPositions[3]} top-62.75`}
+          color={benefits[3].color}
+          contentWidth={benefits[3].contentWidth}
+          title={benefits[3].title}
+          description={benefits[3].description}
+        />
+      </Link>
     </div>
   );
 }
 
 function DesktopHomeBenefits() {
   return (
-    <div className="relative mx-auto hidden h-[881px] max-w-[1920px] min-[1600px]:block">
-      <div className="absolute left-1/2 top-40 w-[1760px] -translate-x-1/2">
-        <BenefitsHeading />
-        <div className="mt-20">
-          <BenefitArtwork />
-        </div>
+    <div className="mx-auto hidden max-w-[1760px] pb-24 pt-28 min-[1600px]:block">
+      <BenefitsHeading />
+      <div className="mt-20">
+        <BenefitArtwork />
       </div>
     </div>
   );
 }
 
-const responsiveBenefits = [
-  {
-    color: '#FEEED7',
-    description:
-      'One personalized developmental plan every week with daily activities, caregiver tips, and expert guidance tailored to your child.',
-    image: `${assetBase}-image108.png`,
-    title: 'Weekly Plan',
-  },
-  {
-    color: '#FFE3E2',
-    description:
-      'Therapist-designed activities with step-by-step instructions, developmental purpose, materials, and easy modifications.',
-    image: `${assetBase}-image114.png`,
-    title: 'Activities',
-  },
-  {
-    color: '#D5E5E5',
-    description:
-      'Simple OT strategies that explain the "why" behind each activity and help you support your child\'s development with confidence.',
-    image: `${assetBase}-image113.png`,
-    title: 'Development Tips',
-  },
-  {
-    color: '#F7FEE7',
-    description:
-      'Evidence-based articles, printable resources, milestone information, and practical guidance for everyday routines.',
-    image: `${assetBase}-image112.png`,
-    title: 'Parent Education',
-  },
-];
-
 function ResponsiveBenefitArtwork({ index }: { index: number }) {
   if (index === 0) {
     return (
-      <div className="absolute left-[4.98px] top-3 size-[406px]" style={weeklyMask}>
+      <div className="absolute left-[4.98px] top-3 size-101.5" style={weeklyMask}>
         <Image
           src={`${assetBase}-image108.png`}
           alt=""
@@ -254,7 +269,7 @@ function ResponsiveBenefitArtwork({ index }: { index: number }) {
 
   if (index === 1) {
     return (
-      <div className="absolute -left-4 top-[-104px] flex size-[502.361px] items-center justify-center">
+      <div className="absolute -left-4 -top-26 size-[502.361px] items-center justify-center">
         <div className="relative size-[469.089px] rotate-[4.22deg]" style={activityMask}>
           <Image
             src={`${assetBase}-image114.png`}
@@ -270,7 +285,7 @@ function ResponsiveBenefitArtwork({ index }: { index: number }) {
 
   if (index === 2) {
     return (
-      <div className="absolute -left-[90px] top-[-132px] size-[530px]" style={developmentMask}>
+      <div className="absolute -left-22.5 -top-33 size-132.5" style={developmentMask}>
         <Image
           src={`${assetBase}-image113.png`}
           alt=""
@@ -283,7 +298,7 @@ function ResponsiveBenefitArtwork({ index }: { index: number }) {
   }
 
   return (
-    <div className="absolute left-1 top-[-14px] size-[416.606px]" style={parentMask}>
+    <div className="absolute left-1 -top-3.5 size-[416.606px]" style={parentMask}>
       <Image
         src={`${assetBase}-image112.png`}
         alt=""
@@ -295,53 +310,47 @@ function ResponsiveBenefitArtwork({ index }: { index: number }) {
   );
 }
 
-function ResponsiveBenefitCard({
-  benefit,
-  index,
-}: {
-  benefit: (typeof responsiveBenefits)[number];
-  index: number;
-}) {
-  const contentWidth = [293, 297, 278, 294][index];
-
+function ResponsiveBenefitCard({ benefit, index }: { benefit: BenefitItem; index: number }) {
   return (
-    <article className="mx-auto h-[400px] w-[316px] max-[360px]:h-[362px] max-[360px]:w-[287px] sm:h-[533px] sm:w-[422px]">
-      <div className="relative h-[533px] w-[422px] origin-top-left scale-75 max-[360px]:scale-[0.68] sm:scale-100">
+    <Link
+      href={benefit.href}
+      className="mx-auto block h-100 w-79 max-[360px]:h-90.5 max-[360px]:w-71.75m:h-[533px] sm:w-105.5"
+    >
+      <div className="relative h-133.25 w-105.5 origin-top-left scale-75 max-[360px]:scale-[0.68] sm:scale-100">
         <ResponsiveBenefitArtwork index={index} />
         <BenefitCaption
-          className="left-0 top-[251px]"
+          className="left-0 top-62.75"
           color={benefit.color}
-          contentWidth={contentWidth}
+          contentWidth={benefit.contentWidth}
           title={benefit.title}
           description={benefit.description}
         />
       </div>
-    </article>
+    </Link>
   );
 }
 
 function ResponsiveHomeBenefits() {
   return (
-    <div className="px-4 py-16 min-[1600px]:hidden sm:px-8 sm:py-24 lg:py-32">
+    <div className="px-4 py-16 min-[1600px]:hidden sm:px-8 sm:py-24 lg:py-28">
       <div className="mx-auto max-w-290">
         <div className="max-w-3xl lg:flex lg:max-w-none lg:items-start lg:justify-between lg:gap-12">
           <div>
-            <span className="inline-flex rounded-xl border border-[#FAE1D9] bg-[#FCE9E3] px-2 py-1.5 font-manrope text-sm leading-5.5 tracking-[-0.084px] text-[#614840]">
-              Feature
+            <span className="inline-flex rounded-xl border border-[#FAE1D9] bg-[#FCE9E3] px-2.5 py-1 font-manrope text-sm leading-5.5 tracking-[-0.084px] text-[#614840]">
+              What You&apos;ll Find
             </span>
             <h2 className="mt-4 font-nunito text-[clamp(28px,5vw,48px)] font-semibold leading-[1.16] tracking-[-0.48px] text-[#263238]">
-              Designed to Make Every Week Easier
+              Practical Support Made Simple
             </h2>
           </div>
-          <p className="mt-4 sm:mt-6 max-w-[571px] font-manrope text-sm sm:text-base leading-6 tracking-[-0.176px] text-[#515B60]">
-            From customized weekly developmental plans to expert OT guidance and evidence-based
-            resources, you&apos;ll have everything you need to confidently support your child&apos;s
-            growth every step of the way.
+          <p className="mt-4 sm:mt-6 max-w-142.75 font-manrope text-sm sm:text-base leading-6 tracking-[-0.176px] text-[#515B60]">
+            Whether you&apos;re looking for free starter activities, targeted parent guides, or
+            comprehensive toolkits, explore trusted OT resources built for everyday family life.
           </p>
         </div>
 
         <div className="mt-12 grid gap-6 sm:mt-16 sm:grid-cols-2 sm:gap-8">
-          {responsiveBenefits.map((benefit, index) => (
+          {benefits.map((benefit, index) => (
             <ResponsiveBenefitCard key={benefit.title} benefit={benefit} index={index} />
           ))}
         </div>
