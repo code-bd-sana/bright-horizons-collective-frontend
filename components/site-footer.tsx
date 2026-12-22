@@ -11,6 +11,7 @@ const productLinks = [
 
 const companyLinks = [
   ['Contact', '/contact'],
+  ['FAQs', '/faq'],
   ['Privacy Policy', '/privacy-policy'],
   ['Terms & Membership Agreement', '/terms-and-membership-agreement'],
   ['Affiliate Disclosure', '/affiliate-disclosure'],
