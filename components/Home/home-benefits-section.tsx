@@ -310,13 +310,37 @@ function ResponsiveBenefitArtwork({ index }: { index: number }) {
   );
 }
 
+function MobileBenefitCard({ benefit, index }: { benefit: BenefitItem; index: number }) {
+  return (
+    <Link href={benefit.href} className="group flex h-full w-full flex-col overflow-hidden">
+      <div className="relative aspect-422/255 w-full shrink-0 overflow-hidden">
+        <div className="pointer-events-none absolute left-1/2 top-0 h-68.75 w-105.5 -translate-x-1/2 origin-top scale-[0.34] min-[380px]:scale-[0.41] min-[480px]:scale-[0.49] sm:scale-[0.65]">
+          <ResponsiveBenefitArtwork index={index} />
+        </div>
+      </div>
+
+      <div
+        className="relative z-10 -mt-3 flex flex-1 flex-col items-center rounded-b-[50%_64px] px-4 pb-10 pt-5 text-center sm:-mt-4 sm:rounded-b-[50%_96px] sm:px-6 sm:pb-12 sm:pt-7"
+        style={{ backgroundColor: benefit.color }}
+      >
+        <h3 className="font-nunito text-sm font-semibold leading-snug text-[#263238] sm:text-lg">
+          {benefit.title}
+        </h3>
+        <p className="mt-1.5 font-manrope text-[11px] leading-4 tracking-[-0.084px] text-[#515B60] sm:mt-2 sm:text-sm sm:leading-5">
+          {benefit.description}
+        </p>
+      </div>
+    </Link>
+  );
+}
+
 function ResponsiveBenefitCard({ benefit, index }: { benefit: BenefitItem; index: number }) {
   return (
     <Link
       href={benefit.href}
-      className="mx-auto block h-100 w-79 max-[360px]:h-90.5 max-[360px]:w-71.75m:h-[533px] sm:w-105.5"
+      className="mx-auto block md:h-104 md:w-82.25 lg:h-133.25 lg:w-105.5 overflow-hidden"
     >
-      <div className="relative h-133.25 w-105.5 origin-top-left scale-75 max-[360px]:scale-[0.68] sm:scale-100">
+      <div className="relative h-133.25 w-105.5 origin-top-left overflow-hidden md:scale-[0.78] lg:scale-100">
         <ResponsiveBenefitArtwork index={index} />
         <BenefitCaption
           className="left-0 top-62.75"
@@ -332,9 +356,9 @@ function ResponsiveBenefitCard({ benefit, index }: { benefit: BenefitItem; index
 
 function ResponsiveHomeBenefits() {
   return (
-    <div className="px-4 py-16 min-[1600px]:hidden sm:px-8 sm:py-24 lg:py-28">
+    <div className="px-3 py-16 min-[1600px]:hidden sm:px-8 sm:py-24 lg:py-28">
       <div className="mx-auto max-w-290">
-        <div className="max-w-3xl lg:flex lg:max-w-none lg:items-start lg:justify-between lg:gap-12">
+        <div className="max-w-3xl px-1 sm:px-0 lg:flex lg:max-w-none lg:items-start lg:justify-between lg:gap-12">
           <div>
             <span className="inline-flex rounded-xl border border-[#FAE1D9] bg-[#FCE9E3] px-2.5 py-1 font-manrope text-sm leading-5.5 tracking-[-0.084px] text-[#614840]">
               What You&apos;ll Find
@@ -349,7 +373,13 @@ function ResponsiveHomeBenefits() {
           </p>
         </div>
 
-        <div className="mt-12 grid gap-6 sm:mt-16 sm:grid-cols-2 sm:gap-8">
+        <div className="mt-10 grid grid-cols-2 gap-3 sm:mt-14 sm:gap-6 md:hidden">
+          {benefits.map((benefit, index) => (
+            <MobileBenefitCard key={benefit.title} benefit={benefit} index={index} />
+          ))}
+        </div>
+
+        <div className="mt-14 hidden justify-items-center md:grid md:grid-cols-2 md:gap-8">
           {benefits.map((benefit, index) => (
             <ResponsiveBenefitCard key={benefit.title} benefit={benefit} index={index} />
           ))}

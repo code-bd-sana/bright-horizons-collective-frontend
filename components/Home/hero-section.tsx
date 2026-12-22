@@ -71,7 +71,7 @@ const verticalGridMaskStyle = {
 function ToolkitPopupCard() {
   return (
     <div className="absolute left-[calc(50%-702.98px)] top-[550.66px] z-30 flex h-54.25 w-[298.058px] items-center justify-center">
-      <div className="h-44.75 w-68.75 rotate-[-8.34deg] rounded-2xl border-2 border-white/10 bg-[#F9F3ED] px-5.5-py-4.5adow-[0px_8px_18px_rgba(23,74,77,0.15)]">
+      <div className="h-44.75 w-68.75 rotate-[-8.34deg] rounded-2xl border-2 border-white/10 bg-[#F9F3ED] px-5.5 py-4.5 shadow-[0px_8px_18px_rgba(23,74,77,0.15)]">
         <p className="font-manrope text-xs font-semibold uppercase leading-4.5 tracking-[0.48px] text-[#263238]">
           Parent Toolkit
         </p>
@@ -126,7 +126,7 @@ function DesktopHero({
   secondaryCtaHref,
 }: Required<HeroSectionProps>) {
   return (
-    <div className="relative mx-auto hidden aspect-1920/950 w-full max-w-[1920px] lg:block">
+    <div className="relative mx-auto hidden aspect-1920/950 w-full max-w-[1920px] xl:block">
       <div
         className="relative h-237.5 w-[1920px] origin-top-left"
         style={{ transform: 'scale(min(1, calc(100vw / 1920px)))' }}
@@ -146,7 +146,7 @@ function DesktopHero({
           </div>
         </div>
 
-        <div className="absolute left-[calc(50%-0.5px)] top-37 z-20 flex -translate-x-1/2 flex-col items-center gap-7 text-center">
+        <div className="absolute left-[calc(50%-0.5px)] top-41 z-20 flex -translate-x-1/2 flex-col items-center gap-7 text-center">
           <div className="flex w-241.25 flex-col items-center gap-4">
             <div className="relative">
               <h1 className="w-241.25 font-nunito text-[56px] font-semibold leading-[1.15] tracking-[-0.56px] text-[#263238]">
@@ -249,10 +249,10 @@ function CompactHero({
   secondaryCtaHref,
 }: Required<HeroSectionProps>) {
   return (
-    <div className="relative flex min-h-0 flex-col items-center overflow-hidden px-4 pb-10 pt-24 text-center sm:px-6 sm:pb-14 sm:pt-32 md:pt-36 lg:hidden">
-      <div className="relative z-20 flex w-full max-w-169.25 flex-col items-center gap-6 sm:gap-8">
+    <div className="relative flex min-h-0 flex-col items-center overflow-hidden px-4 pb-10 pt-24 text-center sm:px-6 sm:pb-14 sm:pt-32 md:pt-36 xl:hidden">
+      <div className="relative z-20 flex w-full max-w-169.25 flex-col items-center gap-5 sm:gap-8">
         <div className="flex w-full flex-col items-center gap-3 sm:gap-4">
-          <div className="relative max-w-full">
+          <div className="relative max-w-full px-1">
             <h1 className="font-nunito text-[clamp(28px,7vw,46px)] font-semibold leading-[1.16] tracking-[-0.02em] text-[#263238] sm:text-5xl">
               <span className="block">{headlineLineOne}</span>
               <span className="mt-1 block text-[#F2985E]">{headlineLineTwo}</span>
@@ -262,7 +262,7 @@ function CompactHero({
               alt=""
               width={60}
               height={60}
-              className="pointer-events-none absolute -right-3 -top-4 size-10 rotate-[81.16deg] object-cover sm:-right-8 sm:-top-6 sm:size-14"
+              className="pointer-events-none absolute right-0 -top-6 size-9 rotate-[81.16deg] object-cover sm:-right-8 sm:-top-6 sm:size-14"
             />
           </div>
           <p className="max-w-155 font-manrope text-sm leading-relaxed text-[#607077] sm:text-base">

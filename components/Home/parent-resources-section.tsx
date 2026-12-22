@@ -29,7 +29,7 @@ const resources: Resource[] = [
     isFree: true,
     image: `${assetBase}-image124.png`,
     imageClassName: 'top-[-51px] h-[403px] w-[294px]',
-    imageDesktopPosition: 'min-[1600px]:left-[74px]',
+    imageDesktopPosition: 'left-[74px]',
     maskPosition: '19.221px 68.953px',
   },
   {
@@ -40,7 +40,7 @@ const resources: Resource[] = [
     isFree: false,
     image: `${assetBase}-image125.png`,
     imageClassName: 'top-0 h-[290px] w-[273px]',
-    imageDesktopPosition: 'min-[1600px]:left-[90px]',
+    imageDesktopPosition: 'left-[90px]',
     maskPosition: '3.221px 17.953px',
   },
   {
@@ -51,7 +51,7 @@ const resources: Resource[] = [
     isFree: true,
     image: `${assetBase}-image126.png`,
     imageClassName: 'top-[-10px] h-[410px] w-[273px]',
-    imageDesktopPosition: 'min-[1600px]:left-[88px]',
+    imageDesktopPosition: 'left-[88px]',
     maskPosition: '5.221px 27.953px',
   },
   {
@@ -62,7 +62,7 @@ const resources: Resource[] = [
     isFree: false,
     image: `${assetBase}-image127.png`,
     imageClassName: 'top-[-67px] h-[474px] w-[259px]',
-    imageDesktopPosition: 'min-[1600px]:left-[91px]',
+    imageDesktopPosition: 'left-[91px]',
     maskPosition: '2.221px 84.953px',
   },
 ];
@@ -71,39 +71,41 @@ function ResourceCard({ resource }: { resource: Resource }) {
   return (
     <Link
       href={getParentResourceCategoryHref(resource.category)}
-      className="group relative flex h-full w-full max-w-105.5 flex-col overflow-hidden rounded-3xl border border-[#E9F1EE] bg-white transition-all duration-200 hover:-translate-y-1 hover:border-[#C5DEDD] hover:shadow-[0px_12px_28px_rgba(23,74,77,0.08)]"
+      className="group relative flex h-full w-full max-w-105.5 flex-col overflow-hidden rounded-2xl border border-[#E9F1EE] bg-white transition-all duration-200 hover:-translate-y-1 hover:border-[#C5DEDD] hover:shadow-[0px_12px_28px_rgba(23,74,77,0.08)] sm:rounded-3xl"
     >
-      <div className="relative aspect-422/290 w-full shrink-0 overflow-hidden rounded-3xl bg-[#E0E7FF]">
-        <div
-          className={`absolute left-1/2 -translate-x-1/2 min-[1600px]:translate-x-0 ${resource.imageDesktopPosition} ${resource.imageClassName}`}
-          style={{
-            maskImage: `url('${assetBase}-image123.svg')`,
-            maskPosition: resource.maskPosition,
-            maskRepeat: 'no-repeat',
-            maskSize: '255.559px 245.637px',
-            WebkitMaskImage: `url('${assetBase}-image123.svg')`,
-            WebkitMaskPosition: resource.maskPosition,
-            WebkitMaskRepeat: 'no-repeat',
-            WebkitMaskSize: '255.559px 245.637px',
-          }}
-        >
-          <Image
-            src={resource.image}
-            alt={resource.title}
-            fill
-            sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 25vw"
-            className="object-cover"
-          />
+      <div className="relative aspect-422/290 w-full shrink-0 overflow-hidden rounded-2xl bg-[#E0E7FF] sm:rounded-3xl">
+        <div className="absolute left-1/2 top-1/2 h-72.5 w-105.5 -translate-x-1/2 -translate-y-1/2 scale-[0.34] min-[380px]:scale-[0.41] min-[480px]:scale-[0.50] sm:scale-[0.64] md:scale-[0.80] lg:scale-[0.95] xl:scale-[0.63] min-[1600px]:scale-100">
+          <div
+            className={`absolute ${resource.imageDesktopPosition} ${resource.imageClassName}`}
+            style={{
+              maskImage: `url('${assetBase}-image123.svg')`,
+              maskPosition: resource.maskPosition,
+              maskRepeat: 'no-repeat',
+              maskSize: '255.559px 245.637px',
+              WebkitMaskImage: `url('${assetBase}-image123.svg')`,
+              WebkitMaskPosition: resource.maskPosition,
+              WebkitMaskRepeat: 'no-repeat',
+              WebkitMaskSize: '255.559px 245.637px',
+            }}
+          >
+            <Image
+              src={resource.image}
+              alt={resource.title}
+              fill
+              sizes="(max-width: 640px) 50vw, (max-width: 1024px) 50vw, 25vw"
+              className="object-cover"
+            />
+          </div>
         </div>
       </div>
 
-      <div className="flex flex-1 flex-col gap-3 p-4 sm:p-5">
-        <div className="flex items-center justify-between gap-2">
-          <span className="truncate rounded-full border border-[#DCE8E4] bg-[#F4F8F6] px-2.5 py-1 font-manrope text-xs font-medium text-[#2F7D7E]">
+      <div className="flex flex-1 flex-col gap-2 p-2.5 sm:gap-3 sm:p-5">
+        <div className="flex items-center justify-between gap-1.5 sm:gap-2">
+          <span className="min-w-0 truncate rounded-full border border-[#DCE8E4] bg-[#F4F8F6] px-2 py-0.5 font-manrope text-[10px] font-medium text-[#2F7D7E] sm:px-2.5 sm:py-1 sm:text-xs">
             {resource.category}
           </span>
           <span
-            className={`shrink-0 rounded-full border px-3 py-1 font-nunito text-xs sm:text-sm font-bold leading-none ${
+            className={`shrink-0 rounded-full border px-2 py-0.5 font-nunito text-[11px] font-bold leading-none sm:px-3 sm:py-1 sm:text-sm ${
               resource.isFree
                 ? 'border-[#BFE8D1] bg-[#E3F7EC] text-[#16643B]'
                 : 'border-[#FAE1D9] bg-[#FCE9E3] text-[#614840]'
@@ -113,11 +115,11 @@ function ResourceCard({ resource }: { resource: Resource }) {
           </span>
         </div>
 
-        <div className="flex flex-col gap-1.5">
-          <h3 className="font-nunito text-lg sm:text-xl leading-snug font-semibold tracking-[-0.2px] text-[#263238] transition-colors group-hover:text-[#174A4D]">
+        <div className="flex flex-col gap-1 sm:gap-1.5">
+          <h3 className="font-nunito text-sm leading-snug font-semibold tracking-[-0.2px] text-[#263238] transition-colors group-hover:text-[#174A4D] sm:text-lg lg:text-xl">
             {resource.title}
           </h3>
-          <p className="font-manrope text-xs sm:text-sm leading-5 sm:leading-5.5 tracking-[-0.084px] text-[#515B60]">
+          <p className="font-manrope text-[11px] leading-4 tracking-[-0.084px] text-[#515B60] sm:text-sm sm:leading-5.5">
             {resource.subtitle}
           </p>
         </div>
@@ -166,9 +168,9 @@ export function ParentResourcesSection() {
         </div>
       </div>
 
-      <div className="mx-auto max-w-290 px-4 py-16 min-[1600px]:hidden sm:px-8 sm:py-24 lg:py-32">
+      <div className="mx-auto max-w-290 px-3 py-16 min-[1600px]:hidden sm:px-8 sm:py-24 lg:py-32">
         <ResourcesHeading />
-        <div className="mt-10 grid grid-cols-1 justify-items-center gap-6 sm:mt-16 sm:grid-cols-2 sm:gap-8 xl:grid-cols-4">
+        <div className="mt-10 grid grid-cols-2 justify-items-center gap-3 sm:mt-16 sm:gap-8 xl:grid-cols-4">
           {resources.map((resource) => (
             <ResourceCard key={resource.title} resource={resource} />
           ))}

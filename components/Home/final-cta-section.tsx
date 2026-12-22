@@ -57,7 +57,7 @@ function CtaCard({ compact = false }: { compact?: boolean }) {
         </div>
         <Link
           href="/explore?tab=parent-resources"
-          className="inline-flex h-11 items-center gap-2 rounded-full bg-[#F2B59F] px-6 font-nunito text-sm sm:text-base font-semibold text-[#263238] hover:bg-[#F2B59F]/85 transition-colors shadow-xs"
+          className="inline-flex h-11 items-center gap-2 rounded-full bg-[#F2B59F] px-5 sm:px-6 font-nunito text-sm sm:text-base font-semibold text-[#263238] hover:bg-[#F2B59F]/85 transition-colors shadow-xs"
         >
           Explore Parent Resources
           <Image
@@ -79,7 +79,7 @@ export function FinalCtaSection() {
       <section className="hidden h-166.75 w-full bg-[#FDFDFC] py-30 min-[1600px]:flex min-[1600px]:justify-center">
         <CtaCard />
       </section>
-      <section className="bg-[#FDFDFC] px-5 py-20 min-[1600px]:hidden sm:px-8 sm:py-28">
+      <section className="bg-[#FDFDFC] px-4 py-16 min-[1600px]:hidden sm:px-8 sm:py-24">
         <CtaCard compact />
       </section>
     </>

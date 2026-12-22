@@ -145,8 +145,8 @@ function DesktopFounder() {
 
 function CompactFounderPortrait() {
   return (
-    <div className="relative h-1063w-86-[360px]:h-[356px] max-[360px]:w-71.75 sm:h-132.5 sm:w-107.5">
-      <div className="absolute left-0 top-0 h-132.5 w-107.5 origin-top-left scale-80 max-[360px]:scale-[0.67] sm:scale-100">
+    <div className="relative mx-auto h-89 w-72 overflow-hidden min-[380px]:h-106 min-[380px]:w-86 sm:h-132.5 sm:w-107.5">
+      <div className="absolute left-0 top-0 h-132.5 w-107.5 origin-top-left scale-[0.67] min-[380px]:scale-80 sm:scale-100">
         <FounderPortrait />
       </div>
     </div>
@@ -155,10 +155,10 @@ function CompactFounderPortrait() {
 
 function CompactFounder() {
   return (
-    <div className="bg-[#F6E6D4] px-4 py-16 sm:px-8 sm:py-24 lg:py-32 min-[1600px]:hidden">
+    <div className="overflow-hidden bg-[#F6E6D4] px-4 py-16 sm:px-8 sm:py-24 lg:py-32 min-[1600px]:hidden">
       <div className="mx-auto max-w-290">
         <FounderHeading />
-        <div className="mt-10 sm:mt-16 flex flex-col lg:flex-row items-center lg:items-start justify-between gap-10 lg:gap-14">
+        <div className="mt-10 sm:mt-16 flex flex-col lg:flex-row items-center lg:items-start justify-between gap-6 sm:gap-10 lg:gap-14">
           <div className="flex-1 w-full flex justify-center lg:justify-start">
             <FounderCopy />
           </div>

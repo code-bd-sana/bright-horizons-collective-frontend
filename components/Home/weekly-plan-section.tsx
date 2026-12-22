@@ -78,32 +78,42 @@ function CategoryCard({
   return (
     <Link
       href={category.href}
-      className="group flex h-full flex-col justify-between gap-6 rounded-3xl border border-[#E9F1EE] bg-white p-6 shadow-[0_4px_12px_rgba(0,0,0,0.04)] transition-all duration-200 hover:border-[#C5DEDD] hover:shadow-[0_8px_24px_rgba(23,74,77,0.08)] sm:p-7"
+      className="group flex h-full flex-col justify-between gap-4 rounded-2xl border border-[#E9F1EE] bg-white p-3.5 shadow-[0_4px_12px_rgba(0,0,0,0.04)] transition-all duration-200 hover:border-[#C5DEDD] hover:shadow-[0_8px_24px_rgba(23,74,77,0.08)] sm:gap-6 sm:rounded-3xl sm:p-6 lg:p-7"
     >
-      <div className="flex flex-col items-start gap-3">
+      <div className="flex flex-col items-start gap-2 sm:gap-3">
         <span
-          className={`flex size-12 shrink-0 items-center justify-center rounded-2xl ${iconStyle.background}`}
+          className={`flex size-10 shrink-0 items-center justify-center rounded-xl sm:size-12 sm:rounded-2xl ${iconStyle.background}`}
         >
           {iconStyle.svgSrc ? (
-            <Image src={iconStyle.svgSrc} alt="" width={24} height={24} className="size-6" />
+            <Image
+              src={iconStyle.svgSrc}
+              alt=""
+              width={24}
+              height={24}
+              className="size-5 sm:size-6"
+            />
           ) : IconComponent ? (
-            <IconComponent aria-hidden="true" className="size-6 text-[#F4845F]" strokeWidth={2} />
+            <IconComponent
+              aria-hidden="true"
+              className="size-5 text-[#F4845F] sm:size-6"
+              strokeWidth={2}
+            />
           ) : null}
         </span>
 
-        <h3 className="mt-1 font-nunito text-xl font-medium leading-7 tracking-[-0.2px] text-[#263238]">
+        <h3 className="mt-0.5 font-nunito text-sm font-semibold leading-snug tracking-[-0.2px] text-[#263238] sm:mt-1 sm:text-xl sm:font-medium sm:leading-7">
           {category.name}
         </h3>
 
-        <p className="font-manrope text-sm leading-5.5 tracking-[-0.084px] text-[#515B60]">
+        <p className="font-manrope text-[11px] leading-4 tracking-[-0.084px] text-[#515B60] sm:text-sm sm:leading-5.5">
           {category.shortDescription}
         </p>
       </div>
 
-      <span className="inline-flex w-fit items-center gap-2 rounded-full border border-[#C5DEDD] bg-[#F4F9F9] py-1 pl-3.5 pr-1.5 font-nunito text-xs font-semibold text-[#174A4D] shadow-2xs transition-all duration-200 group-hover:border-[#2F7D7E] group-hover:bg-white group-hover:shadow-xs sm:text-sm">
+      <span className="inline-flex w-fit items-center gap-1.5 rounded-full border border-[#C5DEDD] bg-[#F4F9F9] py-0.5 pl-2.5 pr-1 font-nunito text-[11px] font-semibold text-[#174A4D] shadow-2xs transition-all duration-200 group-hover:border-[#2F7D7E] group-hover:bg-white group-hover:shadow-xs sm:gap-2 sm:py-1 sm:pl-3.5 sm:pr-1.5 sm:text-sm">
         <span>Explore</span>
-        <span className="flex size-6 items-center justify-center rounded-full bg-[#174A4D] text-white transition-all duration-300 group-hover:translate-x-0.5 group-hover:bg-[#2F7D7E]">
-          <ArrowRight aria-hidden="true" className="size-3.5 stroke-[2.2]" />
+        <span className="flex size-5 items-center justify-center rounded-full bg-[#174A4D] text-white transition-all duration-300 group-hover:translate-x-0.5 group-hover:bg-[#2F7D7E] sm:size-6">
+          <ArrowRight aria-hidden="true" className="size-3 stroke-[2.2] sm:size-3.5" />
         </span>
       </span>
     </Link>
@@ -140,10 +150,10 @@ export function WeeklyPlanSection() {
         className="pointer-events-none absolute left-1/2 -top-60 max-w-none -translate-x-1/2 opacity-55 max-[1599px]:-top-40 max-[1599px]:h-85 max-[1599px]:w-360"
       />
 
-      <div className="relative z-10 mx-auto max-w-290 px-4 pb-16 pt-28 sm:px-8 sm:pb-24 sm:pt-36 min-[1600px]:max-w-[1760px] min-[1600px]:px-0 min-[1600px]:pb-24 min-[1600px]:pt-40">
+      <div className="relative z-10 mx-auto max-w-290 px-3 py-16 sm:px-8 sm:py-24 min-[1600px]:max-w-[1760px] min-[1600px]:px-10 min-[1600px]:pb-24 min-[1600px]:pt-32">
         <SectionHeading />
 
-        <div className="mt-12 grid grid-cols-1 gap-6 sm:mt-16 sm:grid-cols-2 lg:grid-cols-4">
+        <div className="mt-10 grid grid-cols-2 gap-3 sm:mt-14 sm:gap-6 lg:grid-cols-4">
           {PARENT_RESOURCE_CATEGORY_DETAILS.map((category) => (
             <CategoryCard key={category.name} category={category} />
           ))}

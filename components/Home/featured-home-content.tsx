@@ -181,8 +181,8 @@ function ToyGallery() {
 
 function ResponsiveToyGallery() {
   return (
-    <div className="relative mx-auto h-93 w-83.5 max-[360px]:h-80.25 max-[360px]:w-[288px] sm:h-160.5 sm:w-xl lg:h-133.75 lg:w-120 xl:h-160.5 xl:w-xl">
-      <div className="absolute left-0 top-0 h-160.5 w-xl origin-top-left scale-[0.58] max-[360px]:scale-50 sm:scale-100 lg:scale-[0.833] xl:scale-100">
+    <div className="relative mx-auto h-80.25 w-72 overflow-hidden rounded-[24px] min-[380px]:h-93 min-[380px]:w-83.5 sm:h-145 sm:w-130 lg:h-117 lg:w-105 xl:h-139.25 xl:w-125">
+      <div className="absolute left-0 top-0 h-160.5 w-xl origin-top-left scale-50 min-[380px]:scale-[0.58] sm:scale-[0.903] lg:scale-[0.729] xl:scale-[0.868]">
         <div className="relative h-160.5 w-xl overflow-hidden rounded-[24px] bg-[#DCEEEE]">
           <ToyCarousel />
         </div>
@@ -258,7 +258,7 @@ function ExpandableRow({
         aria-expanded={isOpen}
         className="group flex w-full items-center justify-between py-2 text-left transition hover:opacity-85 cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-[#2F7D7E] rounded-lg"
       >
-        <div className="flex items-center gap-2">
+        <div className="flex min-w-0 flex-wrap items-center gap-2">
           <span className="font-manrope text-base font-medium leading-4 text-[#263238]">
             {emoji}
           </span>
@@ -291,7 +291,7 @@ function ExpandableRow({
           <div className="rounded-xl border border-[#DCEEEE] bg-[#F4F9F9] p-3 text-left">
             <h4 className="font-nunito text-sm font-semibold text-[#174A4D]">{title}</h4>
             <p className="mt-1 font-manrope text-xs leading-4.5 text-[#515B60]">{description}</p>
-            <div className="mt-2.5 flex items-center justify-between border-t border-[#E2EDED] pt-2">
+            <div className="mt-2.5 flex flex-wrap items-center justify-between gap-2 border-t border-[#E2EDED] pt-2">
               <span className="font-manrope text-[11px] font-medium text-[#7D8488]">{meta}</span>
               <Link
                 href={actionHref}
@@ -439,8 +439,8 @@ function ResponsiveToySpotlight() {
           </Link>
         </div>
 
-        <div className="mt-10 overflow-hidden rounded-[24px] bg-white shadow-[0_6px_40px_rgba(23,74,77,0.1)] sm:mt-14 lg:flex">
-          <div className="shrink-0 overflow-hidden lg:w-120w-[576px]">
+        <div className="mt-10 overflow-hidden rounded-[24px] bg-white shadow-[0_6px_40px_rgba(23,74,77,0.1)] sm:mt-14 lg:flex lg:items-center">
+          <div className="shrink-0 overflow-hidden pt-4 sm:pt-6 lg:w-105 lg:pt-0 xl:w-125">
             <ResponsiveToyGallery />
           </div>
           <div className="p-5 sm:p-8 lg:p-9 flex-1">
