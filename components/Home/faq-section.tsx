@@ -6,29 +6,29 @@ import { useState } from 'react';
 
 const faqs = [
   {
-    question: 'What age range do the activities cover?',
+    question: 'What age range do the activities and resources cover?',
     answer:
-      "Plans are designed for children aged 0–8 years. During onboarding, you share your child's age and developmental stage, and every activity in your weekly plan is matched to where they are right now — not a generic age bucket.",
+      'Resources and activities are designed for children aged 0–8 years, organized by developmental stage and topic so you can quickly find practical support for where your child is right now.',
   },
   {
     question: 'How is Bright Horizons Collective different from other activity websites?',
     answer:
-      "Every activity is selected to support your child's development, with the guidance and flexibility to make meaningful play part of everyday life.",
+      "Every resource and activity is written by pediatric occupational therapists to support your child's development, explaining both what to do and why it works in everyday routines.",
   },
   {
     question: 'Do I need special materials or equipment?',
     answer:
-      'No. Activities use simple, everyday items and include clear material guidance so you can prepare with confidence.',
+      'No. Activities and printable guides use simple, everyday items and include clear guidance so you can prepare with confidence.',
   },
   {
-    question: 'Can I use Bright Horizons Collective with more than one child?',
+    question: 'How do free and paid parent resources work?',
     answer:
-      'Yes. Add each child to your account and receive recommendations that reflect their individual age and developmental stage.',
+      'Every category includes free resources alongside individual guides, curated bundles, and comprehensive toolkits you can purchase whenever your family needs them—with no ongoing commitment required.',
   },
   {
-    question: 'What happens after I join?',
+    question: 'What happens after I download or purchase a resource?',
     answer:
-      "You'll complete a short onboarding flow, then receive a personalized weekly plan with activities and resources ready to explore.",
+      'You get instant access to your guides, printable checklists, bundles, or toolkits in your account so you can revisit and use them anytime with your family.',
   },
 ];
 
@@ -89,34 +89,34 @@ function FaqList({ compact = false }: { compact?: boolean }) {
 
 function DesktopFaq() {
   return (
-    <section id="faq" className="hidden h-[782px] bg-[#FDFDFC] px-20 py-40 min-[1600px]:block">
-      <div className="mx-auto flex h-[462px] max-w-[1760px] justify-between">
-        <div className="flex h-[462px] w-[719px] flex-col gap-[210px]">
+    <section id="faq" className="hidden h-195.5 bg-[#FDFDFC] px-20 py-40 min-[1600px]:block">
+      <div className="mx-auto flex h-115.5 max-w-[1760px] justify-between">
+        <div className="flex h-115.5 w-179.75 flex-col gap-52.5">
           <div>
             <h2 className="font-nunito text-[40px] font-semibold leading-12 tracking-[-0.4px] text-[#263238]">
               Frequently asked questions
             </h2>
-            <p className="mt-4 max-w-[655px] font-manrope text-base leading-6 text-[#607077]">
+            <p className="mt-4 max-w-163.75 font-manrope text-base leading-6 text-[#607077]">
               Everything you need to know about Bright Horizons Collective and how we support your
               family&apos;s journey.
             </p>
           </div>
 
-          <div className="relative h-[140px] w-[273px] overflow-hidden rounded-2xl bg-[#F6E6D4] text-center">
+          <div className="relative h-35 w-68.25 overflow-hidden rounded-2xl bg-[#F6E6D4] text-center">
             <Image
               src="/Home/figma-home-1183-11826-img-image132-vectorized.svg"
               alt=""
               width={73}
               height={81}
               aria-hidden="true"
-              className="pointer-events-none absolute -left-2 -top-[49px]"
+              className="pointer-events-none absolute -left-2 -top-12.25"
             />
-            <p className="absolute left-0 top-[22px] w-full font-nunito text-[18px] font-semibold leading-6.75 text-[#614840]">
+            <p className="absolute left-0 top-5.5 w-full font-nunito text-[18px] font-semibold leading-6.75 text-[#614840]">
               Still have questions?
             </p>
             <Link
               href="/contact"
-              className="absolute left-[58px] top-[75px] inline-flex h-10 items-center gap-2 rounded-full bg-white px-5 font-nunito text-sm font-medium leading-5 text-[#263238]"
+              className="absolute left-14.5 top-18.75 inline-flex h-10 items-center gap-2 rounded-full bg-white px-5 font-nunito text-sm font-medium leading-5 text-[#263238]"
             >
               Get in touch
               <Image
@@ -129,7 +129,7 @@ function DesktopFaq() {
             </Link>
           </div>
         </div>
-        <div className="w-[868px]">
+        <div className="w-217">
           <FaqList />
         </div>
       </div>
@@ -149,25 +149,25 @@ function CompactFaq() {
             <h2 className="font-nunito text-[clamp(28px,5vw,40px)] font-semibold leading-tight tracking-[-0.4px] text-[#263238]">
               Frequently asked questions
             </h2>
-            <p className="mt-3 sm:mt-4 max-w-[655px] font-manrope text-sm sm:text-base leading-6 text-[#607077]">
+            <p className="mt-3 sm:mt-4 max-w-163.75 font-manrope text-sm sm:text-base leading-6 text-[#607077]">
               Everything you need to know about Bright Horizons Collective and how we support your
               family&apos;s journey.
             </p>
-            <div className="relative mt-8 sm:mt-10 h-[140px] w-[273px] overflow-hidden rounded-2xl bg-[#F6E6D4] text-center">
+            <div className="relative mt-8 sm:mt-10 h-35 w-68.25 overflow-hidden rounded-2xl bg-[#F6E6D4] text-center">
               <Image
                 src="/Home/figma-home-1183-11826-img-image132-vectorized.svg"
                 alt=""
                 width={73}
                 height={81}
                 aria-hidden="true"
-                className="pointer-events-none absolute -left-2 -top-[49px]"
+                className="pointer-events-none absolute -left-2 -top-12.25"
               />
-              <p className="absolute left-0 top-[22px] w-full font-nunito text-[18px] font-semibold leading-6.75 text-[#614840]">
+              <p className="absolute left-0 top-5.5 w-full font-nunito text-[18px] font-semibold leading-6.75 text-[#614840]">
                 Still have questions?
               </p>
               <Link
                 href="/contact"
-                className="absolute left-[58px] top-[75px] inline-flex h-10 items-center gap-2 rounded-full bg-white px-5 font-nunito text-sm font-medium leading-5 text-[#263238] hover:bg-white/90 transition-colors"
+                className="absolute left-14.5 top-18.75 inline-flex h-10 items-center gap-2 rounded-full bg-white px-5 font-nunito text-sm font-medium leading-5 text-[#263238] hover:bg-white/90 transition-colors"
               >
                 Get in touch
                 <Image

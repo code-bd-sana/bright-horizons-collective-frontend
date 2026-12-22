@@ -54,7 +54,7 @@ function FounderCopy() {
           </p>
           <p>
             Bright Horizons Collective was created to simplify developmental support by bringing
-            together therapist-designed activities, personalized weekly plans, parent education, and
+            together therapist-designed activities, parent education, printable toolkits, and
             trusted developmental resources into one easy-to-use platform.
           </p>
           <p>

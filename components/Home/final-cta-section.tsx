@@ -18,7 +18,7 @@ function CtaCard({ compact = false }: { compact?: boolean }) {
     <div
       className={
         compact
-          ? 'relative mx-auto flex min-h-[340px] max-w-290 items-center justify-center overflow-hidden rounded-3xl border-2 border-[#FAF0ED] bg-[#FFFDF8] px-5 py-12 sm:px-8 sm:py-16 md:py-20 text-center shadow-[0_2px_28px_rgba(39,69,67,0.06)]'
+          ? 'relative mx-auto flex min-h-85 max-w-290 items-center justify-center overflow-hidden rounded-3xl border-2 border-[#FAF0ED] bg-[#FFFDF8] px-5 py-12 sm:px-8 sm:py-16 md:py-20 text-center shadow-[0_2px_28px_rgba(39,69,67,0.06)]'
           : 'relative h-106.75 w-7xl overflow-hidden rounded-3xl border-2 border-[#FAF0ED] bg-[#FFFDF8] shadow-[0_2px_28px_rgba(39,69,67,0.06)]'
       }
     >
@@ -48,18 +48,18 @@ function CtaCard({ compact = false }: { compact?: boolean }) {
       >
         <div className="flex flex-col items-center gap-3 sm:gap-4">
           <h2 className="font-nunito text-[clamp(26px,5vw,40px)] font-semibold leading-tight tracking-[-0.4px] text-[#414D60]">
-            Ready to make play more meaningful?
+            Ready to make everyday support simpler?
           </h2>
           <p className="font-manrope text-sm sm:text-base leading-6 text-[#7D8488] max-w-xl">
-            Spend less time searching and more time connecting with personalized weekly plans,
-            engaging activities, and trusted developmental guidance.
+            Spend less time searching and more time connecting with free and purchasable parent
+            guides, curated bundles, engaging activities, and practical developmental toolkits.
           </p>
         </div>
         <Link
-          href="/register"
+          href="/explore?tab=parent-resources"
           className="inline-flex h-11 items-center gap-2 rounded-full bg-[#F2B59F] px-6 font-nunito text-sm sm:text-base font-semibold text-[#263238] hover:bg-[#F2B59F]/85 transition-colors shadow-xs"
         >
-          Start Free
+          Explore Parent Resources
           <Image
             src="/Home/figma-home-1183-12060-img-vector.svg"
             alt=""
