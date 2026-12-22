@@ -6,75 +6,6 @@ import { useRef, useState } from 'react';
 
 const assetBase = '/Home/figma-home-1183-11287-img';
 
-const activityMaskAsset = `${assetBase}-image113.svg`;
-
-const activityCards = [
-  {
-    age: '12–24 mo',
-    difficulty: 'Easy',
-    duration: '15 min',
-    image: `${assetBase}-image114.png`,
-    imageClassName: 'left-[39px] top-[-163px] h-[516px] w-[344px]',
-    location: '🏠 Indoor',
-    maskPosition: '44.977px 184.719px',
-    material: 'Rice, small bin',
-    skill: 'Sensory',
-    title: 'Tactile Bin Sensory Play',
-  },
-  {
-    age: '18–36 mo',
-    difficulty: 'Easy',
-    duration: '20 min',
-    image: `${assetBase}-image116.png`,
-    imageClassName: 'left-[77px] top-2 size-[267px]',
-    location: '🏠 Indoor',
-    maskPosition: '6.978px 13.721px',
-    material: 'Blocks',
-    skill: 'Fine Motor',
-    title: 'Stacking & Sorting Challenge',
-  },
-  {
-    age: '2–4 yr',
-    difficulty: 'Moderate',
-    duration: '15 min',
-    image: `${assetBase}-image117.png`,
-    imageClassName: 'left-[74px] top-[-17px] h-[416px] w-[297px]',
-    location: '🌿 Outdoor',
-    maskPosition: '9.978px 38.721px',
-    material: 'Low beam',
-    skill: 'Sensory',
-    title: 'Outdoor Balance Walk',
-  },
-  {
-    age: '3–5 Years',
-    difficulty: 'Easy',
-    duration: '15 min',
-    image: `${assetBase}-image118.png`,
-    imageClassName: 'left-[72px] top-[-138px] h-[537px] w-[293px]',
-    location: '🏠 Indoor',
-    maskPosition: '11.978px 159.721px',
-    material: 'Paint, paper',
-    skill: 'Sensory',
-    title: 'Finger Painting Flow',
-  },
-] as const;
-
-function imageMask(maskPosition: string) {
-  return {
-    maskClip: 'no-clip',
-    maskComposite: 'intersect',
-    maskImage: `url('${activityMaskAsset}')`,
-    maskMode: 'alpha',
-    maskPosition,
-    maskRepeat: 'no-repeat',
-    maskSize: '253.045px 244.812px',
-    WebkitMaskImage: `url('${activityMaskAsset}')`,
-    WebkitMaskPosition: maskPosition,
-    WebkitMaskRepeat: 'no-repeat',
-    WebkitMaskSize: '253.045px 244.812px',
-  };
-}
-
 function AssetIcon({
   name,
   size,
@@ -94,102 +25,6 @@ function AssetIcon({
         className="object-contain"
       />
     </span>
-  );
-}
-
-function ActivityPill({
-  children,
-  className = '',
-}: {
-  children: React.ReactNode;
-  className?: string;
-}) {
-  return (
-    <span
-      className={`shrink-0 rounded-full border border-[#ACCBcb] bg-white px-2.25 px-1.75 font-nunito text-xs font-medium leading-4 text-[#2F7D7E] ${className}`}
-    >
-      {children}
-    </span>
-  );
-}
-
-function ActivityCard({ activity }: { activity: (typeof activityCards)[number] }) {
-  return (
-    <article className="relative h-[434px] w-[422px] shrink-0 overflow-hidden rounded-[24px] border border-[#E9F1EE] bg-white">
-      <div className="absolute left-[-1px] top-[-1px] h-[286px] w-[422px] overflow-hidden rounded-[24px] bg-[#A5C7B9]">
-        <div
-          className={`absolute ${activity.imageClassName}`}
-          style={imageMask(activity.maskPosition)}
-        >
-          <Image
-            src={activity.image}
-            alt=""
-            fill
-            sizes="422px"
-            className="pointer-events-none object-cover"
-          />
-        </div>
-        <span
-          className={`absolute left-4 top-4 rounded-full px-[10px] py-[3px] font-nunito text-xs font-medium leading-4 text-[#174A4D] ${activity.difficulty === 'Moderate' ? 'bg-[#F6E6D4]' : 'bg-white'}`}
-        >
-          {activity.difficulty}
-        </span>
-      </div>
-
-      <div className="absolute left-[15px] top-[301px] flex w-[390px] flex-col gap-4 pb-4">
-        <h3 className="w-full font-nunito text-2xl font-medium leading-8 text-[#263238]">
-          {activity.title}
-        </h3>
-        <div className="flex flex-col items-start gap-2">
-          <div className="flex items-center gap-1.25">
-            <span className="rounded-full border border-[#DCEEEE] px-2.25 px-1.75 font-nunito text-xs font-medium leading-4 text-[#174A4D]">
-              <span className="text-[#263238]">Material:</span>{' '}
-              <span className="text-[#7D8488]">{activity.material}</span>
-            </span>
-            <span className="flex items-center gap-1 px-2 py-1.5 font-manrope text-xs leading-4.5 text-[#607077]">
-              <AssetIcon name="icon4" size={12} />
-              {activity.duration}
-            </span>
-          </div>
-          <div className="flex items-start gap-1.25">
-            <ActivityPill>{activity.location}</ActivityPill>
-            <ActivityPill>{activity.age}</ActivityPill>
-            <ActivityPill>{activity.skill}</ActivityPill>
-          </div>
-        </div>
-      </div>
-    </article>
-  );
-}
-
-function FeaturedActivities() {
-  return (
-    <div className="absolute left-1/2 top-[124px] z-10 w-[1760px] -translate-x-1/2">
-      <header className="relative h-[106px] w-full">
-        <span className="absolute left-[826px] top-0 rounded-xl border border-[#FAE1D9] bg-[#FCE9E3] px-2 py-1.5 font-manrope text-sm leading-5.5 tracking-[-0.084px] text-[#614840]">
-          For your family
-        </span>
-        <h2 className="absolute left-[593.5px] top-[50px] w-[573px] text-center font-nunito text-5xl font-semibold leading-14 tracking-[-0.48px] text-[#263238]">
-          Featured activities
-        </h2>
-      </header>
-
-      <div className="mt-20 flex gap-6">
-        {activityCards.map((activity) => (
-          <ActivityCard key={activity.title} activity={activity} />
-        ))}
-      </div>
-
-      <div className="mt-10 flex justify-center">
-        <Link
-          href="/explore"
-          className="inline-flex min-w-20 items-center justify-center gap-1 rounded-full bg-[#263238] px-3 py-2 font-nunito text-base font-medium leading-6 tracking-[-0.176px] text-white"
-        >
-          <span className="px-1">See all</span>
-          <AssetIcon name="vector1" size={16} />
-        </Link>
-      </div>
-    </div>
   );
 }
 
@@ -265,7 +100,7 @@ function ToyCarousel() {
         style={{ transform: `translateX(-${currentIndex * 100}%)` }}
       >
         {toySpotlightImages.map((image, index) => (
-          <div key={image.src} className="relative h-[642px] w-[576px] shrink-0 overflow-hidden">
+          <div key={image.src} className="relative h-160.5 w-xl shrink-0 overflow-hidden">
             {/* Blurred ambient background layer */}
             <div className="absolute inset-0 overflow-hidden blur-[11.5px]">
               <Image
@@ -279,10 +114,7 @@ function ToyCarousel() {
             </div>
 
             {/* Shaped foreground picture */}
-            <div
-              className="absolute left-[38px] top-[49.89px] h-[468px] w-[473px]"
-              style={toyShapeMask}
-            >
+            <div className="absolute left-9.5 top-[49.89px] h-117 w-118.25" style={toyShapeMask}>
               <Image
                 src={image.src}
                 alt={image.alt}
@@ -301,7 +133,7 @@ function ToyCarousel() {
         type="button"
         onClick={handlePrev}
         aria-label="Previous toy image"
-        className="absolute left-3 top-[265.31px] z-10 flex size-[38px] items-center justify-center rounded-[19px] bg-white/88 shadow-[0_2px_10px_rgba(0,0,0,0.14)] backdrop-blur-xs transition hover:bg-white hover:scale-105 active:scale-95 cursor-pointer focus:outline-none focus:ring-2 focus:ring-[#2F7D7E]"
+        className="absolute left-3 top-[265.31px] z-10 flex size-9.5 items-center justify-center rounded-[19px] bg-white/88 shadow-[0_2px_10px_rgba(0,0,0,0.14)] backdrop-blur-xs transition hover:bg-white hover:scale-105 active:scale-95 cursor-pointer focus:outline-none focus:ring-2 focus:ring-[#2F7D7E]"
       >
         <AssetIcon name="icon" size={18} />
       </button>
@@ -311,13 +143,13 @@ function ToyCarousel() {
         type="button"
         onClick={handleNext}
         aria-label="Next toy image"
-        className="absolute left-[526px] top-[265.31px] z-10 flex size-[38px] items-center justify-center rounded-[19px] bg-white/88 shadow-[0_2px_10px_rgba(0,0,0,0.14)] backdrop-blur-xs transition hover:bg-white hover:scale-105 active:scale-95 cursor-pointer focus:outline-none focus:ring-2 focus:ring-[#2F7D7E]"
+        className="absolute left-131.5 top-[265.31px] z-10 flex size-9.5 items-center justify-center rounded-[19px] bg-white/88 shadow-[0_2px_10px_rgba(0,0,0,0.14)] backdrop-blur-xs transition hover:bg-white hover:scale-105 active:scale-95 cursor-pointer focus:outline-none focus:ring-2 focus:ring-[#2F7D7E]"
       >
         <AssetIcon name="icon1" size={18} />
       </button>
 
       {/* Counter & Indicator dots */}
-      <div className="absolute left-1/2 -translate-x-1/2 top-[557px] z-10 flex items-center gap-2 rounded-full bg-[#174A4D]/62 backdrop-blur-xs px-[13px] py-1 font-nunito text-xs font-medium leading-4 text-white shadow-sm">
+      <div className="absolute left-1/2 -translate-x-1/2 top-139.25 z-10 flex items-center gap-2 rounded-full bg-[#174A4D]/62 backdrop-blur-xs px-3.25 py-1 font-nunito text-xs font-medium leading-4 text-white shadow-sm">
         <span>
           {currentIndex + 1} / {toySpotlightImages.length} photos
         </span>
@@ -341,7 +173,7 @@ function ToyCarousel() {
 
 function ToyGallery() {
   return (
-    <div className="relative h-[642px] w-[576px] shrink-0 overflow-hidden rounded-[inherit] bg-[#DCEEEE]">
+    <div className="relative h-160.5 w-xl shrink-0 overflow-hidden rounded-[inherit] bg-[#DCEEEE]">
       <ToyCarousel />
     </div>
   );
@@ -349,9 +181,9 @@ function ToyGallery() {
 
 function ResponsiveToyGallery() {
   return (
-    <div className="relative mx-auto h-[372px] w-[334px] max-[360px]:h-[321px] max-[360px]:w-[288px] sm:h-[642px] sm:w-[576px] lg:h-[535px] lg:w-[480px] xl:h-[642px] xl:w-[576px]">
-      <div className="absolute left-0 top-0 h-[642px] w-[576px] origin-top-left scale-[0.58] max-[360px]:scale-50 sm:scale-100 lg:scale-[0.833] xl:scale-100">
-        <div className="relative h-[642px] w-[576px] overflow-hidden rounded-[24px] bg-[#DCEEEE]">
+    <div className="relative mx-auto h-93 w-83.5 max-[360px]:h-80.25 max-[360px]:w-[288px] sm:h-160.5 sm:w-xl lg:h-133.75 lg:w-120 xl:h-160.5 xl:w-xl">
+      <div className="absolute left-0 top-0 h-160.5 w-xl origin-top-left scale-[0.58] max-[360px]:scale-50 sm:scale-100 lg:scale-[0.833] xl:scale-100">
+        <div className="relative h-160.5 w-xl overflow-hidden rounded-[24px] bg-[#DCEEEE]">
           <ToyCarousel />
         </div>
       </div>
@@ -361,7 +193,7 @@ function ResponsiveToyGallery() {
 
 function BorderPill({ children }: { children: React.ReactNode }) {
   return (
-    <span className="rounded-full border border-[#ACCBcb] bg-white px-2.25 px-1.75 font-nunito text-xs font-medium leading-4 text-[#2F7D7E]">
+    <span className="rounded-full border border-[#ACCBcb] bg-white px-2.25 py-0.5 font-nunito text-xs font-medium leading-4 text-[#2F7D7E]">
       {children}
     </span>
   );
@@ -377,7 +209,7 @@ const featuredFreebieData = {
     'Download our printable prompt cards with 10 OT-designed balancing, color-sorting, and fine-motor games for toddlers and preschoolers.',
   meta: '📄 2-Page Printable PDF • Instant Download',
   actionText: 'Get Freebie',
-  actionHref: '/explore',
+  actionHref: '/explore?tab=parent-resources',
 };
 
 const featuredResourceData = {
@@ -390,7 +222,7 @@ const featuredResourceData = {
     'A comprehensive 28-page guide written by pediatric occupational therapists covering open-ended play milestones, bilateral coordination, and sensory integration.',
   meta: '⭐ 4.9/5 • 28 Pages • Ages 1–4',
   actionText: 'View Resource ($8)',
-  actionHref: '/explore',
+  actionHref: '/explore?tab=parent-resources',
 };
 
 function ExpandableRow({
@@ -512,7 +344,7 @@ function ToyDetails() {
         </div>
         <div className="mt-3.5">
           <Link
-            href="/explore"
+            href="/explore?tab=therapy-toys"
             className="flex h-10 w-fit items-center gap-1.5 rounded-full border border-[#ACCBcb] bg-linear-to-b from-[#2F7D7E]/60 to-[#2F7D7E] px-6 py-2 font-nunito text-sm font-semibold text-white shadow-[0_4px_16px_rgba(8,55,55,0.09)]"
           >
             Shop Now
@@ -543,31 +375,31 @@ function ToyDetails() {
   );
 }
 
-function ToySpotlight() {
+function DesktopToySpotlight() {
   return (
-    <div className="absolute left-0 top-[851px] z-0 h-[1372px] w-full bg-[#F0F9FF] px-20 pb-40 pt-80">
-      <div className="relative z-10 mx-auto w-[1462px]">
-        <header className="flex h-[170px] items-end justify-between">
-          <div className="flex h-[170px] w-[573px] flex-col items-start gap-4">
+    <div className="hidden bg-[#F0F9FF] px-20 py-28 min-[1600px]:block">
+      <div className="mx-auto max-w-365.5">
+        <header className="flex items-end justify-between">
+          <div className="flex w-143.25 flex-col items-start gap-4">
             <span className="rounded-xl border border-[#D4D6D7] bg-[#FFFDF8] px-2 py-1.5 font-manrope text-sm leading-5.5 tracking-[-0.084px] text-[#515B60]">
               OT-recommended
             </span>
             <h2 className="font-nunito text-5xl font-semibold leading-14 tracking-[-0.48px] text-[#263238]">
               Toy Spotlight
             </h2>
-            <p className="w-[456px] font-manrope text-base leading-6 tracking-[-0.176px] text-[#515B60]">
+            <p className="w-114 font-manrope text-base leading-6 tracking-[-0.176px] text-[#515B60]">
               Handpicked toys that support real developmental goals — and actually get played with.
             </p>
           </div>
           <Link
-            href="/explore"
-            className="mb-0 inline-flex min-w-20 items-center justify-center gap-1 rounded-full border border-[#ADB1AE] px-3 py-2 font-nunito text-base font-medium leading-6 tracking-[-0.176px] text-[#263238]"
+            href="/explore?tab=therapy-toys"
+            className="inline-flex min-w-20 items-center justify-center gap-1 rounded-full border border-[#ADB1AE] bg-white px-4 py-2 font-nunito text-base font-medium leading-6 tracking-[-0.176px] text-[#263238] transition-colors hover:border-[#2F7D7E] hover:text-[#2F7D7E]"
           >
             <span className="px-1">View toy details</span>
             <AssetIcon name="vector" size={16} />
           </Link>
         </header>
-        <div className="mt-20 flex h-[642px] w-full items-center gap-9 overflow-hidden rounded-[24px] bg-white shadow-[0_6px_40px_rgba(23,74,77,0.1)]">
+        <div className="mt-16 flex h-160.5 w-full items-center gap-9 overflow-hidden rounded-[24px] bg-white shadow-[0_6px_40px_rgba(23,74,77,0.1)]">
           <ToyGallery />
           <ToyDetails />
         </div>
@@ -576,50 +408,7 @@ function ToySpotlight() {
   );
 }
 
-function BeeDecoration() {
-  return (
-    <div className="absolute left-[51px] top-0 z-20 flex h-[168.182px] w-[162.403px] items-center justify-center">
-      <div className="-scale-y-100 rotate-[173.66deg]">
-        <div className="relative h-[152.949px] w-[146.407px] overflow-hidden">
-          <Image
-            src={`${assetBase}-image4.png`}
-            alt=""
-            width={214}
-            height={240}
-            sizes="147px"
-            className="pointer-events-none absolute -left-[41.13px] -top-[23.35px] max-w-none"
-          />
-        </div>
-      </div>
-    </div>
-  );
-}
-
-function DesktopFeaturedHomeContent() {
-  return (
-    <div className="relative mx-auto hidden h-[2223px] max-w-[1920px] min-[1600px]:block">
-      <Image
-        src={`${assetBase}-union.svg`}
-        alt=""
-        width={2140.003}
-        height={494.993}
-        className="pointer-events-none absolute left-[-72.006px] top-[584.005px] z-[2] max-w-none"
-      />
-      <Image
-        src={`${assetBase}-image7.png`}
-        alt=""
-        width={497}
-        height={495}
-        className="pointer-events-none absolute left-[1491.93px] top-[710.998px] z-[1] object-cover"
-      />
-      <BeeDecoration />
-      <FeaturedActivities />
-      <ToySpotlight />
-    </div>
-  );
-}
-
-function ResponsiveFeaturedHomeContent() {
+function ResponsiveToySpotlight() {
   const [openAccordion, setOpenAccordion] = useState<'freebie' | 'resource' | null>('freebie');
 
   const toggleAccordion = (key: 'freebie' | 'resource') => {
@@ -627,137 +416,77 @@ function ResponsiveFeaturedHomeContent() {
   };
 
   return (
-    <div className="min-[1600px]:hidden">
-      <div className="relative overflow-hidden px-4 pb-16 pt-16 sm:px-8 sm:pb-24 sm:pt-24 lg:pt-32">
-        <div className="mx-auto max-w-290">
-          <div className="text-center">
-            <span className="inline-flex rounded-xl border border-[#FAE1D9] bg-[#FCE9E3] px-2 py-1.5 font-manrope text-sm leading-5.5 tracking-[-0.084px] text-[#614840]">
-              For your family
+    <div className="bg-[#F0F9FF] px-4 py-16 sm:px-8 sm:py-24 lg:py-28 min-[1600px]:hidden">
+      <div className="mx-auto max-w-290">
+        <div className="flex flex-col items-start justify-between gap-4 sm:flex-row sm:items-end">
+          <div>
+            <span className="inline-flex rounded-xl border border-[#D4D6D7] bg-[#FFFDF8] px-2 py-1.5 font-manrope text-sm leading-5.5 tracking-[-0.084px] text-[#515B60]">
+              OT-recommended
             </span>
             <h2 className="mt-4 font-nunito text-[clamp(28px,5vw,48px)] font-semibold leading-[1.16] tracking-[-0.48px] text-[#263238]">
-              Featured activities
+              Toy Spotlight
             </h2>
+            <p className="mt-3 sm:mt-4 max-w-114 font-manrope text-sm sm:text-base leading-6 tracking-[-0.176px] text-[#515B60]">
+              Handpicked toys that support real developmental goals — and actually get played with.
+            </p>
           </div>
-          <div className="mt-10 grid grid-cols-1 gap-6 sm:mt-14 sm:grid-cols-2 sm:gap-8">
-            {activityCards.map((activity) => (
-              <article
-                key={activity.title}
-                className="overflow-hidden rounded-[24px] border border-[#E9F1EE] bg-white max-w-[422px] mx-auto w-full"
-              >
-                <div className="relative aspect-[422/286] overflow-hidden bg-[#A5C7B9]">
-                  <div
-                    className={`absolute ${activity.imageClassName}`}
-                    style={imageMask(activity.maskPosition)}
-                  >
-                    <Image
-                      src={activity.image}
-                      alt=""
-                      fill
-                      sizes="422px"
-                      className="pointer-events-none object-cover"
-                    />
-                  </div>
-                  <span
-                    className={`absolute left-4 top-4 rounded-full px-[10px] py-[3px] font-nunito text-xs font-medium leading-4 text-[#174A4D] ${activity.difficulty === 'Moderate' ? 'bg-[#F6E6D4]' : 'bg-white'}`}
-                  >
-                    {activity.difficulty}
-                  </span>
-                </div>
-                <div className="p-4 sm:p-5">
-                  <h3 className="font-nunito text-xl sm:text-2xl font-medium leading-7 sm:leading-8 text-[#263238]">
-                    {activity.title}
-                  </h3>
-                  <div className="mt-3 flex flex-wrap items-center gap-1.25">
-                    <span className="rounded-full border border-[#DCEEEE] px-2.25 px-1.75 font-nunito text-xs font-medium leading-4 text-[#174A4D]">
-                      <span className="text-[#263238]">Material:</span>{' '}
-                      <span className="text-[#7D8488]">{activity.material}</span>
-                    </span>
-                    <span className="flex items-center gap-1 px-2 py-1.5 font-manrope text-xs leading-4.5 text-[#607077]">
-                      <AssetIcon name="icon4" size={12} />
-                      {activity.duration}
-                    </span>
-                  </div>
-                  <div className="mt-2 flex flex-wrap gap-1.25">
-                    <ActivityPill>{activity.location}</ActivityPill>
-                    <ActivityPill>{activity.age}</ActivityPill>
-                    <ActivityPill>{activity.skill}</ActivityPill>
-                  </div>
-                </div>
-              </article>
-            ))}
-          </div>
-          <div className="mt-10 text-center">
-            <Link
-              href="/explore"
-              className="inline-flex items-center gap-1 rounded-full bg-[#263238] px-4 py-2.5 font-nunito text-base font-medium leading-6 text-white hover:bg-[#174A4D] transition-colors"
-            >
-              See all <AssetIcon name="vector1" size={16} />
-            </Link>
-          </div>
+          <Link
+            href="/explore?tab=therapy-toys"
+            className="inline-flex items-center gap-1 rounded-full border border-[#ADB1AE] bg-white px-4 py-2 font-nunito text-sm font-medium text-[#263238] transition-colors hover:border-[#2F7D7E] hover:text-[#2F7D7E]"
+          >
+            <span>View toy details</span>
+            <AssetIcon name="vector" size={16} />
+          </Link>
         </div>
-      </div>
 
-      <div className="bg-[#F0F9FF] px-4 py-16 sm:px-8 sm:py-24 lg:py-32">
-        <div className="mx-auto max-w-290">
-          <span className="inline-flex rounded-xl border border-[#D4D6D7] bg-[#FFFDF8] px-2 py-1.5 font-manrope text-sm leading-5.5 tracking-[-0.084px] text-[#515B60]">
-            OT-recommended
-          </span>
-          <h2 className="mt-4 font-nunito text-[clamp(28px,5vw,48px)] font-semibold leading-[1.16] tracking-[-0.48px] text-[#263238]">
-            Toy Spotlight
-          </h2>
-          <p className="mt-3 sm:mt-4 max-w-[456px] font-manrope text-sm sm:text-base leading-6 tracking-[-0.176px] text-[#515B60]">
-            Handpicked toys that support real developmental goals — and actually get played with.
-          </p>
-          <div className="mt-10 overflow-hidden rounded-[24px] bg-white shadow-[0_6px_40px_rgba(23,74,77,0.1)] sm:mt-14 lg:flex">
-            <div className="shrink-0 overflow-hidden lg:w-[480px] xl:w-[576px]">
-              <ResponsiveToyGallery />
+        <div className="mt-10 overflow-hidden rounded-[24px] bg-white shadow-[0_6px_40px_rgba(23,74,77,0.1)] sm:mt-14 lg:flex">
+          <div className="shrink-0 overflow-hidden lg:w-120w-[576px]">
+            <ResponsiveToyGallery />
+          </div>
+          <div className="p-5 sm:p-8 lg:p-9 flex-1">
+            <span className="rounded-full border border-[#D8DDD9] bg-[#F6E6D4] px-3.75 py-1.5 font-nunito text-xs font-medium leading-4 text-[#174A4D]">
+              ✦ OT Recommended
+            </span>
+            <h3 className="mt-4 sm:mt-6 font-nunito text-[clamp(24px,3.5vw,32px)] font-medium leading-tight text-[#174A4D]">
+              Grimm&apos;s Rainbow Arc Stacker
+            </h3>
+            <p className="mt-3 sm:mt-4 font-manrope text-xs sm:text-sm leading-5 sm:leading-5.5 tracking-[-0.084px] text-[#515B60]">
+              The Rainbow Arc Stacker builds spatial reasoning and colour recognition through
+              open-ended play. Children naturally discover balance, sequencing, and cause-and-effect
+              while creating freely. OT-recommended from 12 months up.
+            </p>
+            <p className="mt-3 sm:mt-4 font-lora text-xs sm:text-sm italic leading-5 sm:leading-5.5 text-[#2F7D7E]">
+              &quot;Encourages spatial reasoning, color sequencing, and open-ended creativity - all
+              through the joy of self-directed play.&quot;
+            </p>
+            <div className="mt-4 sm:mt-6 flex gap-1.25">
+              <BorderPill>Ages 12 mo+</BorderPill>
+              <BorderPill>Open-ended</BorderPill>
             </div>
-            <div className="p-5 sm:p-8 lg:p-9 flex-1">
-              <span className="rounded-full border border-[#D8DDD9] bg-[#F6E6D4] px-[15px] py-[6px] font-nunito text-xs font-medium leading-4 text-[#174A4D]">
-                ✦ OT Recommended
-              </span>
-              <h3 className="mt-4 sm:mt-6 font-nunito text-[clamp(24px,3.5vw,32px)] font-medium leading-tight text-[#174A4D]">
-                Grimm&apos;s Rainbow Arc Stacker
-              </h3>
-              <p className="mt-3 sm:mt-4 font-manrope text-xs sm:text-sm leading-5 sm:leading-5.5 tracking-[-0.084px] text-[#515B60]">
-                The Rainbow Arc Stacker builds spatial reasoning and colour recognition through
-                open-ended play. Children naturally discover balance, sequencing, and
-                cause-and-effect while creating freely. OT-recommended from 12 months up.
+            <div className="mt-5 sm:mt-6">
+              <Link
+                href="/explore?tab=therapy-toys"
+                className="inline-flex h-12 items-center gap-1.75 rounded-full border border-[#ACCBcb] bg-linear-to-b from-[#2F7D7E]/60 to-[#2F7D7E] px-7.25 py-3.25 font-nunito text-sm font-semibold text-white shadow-[0_4px_16px_rgba(8,55,55,0.09)]"
+              >
+                Shop Now <AssetIcon name="icon2" size={14} />
+              </Link>
+              <p className="mt-2 flex max-w-80 gap-1.25 font-manrope text-xs leading-4.5 text-[#607077]">
+                <span className="text-[12.8px] leading-[19.84px] text-[#ADB1AE]">ⓘ</span>
+                This is an affiliate link — we may earn a small commission at no extra cost to you.
               </p>
-              <p className="mt-3 sm:mt-4 font-lora text-xs sm:text-sm italic leading-5 sm:leading-5.5 text-[#2F7D7E]">
-                &quot;Encourages spatial reasoning, color sequencing, and open-ended creativity -
-                all through the joy of self-directed play.&quot;
-              </p>
-              <div className="mt-4 sm:mt-6 flex gap-1.25">
-                <BorderPill>Ages 12 mo+</BorderPill>
-                <BorderPill>Open-ended</BorderPill>
-              </div>
-              <div className="mt-5 sm:mt-6">
-                <Link
-                  href="/explore"
-                  className="inline-flex h-12 items-center gap-[7px] rounded-full border border-[#ACCBcb] bg-linear-to-b from-[#2F7D7E]/60 to-[#2F7D7E] px-[29px] py-[13px] font-nunito text-sm font-semibold text-white shadow-[0_4px_16px_rgba(8,55,55,0.09)]"
-                >
-                  Shop Now <AssetIcon name="icon2" size={14} />
-                </Link>
-                <p className="mt-2 flex max-w-80 gap-1.25 font-manrope text-xs leading-4.5 text-[#607077]">
-                  <span className="text-[12.8px] leading-[19.84px] text-[#ADB1AE]">ⓘ</span>
-                  This is an affiliate link — we may earn a small commission at no extra cost to
-                  you.
-                </p>
-              </div>
-              <div className="my-4 border-t border-[#D8DDD9]" />
-              <ExpandableRow
-                {...featuredFreebieData}
-                isOpen={openAccordion === 'freebie'}
-                onToggle={() => toggleAccordion('freebie')}
-              />
-              <div className="my-2 border-t border-[#D8DDD9]" />
-              <ExpandableRow
-                {...featuredResourceData}
-                isOpen={openAccordion === 'resource'}
-                onToggle={() => toggleAccordion('resource')}
-              />
             </div>
+            <div className="my-4 border-t border-[#D8DDD9]" />
+            <ExpandableRow
+              {...featuredFreebieData}
+              isOpen={openAccordion === 'freebie'}
+              onToggle={() => toggleAccordion('freebie')}
+            />
+            <div className="my-2 border-t border-[#D8DDD9]" />
+            <ExpandableRow
+              {...featuredResourceData}
+              isOpen={openAccordion === 'resource'}
+              onToggle={() => toggleAccordion('resource')}
+            />
           </div>
         </div>
       </div>
@@ -767,9 +496,11 @@ function ResponsiveFeaturedHomeContent() {
 
 export function FeaturedHomeContent() {
   return (
-    <section id="activities" className="relative overflow-hidden bg-[#FDFDFC] text-[#263238]">
-      <DesktopFeaturedHomeContent />
-      <ResponsiveFeaturedHomeContent />
+    <section id="toy-spotlight" className="relative overflow-hidden bg-[#FDFDFC] text-[#263238]">
+      <DesktopToySpotlight />
+      <ResponsiveToySpotlight />
     </section>
   );
 }
+
+export const ToySpotlightSection = FeaturedHomeContent;

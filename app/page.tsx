@@ -19,8 +19,8 @@ export default function Home() {
       <main className="w-full">
         <WeeklyPlanSection />
         <HomeBenefitsSection />
-        <FeaturedHomeContent />
         <ParentResourcesSection />
+        <FeaturedHomeContent />
         <TestimonialsSection />
         <WhyBrightHorizonsSection />
         <FounderSection />
