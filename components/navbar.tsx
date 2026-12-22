@@ -1,10 +1,14 @@
 'use client';
 
 import { Logo } from '@/components/logo';
-import { Menu, ShoppingCart, User, X } from 'lucide-react';
+import {
+  PARENT_RESOURCE_CATEGORY_DETAILS,
+  getParentResourceCategoryHref,
+} from '@/features/parent-resources';
+import { ChevronDown, Menu, ShoppingCart, User, X } from 'lucide-react';
 import Link from 'next/link';
 import { usePathname, useSearchParams } from 'next/navigation';
-import { Suspense, useState } from 'react';
+import { Suspense, useEffect, useRef, useState } from 'react';
 import { useSession } from '@/services/api/auth/auth.queries';
 
 export interface NavItem {
@@ -49,7 +53,13 @@ function NavbarContent({ navItems = defaultNavItems, className = '' }: NavbarPro
   const pathname = usePathname();
   const searchParams = useSearchParams();
   const activeTab = searchParams.get('tab')?.toLowerCase() ?? null;
+  const activeCategory = searchParams.get('category') ?? '';
+
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const [mobileResourcesOpen, setMobileResourcesOpen] = useState(false);
+  const [desktopResourcesOpen, setDesktopResourcesOpen] = useState(false);
+  const resourcesMenuRef = useRef<HTMLDivElement>(null);
+
   const { data: session } = useSession();
 
   const isAuthenticated = Boolean(session?.user);
@@ -65,6 +75,26 @@ function NavbarContent({ navItems = defaultNavItems, className = '' }: NavbarPro
     pathname.startsWith('/dashboard/admin/settings');
   const isCartActive = pathname === '/cart';
 
+  useEffect(() => {
+    if (!desktopResourcesOpen) return;
+    const handlePointerDown = (event: MouseEvent) => {
+      if (!resourcesMenuRef.current?.contains(event.target as Node)) {
+        setDesktopResourcesOpen(false);
+      }
+    };
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') {
+        setDesktopResourcesOpen(false);
+      }
+    };
+    document.addEventListener('mousedown', handlePointerDown);
+    document.addEventListener('keydown', handleKeyDown);
+    return () => {
+      document.removeEventListener('mousedown', handlePointerDown);
+      document.removeEventListener('keydown', handleKeyDown);
+    };
+  }, [desktopResourcesOpen]);
+
   return (
     <nav className={`relative z-50 inline-flex w-fit items-center max-lg:w-full ${className}`}>
       {/* Outer Floating Pill Card */}
@@ -75,6 +105,96 @@ function NavbarContent({ navItems = defaultNavItems, className = '' }: NavbarPro
             <div className="flex items-center gap-0.5 xl:gap-1">
               {navItems.map((item) => {
                 const isActive = isNavItemActive(item.href, pathname, activeTab);
+                const isParentResources = item.label === 'Parent Resources';
+
+                if (isParentResources) {
+                  return (
+                    <div
+                      key={item.label}
+                      ref={resourcesMenuRef}
+                      onMouseEnter={() => setDesktopResourcesOpen(true)}
+                      onMouseLeave={() => setDesktopResourcesOpen(false)}
+                      className="relative flex items-center"
+                    >
+                      <button
+                        type="button"
+                        aria-expanded={desktopResourcesOpen}
+                        aria-haspopup="menu"
+                        onClick={() => setDesktopResourcesOpen((open) => !open)}
+                        className={`inline-flex shrink-0 items-center gap-1 whitespace-nowrap px-2 xl:px-3 py-1.5 text-[14px] xl:text-[16px] font-medium leading-6 tracking-[-0.176px] transition-colors ${
+                          isActive || desktopResourcesOpen
+                            ? 'text-[#2F7D7E]'
+                            : 'text-[#263238] hover:text-[#2F7D7E]'
+                        }`}
+                      >
+                        <span>{item.label}</span>
+                        <ChevronDown
+                          aria-hidden="true"
+                          className={`size-3.5 transition-transform duration-200 ${
+                            desktopResourcesOpen ? 'rotate-180' : ''
+                          }`}
+                          strokeWidth={2}
+                        />
+                      </button>
+
+                      {desktopResourcesOpen && (
+                        <div
+                          role="menu"
+                          aria-label="Parent Resource Categories"
+                          className="absolute left-0 top-full z-50 pt-2"
+                        >
+                          <div className="w-76 rounded-2xl border border-[#E8EBE8] bg-white p-2 shadow-[0_12px_28px_rgba(38,50,56,0.12)]">
+                            <Link
+                              role="menuitem"
+                              href="/explore?tab=parent-resources"
+                              onClick={() => setDesktopResourcesOpen(false)}
+                              className={`flex items-center justify-between rounded-xl px-3 py-2 font-nunito text-sm font-semibold transition-colors ${
+                                pathname === '/explore' &&
+                                activeTab === 'parent-resources' &&
+                                !activeCategory
+                                  ? 'bg-[#EDF6F2] text-[#2F7D7E]'
+                                  : 'text-[#263238] hover:bg-[#F4F8F6] hover:text-[#2F7D7E]'
+                              }`}
+                            >
+                              <span>All Parent Resources</span>
+                              <span className="rounded-full bg-[#FCE9E3] px-2 py-0.5 font-manrope text-[10px] font-semibold text-[#614840]">
+                                Free &amp; Paid
+                              </span>
+                            </Link>
+
+                            <div className="my-1.5 h-px bg-[#E8EBE8]" />
+
+                            <div className="flex flex-col gap-0.5">
+                              {PARENT_RESOURCE_CATEGORY_DETAILS.map((category) => {
+                                const isCatActive =
+                                  pathname === '/explore' &&
+                                  activeTab === 'parent-resources' &&
+                                  activeCategory.toLowerCase() === category.name.toLowerCase();
+
+                                return (
+                                  <Link
+                                    key={category.name}
+                                    role="menuitem"
+                                    href={getParentResourceCategoryHref(category.name)}
+                                    onClick={() => setDesktopResourcesOpen(false)}
+                                    className={`rounded-xl px-3 py-2 font-manrope text-[13px] font-medium leading-4.5 transition-colors ${
+                                      isCatActive
+                                        ? 'bg-[#EDF6F2] font-semibold text-[#2F7D7E]'
+                                        : 'text-[#263238] hover:bg-[#F4F8F6] hover:text-[#2F7D7E]'
+                                    }`}
+                                  >
+                                    {category.name}
+                                  </Link>
+                                );
+                              })}
+                            </div>
+                          </div>
+                        </div>
+                      )}
+                    </div>
+                  );
+                }
+
                 return (
                   <Link
                     key={item.label}
@@ -157,6 +277,51 @@ function NavbarContent({ navItems = defaultNavItems, className = '' }: NavbarPro
           <div className="lg:hidden pt-4 mt-3 max-sm:pt-3 max-sm:mt-2 max-sm:space-y-1 border-t border-[#e8ebe8] flex flex-col space-y-2 animate-in fade-in slide-in-from-top-2 duration-200">
             {navItems.map((item) => {
               const isActive = isNavItemActive(item.href, pathname, activeTab);
+              if (item.label === 'Parent Resources') {
+                return (
+                  <div key={item.label} className="flex flex-col">
+                    <button
+                      type="button"
+                      onClick={() => setMobileResourcesOpen((open) => !open)}
+                      className={`flex items-center justify-between px-4 py-2 text-[16px] font-medium rounded-md transition-colors ${
+                        isActive
+                          ? 'text-[#2F7D7E] bg-[#2F7D7E]/10 font-semibold'
+                          : 'text-[#263238] hover:bg-neutral-100 hover:text-[#2F7D7E]'
+                      }`}
+                    >
+                      <span>{item.label}</span>
+                      <ChevronDown
+                        aria-hidden="true"
+                        className={`size-4 transition-transform ${
+                          mobileResourcesOpen ? 'rotate-180' : ''
+                        }`}
+                      />
+                    </button>
+                    {mobileResourcesOpen && (
+                      <div className="ml-4 mt-1 flex flex-col gap-1 border-l border-[#E8EBE8] pl-3">
+                        <Link
+                          href="/explore?tab=parent-resources"
+                          onClick={() => setMobileMenuOpen(false)}
+                          className="rounded-md px-3 py-1.5 font-nunito text-sm font-semibold text-[#2F7D7E] hover:bg-[#F4F8F6]"
+                        >
+                          All Parent Resources
+                        </Link>
+                        {PARENT_RESOURCE_CATEGORY_DETAILS.map((category) => (
+                          <Link
+                            key={category.name}
+                            href={getParentResourceCategoryHref(category.name)}
+                            onClick={() => setMobileMenuOpen(false)}
+                            className="rounded-md px-3 py-1.5 font-manrope text-[13px] text-[#515B60] hover:bg-[#F4F8F6] hover:text-[#2F7D7E]"
+                          >
+                            {category.name}
+                          </Link>
+                        ))}
+                      </div>
+                    )}
+                  </div>
+                );
+              }
+
               return (
                 <Link
                   key={item.label}

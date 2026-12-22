@@ -29,6 +29,7 @@ import { useActivities } from '@/features/activities/hooks/activities.queries';
 import type { Activity } from '@/features/activities/model/activity.types';
 import {
   BACKEND_TO_UI_RESOURCE_TYPE,
+  PARENT_RESOURCE_CATEGORIES,
   parentResourceKeys,
   toggleParentResourceFavorite,
   useParentResourceFavorites,
@@ -47,14 +48,6 @@ import {
 import { useSession } from '@/services/api/auth/auth.queries';
 
 type SelectedFilters = Record<FilterKey, string[]>;
-
-const emptyFilters: SelectedFilters = {
-  age: [],
-  skill: [],
-  category: [],
-  collection: [],
-  difficulty: [],
-};
 
 export function getMasonryCardHeight(index: number, total: number): number {
   if (total <= 0) return 540;
@@ -371,6 +364,7 @@ function RealParentResourceCard({
   const router = useRouter();
   const imageSrc = resource.coverImageUrl || '/figma/explore/resource-parent.png';
   const typeLabel = BACKEND_TO_UI_RESOURCE_TYPE[resource.resourceType] || resource.resourceType;
+  const isFree = resource.accessLevel?.includes('LITTLE_STEPS');
 
   return (
     <article
@@ -390,9 +384,18 @@ function RealParentResourceCard({
 
       <div className="relative flex h-full flex-col justify-between">
         <div className="flex items-start justify-between gap-3">
-          <span className="rounded-full bg-[#E3F7EC] px-2.5 py-1 font-manrope text-[10px] font-semibold leading-3.5 text-[#16643B]">
-            {typeLabel}
-          </span>
+          <div className="flex flex-wrap items-center gap-1.5">
+            <span className="rounded-full bg-[#E3F7EC] px-2.5 py-1 font-manrope text-[10px] font-semibold leading-3.5 text-[#16643B]">
+              {typeLabel}
+            </span>
+            <span
+              className={`rounded-full px-2.5 py-1 font-manrope text-[10px] font-semibold leading-3.5 ${
+                isFree ? 'bg-[#EDF6F2] text-[#2F7D7E]' : 'bg-[#FCE9E3] text-[#614840]'
+              }`}
+            >
+              {isFree ? 'Free' : 'Paid'}
+            </span>
+          </div>
           <button
             type="button"
             aria-label={saved ? `Remove ${resource.title} from saved` : `Save ${resource.title}`}
@@ -574,7 +577,7 @@ export function ExploreCatalog({ activeType, onActiveTypeChange }: ExploreCatalo
   const pathname = usePathname();
 
   const [query, setQuery] = useState(() => searchParams?.get('search') ?? '');
-  const [filters, setFilters] = useState<SelectedFilters>(() => {
+  const filters = useMemo<SelectedFilters>(() => {
     const getParamValues = (name: string): string[] => {
       const val = searchParams?.get(name);
       return val ? val.split(',').filter(Boolean) : [];
@@ -586,7 +589,7 @@ export function ExploreCatalog({ activeType, onActiveTypeChange }: ExploreCatalo
       collection: getParamValues('collection'),
       difficulty: getParamValues('difficulty'),
     };
-  });
+  }, [searchParams]);
   const [selectedToy, setSelectedToy] = useState<TherapyToyModalToy | null>(null);
   const [savedOverrides, setSavedOverrides] = useState<Record<string, boolean>>({});
 
@@ -609,7 +612,6 @@ export function ExploreCatalog({ activeType, onActiveTypeChange }: ExploreCatalo
 
   const handleClearAll = () => {
     setQuery('');
-    setFilters(emptyFilters);
     setSortOrder('new-to-old');
     const params = new URLSearchParams();
     const tabParam = searchParams?.get('tab');
@@ -777,7 +779,31 @@ export function ExploreCatalog({ activeType, onActiveTypeChange }: ExploreCatalo
     });
   };
 
-  const [openGroup, setOpenGroup] = useState<FilterKey | null>('age');
+  const [openGroup, setOpenGroup] = useState<FilterKey | null>(() =>
+    activeType === 'Parent Resources' ? 'category' : 'age'
+  );
+
+  const activeFilterGroups = useMemo(() => {
+    if (activeType !== 'Parent Resources') return filterGroups;
+    return filterGroups.map((group) =>
+      group.key === 'category'
+        ? {
+            ...group,
+            options: [...PARENT_RESOURCE_CATEGORIES],
+          }
+        : group
+    );
+  }, [activeType]);
+
+  const setSingleCategoryFilter = (category: string | null) => {
+    const params = new URLSearchParams(searchParams?.toString() ?? '');
+    if (category) {
+      params.set('category', category);
+    } else {
+      params.delete('category');
+    }
+    router.replace(`${pathname}?${params.toString()}`, { scroll: false });
+  };
 
   const results = useMemo(() => {
     const normalizedQuery = query.trim().toLowerCase();
@@ -790,35 +816,27 @@ export function ExploreCatalog({ activeType, onActiveTypeChange }: ExploreCatalo
           .join(' ')
           .toLowerCase()
           .includes(normalizedQuery);
-      const matchesFilters = filterGroups.every(
+      const matchesFilters = activeFilterGroups.every(
         ({ key }) => filters[key].length === 0 || filters[key].includes(item[key])
       );
       return matchesQuery && matchesFilters;
     });
 
     return sortExploreItems(filtered, sortOrder);
-  }, [activeType, filters, query, sortOrder]);
+  }, [activeFilterGroups, activeType, filters, query, sortOrder]);
 
   const toggleFilter = (key: FilterKey, option: string) => {
-    setFilters((current) => {
-      const nextValues = current[key].includes(option)
-        ? current[key].filter((value) => value !== option)
-        : [...current[key], option];
-      const next = {
-        ...current,
-        [key]: nextValues,
-      };
+    const nextValues = filters[key].includes(option)
+      ? filters[key].filter((value) => value !== option)
+      : [...filters[key], option];
 
-      const params = new URLSearchParams(searchParams?.toString() ?? '');
-      if (nextValues.length > 0) {
-        params.set(key, nextValues.join(','));
-      } else {
-        params.delete(key);
-      }
-      router.replace(`${pathname}?${params.toString()}`, { scroll: false });
-
-      return next;
-    });
+    const params = new URLSearchParams(searchParams?.toString() ?? '');
+    if (nextValues.length > 0) {
+      params.set(key, nextValues.join(','));
+    } else {
+      params.delete(key);
+    }
+    router.replace(`${pathname}?${params.toString()}`, { scroll: false });
   };
 
   const realActivities = useMemo(() => {
@@ -980,11 +998,48 @@ export function ExploreCatalog({ activeType, onActiveTypeChange }: ExploreCatalo
         </div>
       </div>
 
+      {activeType === 'Parent Resources' && (
+        <div className="mx-auto mt-6 max-w-480 px-20 max-xl:px-8 max-md:px-5">
+          <div className="flex flex-wrap items-center gap-2">
+            <button
+              type="button"
+              onClick={() => setSingleCategoryFilter(null)}
+              className={`rounded-full border px-3.5 py-1.5 font-nunito text-xs font-semibold transition-colors sm:text-sm ${
+                filters.category.length === 0
+                  ? 'border-[#2F7D7E] bg-[#2F7D7E] text-white'
+                  : 'border-[#E8EBE8] bg-white text-[#515B60] hover:border-[#ACCBCB] hover:text-[#2F7D7E]'
+              }`}
+            >
+              All Categories
+            </button>
+            {PARENT_RESOURCE_CATEGORIES.map((categoryName) => {
+              const isSelected = filters.category.some(
+                (selected) => selected.toLowerCase() === categoryName.toLowerCase()
+              );
+              return (
+                <button
+                  key={categoryName}
+                  type="button"
+                  onClick={() => setSingleCategoryFilter(isSelected ? null : categoryName)}
+                  className={`rounded-full border px-3.5 py-1.5 font-nunito text-xs font-semibold transition-colors sm:text-sm ${
+                    isSelected
+                      ? 'border-[#2F7D7E] bg-[#EDF6F2] text-[#2F7D7E]'
+                      : 'border-[#E8EBE8] bg-white text-[#515B60] hover:border-[#ACCBCB] hover:text-[#2F7D7E]'
+                  }`}
+                >
+                  {categoryName}
+                </button>
+              );
+            })}
+          </div>
+        </div>
+      )}
+
       <div className="relative z-10 mx-auto mt-12 flex max-w-480 items-start gap-6 px-20 max-xl:px-8 max-md:flex-col max-md:px-5">
         <div className="w-101.5 shrink-0 max-xl:w-80 max-md:w-full">
           <aside className="w-90.25 rounded-3xl border border-[#E8EBE8] bg-white p-6 shadow-[0px_1px_1px_rgba(0,0,0,0.05)] max-xl:w-full">
             <div className="flex flex-col gap-10 max-md:gap-6">
-              {filterGroups.map(({ key, label, options }) => (
+              {activeFilterGroups.map(({ key, label, options }) => (
                 <div key={key} className="w-full">
                   <button
                     type="button"

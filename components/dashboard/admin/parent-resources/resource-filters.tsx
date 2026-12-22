@@ -3,6 +3,8 @@
 import { ArrowUpDown, Check, ChevronDown, Search } from 'lucide-react';
 import { useEffect, useMemo, useRef, useState } from 'react';
 
+import { PARENT_RESOURCE_CATEGORIES } from '@/features/parent-resources';
+
 export type FilterName = 'category' | 'type' | 'membership' | 'status';
 
 export type ResourceFiltersProps = {
@@ -18,14 +20,7 @@ export type ResourceFiltersProps = {
   onSortByTimeChange?: (value: 'new-to-old' | 'old-to-new') => void;
 };
 
-const defaultCategories = [
-  'Sensory Development',
-  'Fine Motor',
-  'Gross Motor',
-  'Daily Living',
-  'Communication',
-  'Emotional Regulation',
-];
+const defaultCategories = [...PARENT_RESOURCE_CATEGORIES];
 
 const baseFilterOptions: Record<FilterName, { label: string; values: string[] }> = {
   category: {

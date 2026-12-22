@@ -1,4 +1,5 @@
 export * from './model/parent-resource.types';
+export * from './model/parent-resource-categories';
 export * from './model/parent-resource.schemas';
 export * from './parent-resource.keys';
 export * from './api/parent-resources.api';

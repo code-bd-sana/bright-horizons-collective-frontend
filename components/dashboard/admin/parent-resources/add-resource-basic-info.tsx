@@ -6,6 +6,7 @@ import {
   useUploadParentResourceFile,
   UI_TO_BACKEND_RESOURCE_TYPE,
   toDateInputValue,
+  PARENT_RESOURCE_CATEGORIES,
 } from '@/features/parent-resources';
 import { DynamicForm } from '@/components/ui/dynamic-form';
 import { ChevronDown, FileText, ImageUp, Loader2 } from 'lucide-react';
@@ -19,15 +20,7 @@ import { ResourceFormStepper } from './resource-form-stepper';
 
 const resourceTypes = ['Article', 'PDF', 'Printable', 'Checklist', 'Guide'] as const;
 
-const PRESET_CATEGORIES = [
-  'Sensory Development',
-  'Fine Motor',
-  'Daily Living',
-  'Communication',
-  'Emotional Regulation',
-  'Gross Motor',
-  'Parent Education',
-] as const;
+const PRESET_CATEGORIES = PARENT_RESOURCE_CATEGORIES;
 
 const basicInfoSchema = z
   .object({
