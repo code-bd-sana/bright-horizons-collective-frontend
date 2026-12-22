@@ -143,17 +143,15 @@ function SeeAllLink() {
 export function ParentResourcesSection() {
   return (
     <section className="bg-[#FDFDFC]">
-      <div className="relative mx-auto hidden h-221.5 max-w-[1920px] min-[1600px]:block">
-        <div className="absolute left-1/2 top-40 w-[1760px] -translate-x-1/2">
-          <ResourcesHeading />
-          <div className="mt-20 flex gap-6">
-            {resources.map((resource) => (
-              <ResourceCard key={resource.title} resource={resource} />
-            ))}
-          </div>
-          <div className="mt-10 text-center">
-            <SeeAllLink />
-          </div>
+      <div className="mx-auto hidden max-w-[1760px] px-10 pb-28 pt-32 min-[1600px]:block">
+        <ResourcesHeading />
+        <div className="mt-16 grid grid-cols-4 justify-items-center gap-6">
+          {resources.map((resource) => (
+            <ResourceCard key={resource.title} resource={resource} />
+          ))}
+        </div>
+        <div className="mt-12 text-center">
+          <SeeAllLink />
         </div>
       </div>
 
