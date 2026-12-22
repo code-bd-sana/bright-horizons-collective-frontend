@@ -20,7 +20,7 @@ export function MarketingShell({ children }: MarketingShellProps) {
   }
 
   return (
-    <div className="relative">
+    <div className="relative min-h-screen overflow-x-clip">
       <SiteHeader
         aboutLayout={pathname === '/about'}
         membershipLayout={pathname === '/membership'}

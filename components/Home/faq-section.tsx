@@ -153,7 +153,7 @@ function CompactFaq() {
               Everything you need to know about Bright Horizons Collective and how we support your
               family&apos;s journey.
             </p>
-            <div className="relative mt-8 sm:mt-10 h-35 w-68.25 overflow-hidden rounded-2xl bg-[#F6E6D4] text-center">
+            <div className="relative mx-auto mt-8 h-35 w-full max-w-68.25 overflow-hidden rounded-2xl bg-[#F6E6D4] text-center sm:mt-10 lg:mx-0">
               <Image
                 src="/Home/figma-home-1183-11826-img-image132-vectorized.svg"
                 alt=""
@@ -167,7 +167,7 @@ function CompactFaq() {
               </p>
               <Link
                 href="/contact"
-                className="absolute left-14.5 top-18.75 inline-flex h-10 items-center gap-2 rounded-full bg-white px-5 font-nunito text-sm font-medium leading-5 text-[#263238] hover:bg-white/90 transition-colors"
+                className="absolute left-1/2 top-18.75 inline-flex h-10 -translate-x-1/2 items-center gap-2 whitespace-nowrap rounded-full bg-white px-5 font-nunito text-sm font-medium leading-5 text-[#263238] hover:bg-white/90 transition-colors"
               >
                 Get in touch
                 <Image

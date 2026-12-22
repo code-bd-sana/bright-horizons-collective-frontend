@@ -237,7 +237,7 @@ function FooterMenu({ title, links, width }: { title: string; links: string[][];
       <h2 className="font-manrope text-base font-medium leading-6 tracking-[0.96px] text-[#263238]">
         {title}
       </h2>
-      <ul className="mt-3.5 font-manrope text-sm font-normal leading-9 tracking-[-0.084px] text-[#515B60]">
+      <ul className="mt-3.5 space-y-2.5 font-manrope text-sm font-normal leading-5.5 tracking-[-0.084px] text-[#515B60]">
         {links.map(([label, href]) => (
           <li key={label}>
             <Link href={href} className="transition-colors hover:text-[#2F7D7E]">

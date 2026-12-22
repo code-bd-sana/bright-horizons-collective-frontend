@@ -274,7 +274,7 @@ function NavbarContent({ navItems = defaultNavItems, className = '' }: NavbarPro
 
         {/* Mobile Dropdown Drawer */}
         {mobileMenuOpen && (
-          <div className="lg:hidden pt-4 mt-3 max-sm:pt-3 max-sm:mt-2 max-sm:space-y-1 border-t border-[#e8ebe8] flex flex-col space-y-2 animate-in fade-in slide-in-from-top-2 duration-200">
+          <div className="lg:hidden pt-4 mt-3 max-sm:pt-3 max-sm:mt-2 max-sm:space-y-1 max-h-[calc(100dvh-88px)] overflow-y-auto border-t border-[#e8ebe8] flex flex-col space-y-2 animate-in fade-in slide-in-from-top-2 duration-200">
             {navItems.map((item) => {
               const isActive = isNavItemActive(item.href, pathname, activeTab);
               if (item.label === 'Parent Resources') {
