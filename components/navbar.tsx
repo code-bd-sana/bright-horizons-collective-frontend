@@ -9,6 +9,7 @@ import { ChevronDown, Menu, ShoppingCart, User, X } from 'lucide-react';
 import Link from 'next/link';
 import { usePathname, useSearchParams } from 'next/navigation';
 import { Suspense, useEffect, useRef, useState } from 'react';
+import { useCartStore, useHasMounted } from '@/features/cart/store/use-cart-store';
 import { useSession } from '@/services/api/auth/auth.queries';
 
 export interface NavItem {
@@ -63,6 +64,9 @@ function NavbarContent({ navItems = defaultNavItems, className = '' }: NavbarPro
   const resourcesMenuRef = useRef<HTMLDivElement>(null);
 
   const { data: session } = useSession();
+  const mounted = useHasMounted();
+  const cartCount = useCartStore((state) => state.items.length);
+  const showCartBadge = mounted && cartCount > 0;
 
   const isAuthenticated = Boolean(session?.user);
   const accountHref = isAuthenticated
@@ -234,6 +238,11 @@ function NavbarContent({ navItems = defaultNavItems, className = '' }: NavbarPro
               >
                 <ShoppingCart aria-hidden="true" className="size-4 shrink-0" strokeWidth={1.8} />
                 <span>Cart</span>
+                {showCartBadge && (
+                  <span className="inline-flex min-w-5 items-center justify-center rounded-full bg-[#2F7D7E] px-1.5 py-0.5 font-nunito text-[11px] font-bold leading-none text-white">
+                    {cartCount}
+                  </span>
+                )}
               </Link>
             </div>
           </div>
@@ -254,11 +263,16 @@ function NavbarContent({ navItems = defaultNavItems, className = '' }: NavbarPro
               <Link
                 href="/cart"
                 aria-label="Cart"
-                className={`p-2 max-sm:p-1.5 rounded-lg transition-colors ${
+                className={`relative p-2 max-sm:p-1.5 rounded-lg transition-colors ${
                   isCartActive ? 'text-[#2F7D7E]' : 'text-[#263238] hover:text-[#2F7D7E]'
                 }`}
               >
                 <ShoppingCart aria-hidden="true" className="size-5" strokeWidth={1.8} />
+                {showCartBadge && (
+                  <span className="absolute -right-0.5 -top-0.5 inline-flex size-4 items-center justify-center rounded-full bg-[#2F7D7E] font-nunito text-[10px] font-bold text-white">
+                    {cartCount}
+                  </span>
+                )}
               </Link>
               <button
                 onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
@@ -360,7 +374,7 @@ function NavbarContent({ navItems = defaultNavItems, className = '' }: NavbarPro
                 }`}
               >
                 <ShoppingCart aria-hidden="true" className="size-4" strokeWidth={1.8} />
-                <span>Cart</span>
+                <span>Cart{showCartBadge ? ` (${cartCount})` : ''}</span>
               </Link>
             </div>
           </div>

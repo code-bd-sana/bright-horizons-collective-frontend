@@ -13,12 +13,12 @@ import {
   LayoutGrid,
   Moon,
   Search,
+  ShoppingCart,
   Utensils,
   X,
   type LucideIcon,
 } from 'lucide-react';
 import Image from 'next/image';
-import Link from 'next/link';
 import { usePathname, useRouter, useSearchParams } from 'next/navigation';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
@@ -36,6 +36,7 @@ import {
   type UiResourceType,
 } from '@/features/parent-resources';
 import type { ExploreSortOrder } from '@/features/explore/model/explore-types';
+import { useCartStore, useHasMounted } from '@/features/cart/store/use-cart-store';
 import { useSession } from '@/services/api/auth/auth.queries';
 
 type AccessFilter = 'all' | 'free' | 'paid';
@@ -605,14 +606,22 @@ function ResourceCatalogCard({
   resource,
   height,
   saved,
+  isAuthenticated,
   onSave,
 }: {
   resource: ParentResource;
   height: number;
   saved: boolean;
+  isAuthenticated: boolean;
   onSave: () => void;
 }) {
   const router = useRouter();
+  const mounted = useHasMounted();
+  const addItem = useCartStore((state) => state.addItem);
+  const removeItem = useCartStore((state) => state.removeItem);
+  const cartItems = useCartStore((state) => state.items);
+  const isInCart = mounted && cartItems.some((item) => item.id === resource.id);
+
   const imageSrc = resource.coverImageUrl || getFallbackCoverImage(resource);
   const typeLabel = BACKEND_TO_UI_RESOURCE_TYPE[resource.resourceType] || resource.resourceType;
   const ageRange = getResourceAgeRange(resource);
@@ -622,9 +631,43 @@ function ResourceCatalogCard({
   const priceText = isFree ? 'Free' : hasNumericPrice ? `$${numericPrice.toFixed(2)}` : 'Paid';
   const detailHref = `/parent-resources/${resource.id}`;
 
+  const handleOpenResource = (event?: React.MouseEvent) => {
+    event?.stopPropagation();
+    if (!isAuthenticated) {
+      toast.info('Please log in first to view resource details.');
+      router.push(`/login?redirect=${encodeURIComponent(detailHref)}`);
+      return;
+    }
+    router.push(detailHref);
+  };
+
+  const handleCartClick = (event: React.MouseEvent) => {
+    event.stopPropagation();
+    if (isInCart) {
+      removeItem(resource.id);
+      toast.info(`Removed “${resource.title}” from cart.`);
+      return;
+    }
+    addItem({
+      id: resource.id,
+      title: resource.title,
+      price: hasNumericPrice ? numericPrice : 0,
+      category: resource.category,
+      resourceType: typeLabel,
+      imageUrl: imageSrc,
+      href: detailHref,
+    });
+    toast.success(`Added “${resource.title}” to cart.`, {
+      action: {
+        label: 'View Cart',
+        onClick: () => router.push('/cart'),
+      },
+    });
+  };
+
   return (
     <article
-      onClick={() => router.push(detailHref)}
+      onClick={() => handleOpenResource()}
       className="relative cursor-pointer overflow-hidden rounded-2xl border border-[#EDEEF0] bg-white p-4 text-white shadow-[0px_2px_16px_rgba(198,202,209,0.22)] transition-transform hover:-translate-y-0.5"
       style={{ height: height || 540 }}
     >
@@ -640,29 +683,50 @@ function ResourceCatalogCard({
 
       <div className="relative flex h-full flex-col justify-between">
         <div className="flex items-start justify-between gap-3">
-          <div className="flex flex-wrap items-center gap-1.5">
-            <span className="rounded-full bg-[#E3F7EC] px-2.5 py-1 font-manrope text-[10px] font-semibold leading-3.5 text-[#16643B]">
-              {typeLabel}
-            </span>
-            <span
-              className={`rounded-full px-2.5 py-1 font-manrope text-[10px] font-semibold leading-3.5 ${
-                isFree ? 'bg-[#EDF6F2] text-[#2F7D7E]' : 'bg-[#FCE9E3] text-[#614840]'
-              }`}
-            >
-              {priceText}
-            </span>
-          </div>
-          <button
-            type="button"
-            aria-label={saved ? `Remove ${resource.title} from saved` : `Save ${resource.title}`}
-            onClick={(event) => {
-              event.stopPropagation();
-              onSave();
-            }}
-            className="flex size-6 items-center justify-center rounded-full bg-white/90 text-[#607077] shadow-[0px_1px_4px_rgba(0,0,0,0.12)] transition-colors hover:bg-white"
+          <span
+            className={`inline-flex items-center rounded-full border-2 border-white px-4 py-1.5 font-nunito text-base font-extrabold leading-tight shadow-md ${
+              isFree ? 'bg-[#E3F7EC] text-[#16643B]' : 'bg-[#FCE9E3] text-[#614840]'
+            }`}
           >
-            <Bookmark className={saved ? 'size-4 fill-[#2F7D7E] text-[#2F7D7E]' : 'size-4'} />
-          </button>
+            {priceText}
+          </span>
+
+          <div className="flex items-center gap-2">
+            {!isFree && (
+              <button
+                type="button"
+                aria-label={
+                  isInCart ? `Remove ${resource.title} from cart` : `Add ${resource.title} to cart`
+                }
+                title={isInCart ? 'In cart (click to remove)' : 'Add to cart'}
+                onClick={handleCartClick}
+                className={`flex size-9 items-center justify-center rounded-full shadow-md transition-colors ${
+                  isInCart
+                    ? 'bg-[#2F7D7E] text-white hover:bg-[#174A4D]'
+                    : 'bg-white/95 text-[#263238] hover:bg-white hover:text-[#2F7D7E]'
+                }`}
+              >
+                {isInCart ? (
+                  <Check className="size-4.5" strokeWidth={2.2} />
+                ) : (
+                  <ShoppingCart className="size-4.5" strokeWidth={1.9} />
+                )}
+              </button>
+            )}
+
+            <button
+              type="button"
+              aria-label={saved ? `Remove ${resource.title} from saved` : `Save ${resource.title}`}
+              title={saved ? 'Remove from favorites' : 'Save to favorites'}
+              onClick={(event) => {
+                event.stopPropagation();
+                onSave();
+              }}
+              className="flex size-9 items-center justify-center rounded-full bg-white/95 text-[#607077] shadow-md transition-colors hover:bg-white hover:text-[#2F7D7E]"
+            >
+              <Bookmark className={saved ? 'size-4.5 fill-[#2F7D7E] text-[#2F7D7E]' : 'size-4.5'} />
+            </button>
+          </div>
         </div>
 
         <div className="flex flex-col items-start gap-4">
@@ -691,14 +755,14 @@ function ResourceCatalogCard({
             </div>
           </div>
 
-          <Link
-            href={detailHref}
-            onClick={(event) => event.stopPropagation()}
+          <button
+            type="button"
+            onClick={handleOpenResource}
             className="flex items-center gap-1 px-2.5 py-2 font-manrope text-base font-semibold leading-6.75 tracking-[-0.24px] text-[#F2B59F] transition-colors hover:text-[#f7cbba]"
           >
             View Resource
             <ArrowRight className="size-5" />
-          </Link>
+          </button>
         </div>
       </div>
     </article>
@@ -1207,6 +1271,7 @@ export function ParentResourcesPage() {
                       resource={resource}
                       height={getMasonryCardHeight(index, filteredResources.length)}
                       saved={isAuthenticated && savedResourceIds.has(resource.id)}
+                      isAuthenticated={isAuthenticated}
                       onSave={() => handleToggleSave(resource.id)}
                     />
                   </div>
