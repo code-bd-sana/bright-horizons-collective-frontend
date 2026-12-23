@@ -29,6 +29,7 @@ import {
   PARENT_RESOURCE_CATEGORY_DETAILS,
   parentResourceKeys,
   toggleParentResourceFavorite,
+  useMyParentResourcePurchases,
   useParentResourceFavorites,
   useParentResources,
   type ParentResource,
@@ -606,12 +607,14 @@ function ResourceCatalogCard({
   resource,
   height,
   saved,
+  isOwned,
   isAuthenticated,
   onSave,
 }: {
   resource: ParentResource;
   height: number;
   saved: boolean;
+  isOwned: boolean;
   isAuthenticated: boolean;
   onSave: () => void;
 }) {
@@ -683,16 +686,24 @@ function ResourceCatalogCard({
 
       <div className="relative flex h-full flex-col justify-between">
         <div className="flex items-start justify-between gap-3">
-          <span
-            className={`inline-flex items-center rounded-full border-2 border-white px-4 py-1.5 font-nunito text-base font-extrabold leading-tight shadow-md ${
-              isFree ? 'bg-[#E3F7EC] text-[#16643B]' : 'bg-[#FCE9E3] text-[#614840]'
-            }`}
-          >
-            {priceText}
-          </span>
+          <div className="flex flex-wrap items-center gap-2">
+            <span
+              className={`inline-flex items-center rounded-full border-2 border-white px-4 py-1.5 font-nunito text-base font-extrabold leading-tight shadow-md ${
+                isFree ? 'bg-[#E3F7EC] text-[#16643B]' : 'bg-[#FCE9E3] text-[#614840]'
+              }`}
+            >
+              {priceText}
+            </span>
+            {isOwned && !isFree && (
+              <span className="inline-flex items-center gap-1 rounded-full border border-white bg-[#2F7D7E] px-2.5 py-1 font-nunito text-xs font-bold text-white shadow-md">
+                <Check className="size-3" strokeWidth={2.5} />
+                Purchased
+              </span>
+            )}
+          </div>
 
           <div className="flex items-center gap-2">
-            {!isFree && (
+            {!isFree && !isOwned && (
               <button
                 type="button"
                 aria-label={
@@ -866,6 +877,12 @@ export function ParentResourcesPage() {
   const favoritesQuery = useParentResourceFavorites({
     enabled: isAuthenticated,
   });
+
+  const purchasesQuery = useMyParentResourcePurchases({
+    enabled: isAuthenticated,
+  });
+
+  const ownedResourceIds = new Set(isAuthenticated ? (purchasesQuery.data ?? []) : []);
 
   const savedResourceIds = useMemo(() => {
     if (!isAuthenticated) return new Set<string>();
@@ -1271,6 +1288,7 @@ export function ParentResourcesPage() {
                       resource={resource}
                       height={getMasonryCardHeight(index, filteredResources.length)}
                       saved={isAuthenticated && savedResourceIds.has(resource.id)}
+                      isOwned={isAuthenticated && ownedResourceIds.has(resource.id)}
                       isAuthenticated={isAuthenticated}
                       onSave={() => handleToggleSave(resource.id)}
                     />

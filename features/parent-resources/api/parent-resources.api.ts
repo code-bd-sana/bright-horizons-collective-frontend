@@ -195,3 +195,21 @@ export function createResourceCheckoutSession(resourceIds: string[]): Promise<{ 
     return payload as { url: string };
   });
 }
+
+export function getMyParentResourcePurchases(): Promise<string[]> {
+  return handleApiCall(async () => {
+    try {
+      const response = await browserApi.get('/parent-resources/my/purchases');
+      const raw = response.data?.data ?? response.data;
+      const list = Array.isArray(raw) ? raw : Array.isArray(raw?.data) ? raw.data : [];
+      return list
+        .map(
+          (entry: { resourceId?: string; resource?: { id?: string } }) =>
+            entry.resource?.id ?? entry.resourceId
+        )
+        .filter((id: unknown): id is string => typeof id === 'string' && id.length > 0);
+    } catch {
+      return [];
+    }
+  });
+}
