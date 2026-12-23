@@ -580,6 +580,27 @@ function CategoryDropdown({
   );
 }
 
+function getResourceAgeRange(resource: ParentResource): string {
+  const extended = resource as ParentResource & {
+    ageRange?: string | null;
+    minAgeMonths?: number | null;
+    maxAgeMonths?: number | null;
+  };
+  if (extended.ageRange?.trim()) return extended.ageRange.trim();
+  if (typeof extended.minAgeMonths === 'number' || typeof extended.maxAgeMonths === 'number') {
+    const min = extended.minAgeMonths ?? 0;
+    const max = extended.maxAgeMonths ?? 96;
+    if (max <= 24) return `${min}–${max} mo`;
+    const minYr = Math.floor(min / 12);
+    const maxYr = Math.ceil(max / 12);
+    return minYr === maxYr ? `Age ${minYr}` : `Ages ${minYr}–${maxYr}`;
+  }
+  const cat = (resource.category || '').toLowerCase();
+  if (cat.includes('school')) return 'Ages 3–6';
+  if (cat.includes('potty')) return 'Ages 1–5';
+  return 'Ages 0–8';
+}
+
 function ResourceCatalogCard({
   resource,
   height,
@@ -594,6 +615,7 @@ function ResourceCatalogCard({
   const router = useRouter();
   const imageSrc = resource.coverImageUrl || getFallbackCoverImage(resource);
   const typeLabel = BACKEND_TO_UI_RESOURCE_TYPE[resource.resourceType] || resource.resourceType;
+  const ageRange = getResourceAgeRange(resource);
   const numericPrice = (resource as { price?: number | null }).price;
   const hasNumericPrice = typeof numericPrice === 'number' && numericPrice > 0;
   const isFree =
@@ -651,14 +673,17 @@ function ResourceCatalogCard({
               {resource.title}
             </h3>
             <div className="mt-2 flex flex-wrap items-center gap-1.5">
-              {resource.category && (
-                <span className="rounded-full bg-[#DCEEEE] px-2.5 py-0.5 font-nunito text-xs leading-4 text-[#174A4D]">
-                  {resource.category}
-                </span>
-              )}
+              <span className="rounded-full bg-[#DCEEEE] px-2.5 py-0.5 font-nunito text-xs leading-4 text-[#174A4D]">
+                {ageRange}
+              </span>
               <span className="rounded-full bg-[#DCEEEE] px-2.5 py-0.5 font-nunito text-xs leading-4 text-[#174A4D]">
                 {typeLabel}
               </span>
+              {resource.category && (
+                <span className="rounded-full bg-white/90 px-2.5 py-0.5 font-nunito text-xs leading-4 text-[#263238]">
+                  {resource.category}
+                </span>
+              )}
               {resource.estimatedReadTime && (
                 <span className="flex items-center gap-1 px-1 font-nunito text-xs leading-4 text-white">
                   <Clock3 className="size-3" />
@@ -673,7 +698,7 @@ function ResourceCatalogCard({
             onClick={(event) => event.stopPropagation()}
             className="flex items-center gap-1 px-2.5 py-2 font-manrope text-base font-semibold leading-6.75 tracking-[-0.24px] text-[#F2B59F] transition-colors hover:text-[#f7cbba]"
           >
-            Read Resource
+            View Resource
             <ArrowRight className="size-5" />
           </Link>
         </div>
