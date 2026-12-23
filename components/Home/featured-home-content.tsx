@@ -209,7 +209,7 @@ const featuredFreebieData = {
     'Download our printable prompt cards with 10 OT-designed balancing, color-sorting, and fine-motor games for toddlers and preschoolers.',
   meta: '📄 2-Page Printable PDF • Instant Download',
   actionText: 'Get Freebie',
-  actionHref: '/explore?tab=parent-resources',
+  actionHref: '/parent-resources?access=free',
 };
 
 const featuredResourceData = {
@@ -222,7 +222,7 @@ const featuredResourceData = {
     'A comprehensive 28-page guide written by pediatric occupational therapists covering open-ended play milestones, bilateral coordination, and sensory integration.',
   meta: '⭐ 4.9/5 • 28 Pages • Ages 1–4',
   actionText: 'View Resource ($8)',
-  actionHref: '/explore?tab=parent-resources',
+  actionHref: '/parent-resources?access=paid',
 };
 
 function ExpandableRow({

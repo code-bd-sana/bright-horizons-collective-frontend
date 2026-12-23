@@ -956,7 +956,7 @@ export function ExploreCatalog({ activeType, onActiveTypeChange }: ExploreCatalo
   return (
     <section className="bg-[#FDFDFC] pb-20 pt-12">
       <div className="relative z-30 mx-auto flex max-w-480 items-center gap-4 sm:gap-6 px-20 max-xl:px-8 max-md:flex-col max-md:items-stretch max-md:gap-4 max-md:px-5">
-        <div className="grid w-full grid-cols-3 gap-1.75 md:flex md:w-auto md:shrink-0">
+        <div className="grid w-full grid-cols-2 gap-1.75 md:flex md:w-auto md:shrink-0">
           {contentTypes.map((type) => (
             <button
               type="button"

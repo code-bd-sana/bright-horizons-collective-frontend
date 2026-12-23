@@ -56,7 +56,7 @@ function CtaCard({ compact = false }: { compact?: boolean }) {
           </p>
         </div>
         <Link
-          href="/explore?tab=parent-resources"
+          href="/parent-resources"
           className="inline-flex h-11 items-center gap-2 rounded-full bg-[#F2B59F] px-5 sm:px-6 font-nunito text-sm sm:text-base font-semibold text-[#263238] hover:bg-[#F2B59F]/85 transition-colors shadow-xs"
         >
           Explore Parent Resources

@@ -4,7 +4,7 @@ import type { CSSProperties } from 'react';
 
 const productLinks = [
   ['Activity Library', '/explore?tab=activities'],
-  ['Parent Resources', '/explore?tab=parent-resources'],
+  ['Parent Resources', '/parent-resources'],
   ['Toy Spotlight', '/explore?tab=therapy-toys'],
   ['Membership', '/membership'],
 ];

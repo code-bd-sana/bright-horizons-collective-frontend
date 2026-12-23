@@ -167,7 +167,7 @@ export function ParentResourceDetail({ resourceId, dashboard = false }: ParentRe
   const isAuthenticated = Boolean(session?.user);
 
   const Root = dashboard ? 'div' : 'main';
-  const exploreHref = dashboard ? '/dashboard/explore?tab=parent-resources' : '/explore';
+  const exploreHref = dashboard ? '/dashboard/explore?tab=parent-resources' : '/parent-resources';
 
   const isDynamic = Boolean(resourceId && resourceId !== 'developmental-milestones');
 
@@ -644,7 +644,7 @@ export function ParentResourceDetail({ resourceId, dashboard = false }: ParentRe
                 {relatedParentResources.map((relRes) => {
                   const itemHref = dashboard
                     ? `/dashboard/explore/parent-resources/${relRes.id}`
-                    : `/explore/parent-resources/${relRes.id}`;
+                    : `/parent-resources/${relRes.id}`;
                   const relCover = relRes.coverImageUrl || '/figma/explore/resource-parent.png';
 
                   return (

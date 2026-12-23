@@ -19,7 +19,7 @@ export interface NavItem {
 
 const defaultNavItems: NavItem[] = [
   { label: 'Home', href: '/' },
-  { label: 'Parent Resources', href: '/explore?tab=parent-resources' },
+  { label: 'Parent Resources', href: '/parent-resources' },
   { label: 'Explore', href: '/explore' },
   { label: 'About', href: '/about' },
   { label: 'Contact', href: '/contact' },
@@ -34,8 +34,10 @@ function isNavItemActive(href: string, pathname: string, activeTab: string | nul
   if (href === '/') {
     return pathname === '/';
   }
-  if (href === '/explore?tab=parent-resources') {
+  if (href === '/parent-resources') {
     return (
+      pathname === '/parent-resources' ||
+      pathname.startsWith('/parent-resources/') ||
       (pathname === '/explore' && activeTab === 'parent-resources') ||
       pathname.startsWith('/explore/parent-resources')
     );
@@ -146,12 +148,10 @@ function NavbarContent({ navItems = defaultNavItems, className = '' }: NavbarPro
                           <div className="w-76 rounded-2xl border border-[#E8EBE8] bg-white p-2 shadow-[0_12px_28px_rgba(38,50,56,0.12)]">
                             <Link
                               role="menuitem"
-                              href="/explore?tab=parent-resources"
+                              href="/parent-resources"
                               onClick={() => setDesktopResourcesOpen(false)}
                               className={`flex items-center justify-between rounded-xl px-3 py-2 font-nunito text-sm font-semibold transition-colors ${
-                                pathname === '/explore' &&
-                                activeTab === 'parent-resources' &&
-                                !activeCategory
+                                pathname === '/parent-resources' && !activeCategory
                                   ? 'bg-[#EDF6F2] text-[#2F7D7E]'
                                   : 'text-[#263238] hover:bg-[#F4F8F6] hover:text-[#2F7D7E]'
                               }`}
@@ -167,8 +167,7 @@ function NavbarContent({ navItems = defaultNavItems, className = '' }: NavbarPro
                             <div className="flex flex-col gap-0.5">
                               {PARENT_RESOURCE_CATEGORY_DETAILS.map((category) => {
                                 const isCatActive =
-                                  pathname === '/explore' &&
-                                  activeTab === 'parent-resources' &&
+                                  pathname === '/parent-resources' &&
                                   activeCategory.toLowerCase() === category.name.toLowerCase();
 
                                 return (
@@ -300,7 +299,7 @@ function NavbarContent({ navItems = defaultNavItems, className = '' }: NavbarPro
                     {mobileResourcesOpen && (
                       <div className="ml-4 mt-1 flex flex-col gap-1 border-l border-[#E8EBE8] pl-3">
                         <Link
-                          href="/explore?tab=parent-resources"
+                          href="/parent-resources"
                           onClick={() => setMobileMenuOpen(false)}
                           className="rounded-md px-3 py-1.5 font-nunito text-sm font-semibold text-[#2F7D7E] hover:bg-[#F4F8F6]"
                         >
