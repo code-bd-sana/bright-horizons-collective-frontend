@@ -1,12 +1,14 @@
 'use client';
 
-import { ArrowRight, ShoppingCart, Trash2 } from 'lucide-react';
+import { ArrowRight, Loader2, ShoppingCart, Trash2 } from 'lucide-react';
 import Image from 'next/image';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
+import { useState } from 'react';
 import { toast } from 'sonner';
 
 import { useCartStore, useHasMounted } from '@/features/cart/store/use-cart-store';
+import { createResourceCheckoutSession } from '@/features/parent-resources';
 import { useSession } from '@/services/api/auth/auth.queries';
 
 export default function CartPage() {
@@ -15,17 +17,31 @@ export default function CartPage() {
   const { items, removeItem, clearCart } = useCartStore();
   const { data: session } = useSession();
   const isAuthenticated = Boolean(session?.user);
+  const [isCheckingOut, setIsCheckingOut] = useState(false);
 
   const visibleItems = mounted ? items : [];
   const subtotal = visibleItems.reduce((sum, item) => sum + item.price * item.quantity, 0);
 
-  const handleCheckout = () => {
+  const handleCheckout = async () => {
     if (!isAuthenticated) {
       toast.info('Please log in first to complete your purchase.');
       router.push('/login?redirect=/cart');
       return;
     }
-    toast.info('Resource checkout integration is coming soon.');
+    setIsCheckingOut(true);
+    try {
+      const { url } = await createResourceCheckoutSession(visibleItems.map((i) => i.id));
+      if (url) {
+        window.location.href = url;
+        return;
+      }
+      toast.error('Unable to start Stripe checkout.');
+    } catch (err: unknown) {
+      const message = err instanceof Error ? err.message : 'Checkout failed. Please try again.';
+      toast.error(message);
+    } finally {
+      setIsCheckingOut(false);
+    }
   };
 
   if (visibleItems.length === 0) {
@@ -181,11 +197,21 @@ export default function CartPage() {
 
             <button
               type="button"
-              onClick={handleCheckout}
-              className="mt-6 flex h-11 w-full items-center justify-center gap-2 rounded-full border border-[#ACCBCB] bg-linear-to-b from-[#2F7D7E]/85 to-[#2F7D7E] px-6 font-nunito text-sm font-semibold text-white shadow-xs transition-opacity hover:opacity-95"
+              disabled={isCheckingOut}
+              onClick={() => void handleCheckout()}
+              className="mt-6 flex h-11 w-full items-center justify-center gap-2 rounded-full border border-[#ACCBCB] bg-linear-to-b from-[#2F7D7E]/85 to-[#2F7D7E] px-6 font-nunito text-sm font-semibold text-white shadow-xs transition-opacity hover:opacity-95 disabled:opacity-60"
             >
-              <span>Proceed to Checkout</span>
-              <ArrowRight aria-hidden="true" className="size-4" />
+              {isCheckingOut ? (
+                <>
+                  <Loader2 aria-hidden="true" className="size-4 animate-spin" />
+                  <span>Redirecting to Stripe...</span>
+                </>
+              ) : (
+                <>
+                  <span>Proceed to Checkout</span>
+                  <ArrowRight aria-hidden="true" className="size-4" />
+                </>
+              )}
             </button>
 
             <Link
