@@ -74,7 +74,7 @@ const benefits: BenefitItem[] = [
       'OT-written guides, milestone tools, and everyday strategies tailored to your child’s real-life routines.',
     color: '#FEEED7',
     contentWidth: 293,
-    href: '/explore?tab=parent-resources',
+    href: '/parent-resources',
   },
   {
     title: 'Explore',
@@ -90,7 +90,7 @@ const benefits: BenefitItem[] = [
       'Comprehensive printable packs and curated bundles designed to simplify big emotions, sleep, sensory play, and more.',
     color: '#D5E5E5',
     contentWidth: 288,
-    href: '/explore?tab=parent-resources',
+    href: '/parent-resources',
   },
   {
     title: 'Free Resources',

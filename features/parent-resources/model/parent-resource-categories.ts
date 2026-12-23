@@ -22,7 +22,7 @@ export interface ParentResourceCategoryMeta {
 }
 
 export function getParentResourceCategoryHref(category: string): string {
-  return `/explore?tab=parent-resources&category=${encodeURIComponent(category)}`;
+  return `/parent-resources?category=${encodeURIComponent(category)}`;
 }
 
 export const PARENT_RESOURCE_CATEGORY_DETAILS: ParentResourceCategoryMeta[] = [

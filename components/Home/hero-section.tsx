@@ -321,7 +321,7 @@ export function HeroSection({
   headlineLineTwo = 'Support should feel simple.',
   subtitle = 'Expert-informed resources, practical strategies and purposeful play to help parents navigate childhood development with confidence.',
   primaryCtaText = 'Explore Parent Resources',
-  primaryCtaHref = '/explore?tab=parent-resources',
+  primaryCtaHref = '/parent-resources',
   secondaryCtaText = 'Explore Free Activities',
   secondaryCtaHref = '/explore?tab=activities',
 }: HeroSectionProps) {

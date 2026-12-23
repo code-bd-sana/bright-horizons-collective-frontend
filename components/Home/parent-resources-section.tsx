@@ -144,7 +144,7 @@ function ResourcesHeading() {
 function SeeAllLink() {
   return (
     <Link
-      href="/explore?tab=parent-resources"
+      href="/parent-resources"
       className="group inline-flex min-w-20 items-center justify-center gap-1.5 rounded-full bg-[#263238] px-5 py-2.5 font-nunito text-base leading-6 font-medium tracking-[-0.176px] text-white hover:bg-[#174A4D] transition-colors shadow-xs"
     >
       <span>See all</span>

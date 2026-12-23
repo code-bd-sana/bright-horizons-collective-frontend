@@ -123,7 +123,7 @@ function CategoryCard({
 function SeeAllLink() {
   return (
     <Link
-      href="/explore?tab=parent-resources"
+      href="/parent-resources"
       className="group inline-flex min-w-20 items-center justify-center gap-1.5 rounded-full bg-[#263238] px-5 py-2.5 font-nunito text-base font-medium leading-6 tracking-[-0.176px] text-white shadow-xs transition-colors hover:bg-[#174A4D]"
     >
       <span>See all resources</span>

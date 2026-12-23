@@ -17,11 +17,7 @@ export interface ExploreItem {
   cardHeight: number;
 }
 
-export const contentTypes: ExploreContentType[] = [
-  'Activities',
-  'Parent Resources',
-  'Therapy Toys',
-];
+export const contentTypes: ExploreContentType[] = ['Activities', 'Therapy Toys'];
 
 export const filterGroups: Array<{
   key: FilterKey;
