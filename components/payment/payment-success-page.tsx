@@ -154,7 +154,7 @@ function PaymentSuccessContent() {
       : '/parent-resources';
 
   return (
-    <div className="flex min-h-[85vh] w-full items-center justify-center px-4 py-12 sm:px-6 lg:px-8">
+    <div className="flex min-h-[85vh] w-full items-center justify-center px-4 pt-28 pb-16 sm:px-6 sm:pt-36 lg:px-8 lg:pt-40">
       <div className="w-full max-w-xl rounded-3xl border border-[#e7eceb] bg-white p-6 shadow-[0_12px_40px_rgba(47,125,126,0.08)] sm:p-10">
         {loading ? (
           <div className="flex flex-col items-center justify-center py-16 text-center">

@@ -10,7 +10,7 @@ function PaymentCancelContent() {
   const planId = searchParams.get('plan_id');
 
   return (
-    <div className="flex min-h-[85vh] w-full items-center justify-center px-4 py-12 sm:px-6 lg:px-8">
+    <div className="flex min-h-[85vh] w-full items-center justify-center px-4 pt-28 pb-16 sm:px-6 sm:pt-36 lg:px-8 lg:pt-40">
       <div className="w-full max-w-lg rounded-3xl border border-[#e7eceb] bg-white p-6 text-center shadow-[0_12px_40px_rgba(0,0,0,0.06)] sm:p-10">
         {/* Warning / Cancel Icon */}
         <div className="mx-auto flex size-20 items-center justify-center rounded-full bg-[#fef3ec]">
