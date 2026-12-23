@@ -1,5 +1,5 @@
-import { AddResourceMembership } from '@/components/dashboard/admin/parent-resources/add-resource-membership';
+import { redirect } from 'next/navigation';
 
 export default function AddResourceMembershipPage() {
-  return <AddResourceMembership />;
+  redirect('/dashboard/admin/parent-resources/add-resource/seo');
 }

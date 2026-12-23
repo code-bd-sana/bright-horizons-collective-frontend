@@ -102,7 +102,7 @@ export function AddResourceAttachments() {
 
   function saveAndContinue() {
     saveAttachments();
-    router.push('/dashboard/admin/parent-resources/add-resource/membership');
+    router.push('/dashboard/admin/parent-resources/add-resource/seo');
   }
 
   return (

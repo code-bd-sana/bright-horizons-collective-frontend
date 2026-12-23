@@ -22,7 +22,7 @@ const parentResourceFiltersSchema = z.object({
   category: z.string().optional(),
   type: z.string().optional(),
   status: z.string().optional(),
-  accessLevel: z.string().optional(),
+  pricing: z.enum(['free', 'paid']).optional(),
 });
 
 export async function GET(request: NextRequest) {
