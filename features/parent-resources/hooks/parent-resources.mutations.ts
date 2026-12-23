@@ -2,6 +2,7 @@
 
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import {
+  claimFreeParentResource,
   createParentResource,
   deleteParentResource,
   toggleParentResourceFavorite,
@@ -78,6 +79,18 @@ export function useToggleParentResourceFavorite() {
       });
       void queryClient.invalidateQueries({ queryKey: parentResourceKeys.all });
       void queryClient.invalidateQueries({ queryKey: ['favorites'] });
+    },
+  });
+}
+
+export function useClaimParentResource() {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: (id: string) => claimFreeParentResource(id),
+    onSuccess: (_data, id) => {
+      void queryClient.invalidateQueries({ queryKey: parentResourceKeys.detail(id) });
+      void queryClient.invalidateQueries({ queryKey: parentResourceKeys.all });
     },
   });
 }

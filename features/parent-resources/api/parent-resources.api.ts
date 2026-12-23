@@ -174,3 +174,24 @@ export function getParentResourceFavorites(): Promise<{ resourceIds: string[] }>
     }
   });
 }
+
+export function claimFreeParentResource(
+  id: string
+): Promise<{ id: string; resourceId: string; claimType: string; createdAt: string }> {
+  const resourceId = parseInput(parentResourceIdSchema, id);
+
+  return handleApiCall(async () => {
+    const response = await browserApi.post(`/parent-resources/${resourceId}/claim`);
+    return response.data?.data ?? response.data;
+  });
+}
+
+export function createResourceCheckoutSession(resourceIds: string[]): Promise<{ url: string }> {
+  return handleApiCall(async () => {
+    const response = await browserApi.post('/payments/create-resource-checkout-session', {
+      resourceIds,
+    });
+    const payload = response.data?.data ?? response.data;
+    return payload as { url: string };
+  });
+}

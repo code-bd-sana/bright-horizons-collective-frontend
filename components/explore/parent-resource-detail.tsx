@@ -4,25 +4,30 @@ import {
   ArrowLeft,
   Bookmark,
   Check,
+  CheckCircle2,
   Clock3,
   Download,
   FileDown,
+  Gift,
   Loader2,
+  Lock,
   Share2,
+  ShoppingCart,
 } from 'lucide-react';
 import Image from 'next/image';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
 
-import { useActivities } from '@/features/activities/hooks/activities.queries';
-import { formatAgeRange } from '@/features/activities/model/activity.mapper';
+import { useCartStore, useHasMounted } from '@/features/cart/store/use-cart-store';
 import {
   BACKEND_TO_UI_RESOURCE_TYPE,
+  createResourceCheckoutSession,
   parentResourceKeys,
   toggleParentResourceFavorite,
+  useClaimParentResource,
   useParentResource,
   useParentResourceFavorites,
   useParentResources,
@@ -51,20 +56,6 @@ const staticMilestones = [
   ],
 ] as const;
 
-const staticRelatedActivities = [
-  ['Obstacle Course Adventure', '3–5 yr', 'Gross Motor', '/Home/activity-obstacle-course.png'],
-  ['Tong Transfer Challenge', '3–6 yr', 'Fine Motor', '/Home/activity-tong-transfer.png'],
-  ['Bilateral Drawing Rainbows', '3–5 yr', 'Visual-Motor', '/Home/activity-bilateral-drawing.png'],
-] as const;
-
-function Chip({ children }: { children: React.ReactNode }) {
-  return (
-    <span className="rounded-full bg-[#DCEEEE] px-2 py-0.5 font-manrope text-xs font-semibold leading-4 text-[#174A4D]">
-      {children}
-    </span>
-  );
-}
-
 function formatFileSize(bytes?: number) {
   if (!bytes) return '0 KB';
   if (bytes < 1024 * 1024) return `${Math.max(1, Math.round(bytes / 1024))} KB`;
@@ -80,11 +71,14 @@ function FormattedContent({ content }: { content: string }) {
   }, [content]);
 
   return (
-    <div className="flex flex-col gap-6 text-[#263238]">
+    <div className="flex min-w-0 max-w-full flex-col gap-6 text-[#263238] wrap-anywhere">
       {blocks.map((block, index) => {
         if (block.startsWith('### ')) {
           return (
-            <h3 key={index} className="pt-2 font-nunito text-xl font-bold leading-7 text-[#174A4D]">
+            <h3
+              key={index}
+              className="pt-2 font-nunito text-xl font-bold leading-7 text-[#174A4D] wrap-break-word"
+            >
               {block.replace(/^###\s+/, '')}
             </h3>
           );
@@ -93,7 +87,7 @@ function FormattedContent({ content }: { content: string }) {
           return (
             <h2
               key={index}
-              className="pt-4 font-nunito text-2xl font-bold leading-8 text-[#174A4D]"
+              className="pt-4 font-nunito text-2xl font-bold leading-8 text-[#174A4D] wrap-break-word"
             >
               {block.replace(/^##\s+/, '')}
             </h2>
@@ -103,7 +97,7 @@ function FormattedContent({ content }: { content: string }) {
           return (
             <h2
               key={index}
-              className="pt-6 font-nunito text-3xl font-bold leading-9 text-[#174A4D]"
+              className="pt-6 font-nunito text-3xl font-bold leading-9 text-[#174A4D] wrap-break-word"
             >
               {block.replace(/^#\s+/, '')}
             </h2>
@@ -113,9 +107,9 @@ function FormattedContent({ content }: { content: string }) {
           return (
             <blockquote
               key={index}
-              className="my-2 rounded-r-2xl border-l-4 border-[#2F7D7E] bg-[#F4F9F8] p-4 pl-6"
+              className="my-2 min-w-0 rounded-r-2xl border-l-4 border-[#2F7D7E] bg-[#F4F9F8] p-4 pl-6"
             >
-              <p className="font-lora text-lg italic leading-relaxed text-[#174A4D]">
+              <p className="font-lora text-lg italic leading-relaxed text-[#174A4D] wrap-break-word">
                 {block.replace(/^>\s+/, '')}
               </p>
             </blockquote>
@@ -128,14 +122,14 @@ function FormattedContent({ content }: { content: string }) {
             .filter(Boolean);
 
           return (
-            <ul key={index} className="flex flex-col gap-2 pl-4">
+            <ul key={index} className="flex min-w-0 flex-col gap-2 pl-4">
               {items.map((item, idx) => (
                 <li
                   key={idx}
-                  className="flex items-start gap-2.5 font-manrope text-base leading-7 text-[#263238]"
+                  className="flex min-w-0 items-start gap-2.5 font-manrope text-base leading-7 text-[#263238]"
                 >
                   <span className="mt-2.5 size-1.5 shrink-0 rounded-full bg-[#2F7D7E]" />
-                  <span>{item}</span>
+                  <span className="min-w-0 flex-1 wrap-break-word">{item}</span>
                 </li>
               ))}
             </ul>
@@ -145,7 +139,7 @@ function FormattedContent({ content }: { content: string }) {
         return (
           <p
             key={index}
-            className="font-manrope text-base leading-7 text-[#263238] whitespace-pre-line"
+            className="font-manrope text-base leading-7 text-[#263238] whitespace-pre-line wrap-break-word"
           >
             {block}
           </p>
@@ -163,13 +157,27 @@ type ParentResourceDetailProps = {
 export function ParentResourceDetail({ resourceId, dashboard = false }: ParentResourceDetailProps) {
   const router = useRouter();
   const queryClient = useQueryClient();
-  const { data: session } = useSession();
+  const { data: session, isLoading: sessionLoading } = useSession();
   const isAuthenticated = Boolean(session?.user);
+
+  const mounted = useHasMounted();
+  const addItem = useCartStore((state) => state.addItem);
+  const removeItem = useCartStore((state) => state.removeItem);
+  const cartItems = useCartStore((state) => state.items);
+
+  const [isBuying, setIsBuying] = useState(false);
+  const claimMutation = useClaimParentResource();
 
   const Root = dashboard ? 'div' : 'main';
   const exploreHref = dashboard ? '/dashboard/explore?tab=parent-resources' : '/parent-resources';
 
   const isDynamic = Boolean(resourceId && resourceId !== 'developmental-milestones');
+
+  useEffect(() => {
+    if (!dashboard && !sessionLoading && !isAuthenticated && isDynamic && resourceId) {
+      router.replace(`/login?redirect=${encodeURIComponent(`/parent-resources/${resourceId}`)}`);
+    }
+  }, [dashboard, isAuthenticated, isDynamic, resourceId, router, sessionLoading]);
 
   const {
     data: resource,
@@ -236,37 +244,6 @@ export function ParentResourceDetail({ resourceId, dashboard = false }: ParentRe
       toast.error('Could not copy link.');
     }
   };
-
-  // Related activities query
-  const allActivitiesQuery = useActivities(
-    { status: 'PUBLISHED', limit: 20 },
-    { enabled: isDynamic }
-  );
-  const publishedActivities = useMemo(() => {
-    return (allActivitiesQuery.data?.data ?? []).filter((a) => a.status === 'PUBLISHED');
-  }, [allActivitiesQuery.data?.data]);
-
-  const relatedActivities = useMemo(() => {
-    if (!resource) return [];
-    const relatedIds = new Set(resource.relatedActivitiesIds ?? []);
-
-    // 1. Explicitly linked activities
-    const explicit = publishedActivities.filter((a) => relatedIds.has(a.id));
-    if (explicit.length >= 3) return explicit.slice(0, 3);
-
-    // 2. Activities in same category
-    const catLower = resource.category?.toLowerCase() || '';
-    const sameCategory = publishedActivities.filter(
-      (a) => !relatedIds.has(a.id) && a.developmentCategory?.toLowerCase().includes(catLower)
-    );
-
-    // 3. Fallback remaining published activities
-    const combined = [...explicit, ...sameCategory];
-    const combinedIds = new Set(combined.map((a) => a.id));
-    const remaining = publishedActivities.filter((a) => !combinedIds.has(a.id));
-
-    return [...combined, ...remaining].slice(0, 3);
-  }, [publishedActivities, resource]);
 
   // Other related parent resources
   const otherResourcesQuery = useParentResources(
@@ -351,32 +328,103 @@ export function ParentResourceDetail({ resourceId, dashboard = false }: ParentRe
     const attachments = (resource.attachments as ResourceAttachment[] | null) ?? [];
     const typeLabel = BACKEND_TO_UI_RESOURCE_TYPE[resource.resourceType] || resource.resourceType;
 
+    const isFreeResource = resource.isFree || resource.price === 0;
+    const numericPrice = typeof resource.price === 'number' ? resource.price : 0;
+    const priceLabel = isFreeResource
+      ? 'Free'
+      : numericPrice > 0
+        ? `$${numericPrice.toFixed(2)}`
+        : 'Paid';
+    const isOwned = Boolean(dashboard || resource.isOwned || session?.role === 'admin');
+    const isInCart = mounted && cartItems.some((item) => item.id === resource.id);
+
+    const handleClaimFree = async () => {
+      if (!isAuthenticated) {
+        toast.info('Please log in first to claim this free resource.');
+        router.push(`/login?redirect=${encodeURIComponent(`/parent-resources/${resource.id}`)}`);
+        return;
+      }
+      try {
+        await claimMutation.mutateAsync(resource.id);
+        toast.success(`Claimed! Added to ${session?.user?.email || 'your account'}.`);
+      } catch (err: unknown) {
+        const message = err instanceof Error ? err.message : 'Unable to claim resource.';
+        toast.error(message);
+      }
+    };
+
+    const handleBuyNow = async () => {
+      if (!isAuthenticated) {
+        toast.info('Please log in first to purchase this resource.');
+        router.push(`/login?redirect=${encodeURIComponent(`/parent-resources/${resource.id}`)}`);
+        return;
+      }
+      setIsBuying(true);
+      try {
+        const { url } = await createResourceCheckoutSession([resource.id]);
+        if (url) {
+          window.location.href = url;
+          return;
+        }
+        toast.error('Unable to start Stripe checkout.');
+      } catch (err: unknown) {
+        const message = err instanceof Error ? err.message : 'Checkout failed. Please try again.';
+        toast.error(message);
+      } finally {
+        setIsBuying(false);
+      }
+    };
+
+    const handleAddToCart = () => {
+      if (isInCart) {
+        removeItem(resource.id);
+        toast.info(`Removed “${resource.title}” from cart.`);
+        return;
+      }
+      addItem({
+        id: resource.id,
+        title: resource.title,
+        price: numericPrice,
+        category: resource.category,
+        resourceType: typeLabel,
+        imageUrl: coverSrc,
+        href: `/parent-resources/${resource.id}`,
+      });
+      toast.success(`Added “${resource.title}” to cart.`, {
+        action: {
+          label: 'View Cart',
+          onClick: () => router.push('/cart'),
+        },
+      });
+    };
+
     return (
-      <Root className={cn('text-[#263238]', !dashboard && 'bg-[#FDFDFC]')}>
+      <Root
+        className={cn(
+          'min-w-0 max-w-full overflow-x-hidden text-[#263238]',
+          !dashboard && 'bg-[#FDFDFC]'
+        )}
+      >
         <div
           className={cn(
             'mx-auto flex w-full max-w-311 min-w-0 flex-col',
             dashboard
               ? 'gap-10 pb-12 sm:gap-12 2xl:gap-15'
-              : 'gap-12 px-20 pt-40 pb-20 max-xl:px-8 max-lg:pt-36 max-md:gap-8 max-md:px-5 max-md:pt-36 max-md:pb-12'
+              : 'gap-10 px-4 pt-32 pb-20 sm:px-8 lg:px-16 lg:pt-36 xl:px-20'
           )}
         >
           {/* Breadcrumbs & Navigation */}
-          <section className="flex flex-col gap-6">
-            <div className="flex flex-wrap items-center justify-between gap-4">
+          <section className="flex min-w-0 flex-col gap-6">
+            <div className="flex min-w-0 flex-wrap items-center justify-between gap-4">
               <nav
                 aria-label="Breadcrumb"
-                className="flex flex-wrap items-center gap-2 font-nunito text-base font-medium text-[#7d8488] sm:text-lg"
+                className="flex min-w-0 max-w-full flex-wrap items-center gap-2 font-nunito text-sm font-medium text-[#7d8488] sm:text-base"
               >
-                <Link href={exploreHref} className="text-[#2F7D7E] hover:underline">
-                  Explore
-                </Link>
-                <span className="font-manrope text-sm text-[#D8DDD9]">/</span>
-                <Link href={exploreHref} className="text-[#2F7D7E] hover:underline">
+                <Link href={exploreHref} className="shrink-0 text-[#2F7D7E] hover:underline">
                   Parent Resources
                 </Link>
                 <span className="font-manrope text-sm text-[#D8DDD9]">/</span>
-                <span className="max-w-72 truncate font-semibold text-[#263238] sm:max-w-md">
+                <span className="min-w-0 max-w-full truncate font-semibold text-[#263238] sm:max-w-md">
                   {resource.title}
                 </span>
               </nav>
@@ -432,13 +480,21 @@ export function ParentResourceDetail({ resourceId, dashboard = false }: ParentRe
           </section>
 
           {/* Title, Metadata, and Author */}
-          <section className="flex flex-col gap-6">
-            <div className="border-b border-[#E0E7E6] pb-8">
-              <h1 className="font-nunito text-[32px] font-bold leading-10 tracking-[-0.4px] text-[#174A4D] sm:text-4xl sm:leading-11 md:text-[42px] md:leading-12.5">
+          <section className="flex min-w-0 flex-col gap-6">
+            <div className="min-w-0 border-b border-[#E0E7E6] pb-8">
+              <h1 className="font-nunito text-[28px] font-bold leading-tight tracking-[-0.4px] text-[#174A4D] wrap-break-word sm:text-4xl md:text-[42px] md:leading-12.5">
                 {resource.title}
               </h1>
 
               <div className="mt-5 flex flex-wrap items-center gap-2">
+                <span
+                  className={cn(
+                    'rounded-full px-3.5 py-1 font-nunito text-sm font-extrabold',
+                    isFreeResource ? 'bg-[#E3F7EC] text-[#16643B]' : 'bg-[#FCE9E3] text-[#614840]'
+                  )}
+                >
+                  {priceLabel}
+                </span>
                 {resource.category && (
                   <span className="rounded-full bg-[#E0F0E9] px-3 py-1 font-nunito text-xs font-semibold text-[#16643B]">
                     {resource.category}
@@ -472,158 +528,238 @@ export function ParentResourceDetail({ resourceId, dashboard = false }: ParentRe
 
             {/* Lead Summary */}
             {resource.summary && (
-              <div className="rounded-2xl bg-[#F6FAF8] border border-[#E0EBE6] p-6 sm:p-7">
-                <p className="font-nunito text-lg font-medium leading-7 text-[#174A4D] sm:text-xl sm:leading-8">
+              <div className="min-w-0 rounded-2xl border border-[#E0EBE6] bg-[#F6FAF8] p-5 sm:p-7">
+                <p className="font-nunito text-base font-medium leading-7 text-[#174A4D] wrap-break-word sm:text-xl sm:leading-8">
                   {resource.summary}
                 </p>
+              </div>
+            )}
+
+            {/* Resource Access & Purchase / Claim Card */}
+            {!dashboard && (
+              <div className="flex flex-col justify-between gap-4 rounded-2xl border border-[#DCE8E4] bg-white p-5 shadow-[0_4px_16px_rgba(23,74,77,0.05)] sm:flex-row sm:items-center sm:p-6">
+                {isOwned ? (
+                  <div className="flex items-start gap-3 sm:items-center">
+                    <span className="flex size-10 shrink-0 items-center justify-center rounded-full bg-[#E3F7EC] text-[#16643B]">
+                      <CheckCircle2 className="size-5" strokeWidth={2.2} />
+                    </span>
+                    <div className="min-w-0">
+                      <p className="font-nunito text-base font-bold text-[#16643B] sm:text-lg">
+                        {resource.purchase?.claimType === 'FREE_CLAIM' || isFreeResource
+                          ? `Claimed under ${session?.user?.email || 'your account'}`
+                          : `Purchased & unlocked under ${session?.user?.email || 'your account'}`}
+                      </p>
+                      <p className="font-manrope text-xs text-[#515B60] sm:text-sm">
+                        You have full access to view and download all materials below.
+                      </p>
+                    </div>
+                  </div>
+                ) : isFreeResource ? (
+                  <>
+                    <div className="flex items-start gap-3">
+                      <span className="flex size-10 shrink-0 items-center justify-center rounded-full bg-[#E3F7EC] text-[#16643B]">
+                        <Gift className="size-5" strokeWidth={2} />
+                      </span>
+                      <div className="min-w-0">
+                        <h2 className="font-nunito text-lg font-bold text-[#174A4D]">
+                          Claim this free resource
+                        </h2>
+                        <p className="font-manrope text-xs text-[#515B60] sm:text-sm">
+                          Click to claim under{' '}
+                          <span className="font-semibold text-[#263238]">
+                            {session?.user?.email || 'your account'}
+                          </span>{' '}
+                          and unlock downloadable materials.
+                        </p>
+                      </div>
+                    </div>
+                    <button
+                      type="button"
+                      disabled={claimMutation.isPending}
+                      onClick={() => void handleClaimFree()}
+                      className="inline-flex h-11 shrink-0 items-center justify-center gap-2 rounded-full bg-[#2F7D7E] px-6 font-nunito text-sm font-semibold text-white shadow-xs transition-colors hover:bg-[#174A4D] disabled:opacity-60"
+                    >
+                      {claimMutation.isPending ? (
+                        <>
+                          <Loader2 className="size-4 animate-spin" />
+                          <span>Claiming...</span>
+                        </>
+                      ) : (
+                        <>
+                          <CheckCircle2 className="size-4" />
+                          <span>Free Claim</span>
+                        </>
+                      )}
+                    </button>
+                  </>
+                ) : (
+                  <>
+                    <div className="min-w-0">
+                      <div className="flex items-baseline gap-2.5">
+                        <span className="font-nunito text-2xl font-extrabold text-[#174A4D]">
+                          {priceLabel}
+                        </span>
+                        <span className="font-manrope text-xs font-medium text-[#607077]">
+                          One-time purchase · Instant lifetime access
+                        </span>
+                      </div>
+                      <p className="mt-1 font-manrope text-xs text-[#515B60] sm:text-sm">
+                        Purchase with Stripe to unlock and download all included resource files.
+                      </p>
+                    </div>
+                    <div className="flex flex-wrap items-center gap-2.5">
+                      <button
+                        type="button"
+                        disabled={isBuying}
+                        onClick={() => void handleBuyNow()}
+                        className="inline-flex h-11 items-center justify-center gap-2 rounded-full bg-[#2F7D7E] px-6 font-nunito text-sm font-semibold text-white shadow-xs transition-colors hover:bg-[#174A4D] disabled:opacity-60"
+                      >
+                        {isBuying ? (
+                          <>
+                            <Loader2 className="size-4 animate-spin" />
+                            <span>Redirecting...</span>
+                          </>
+                        ) : (
+                          <span>Buy Now ({priceLabel})</span>
+                        )}
+                      </button>
+
+                      <button
+                        type="button"
+                        onClick={handleAddToCart}
+                        className={cn(
+                          'inline-flex h-11 items-center justify-center gap-2 rounded-full border px-5 font-nunito text-sm font-semibold transition-colors',
+                          isInCart
+                            ? 'border-[#2F7D7E] bg-[#EDF6F2] text-[#174A4D]'
+                            : 'border-[#ACCBCB] bg-white text-[#263238] hover:border-[#2F7D7E] hover:bg-[#F4F8F6]'
+                        )}
+                      >
+                        {isInCart ? (
+                          <>
+                            <Check className="size-4 text-[#2F7D7E]" />
+                            <span>Added to Cart</span>
+                          </>
+                        ) : (
+                          <>
+                            <ShoppingCart className="size-4 text-[#2F7D7E]" />
+                            <span>Add to Cart</span>
+                          </>
+                        )}
+                      </button>
+                    </div>
+                  </>
+                )}
               </div>
             )}
           </section>
 
           {/* Formatted Content */}
           {resource.content && (
-            <section className="flex flex-col gap-4">
+            <section className="flex min-w-0 max-w-full flex-col gap-4 overflow-hidden">
               <FormattedContent content={resource.content} />
             </section>
           )}
 
-          {/* Downloadable Attachments */}
+          {/* Downloadable Attachments (Blurred & locked until Free Claim or Stripe Buy) */}
           {attachments.length > 0 && (
-            <section className="flex flex-col gap-4 rounded-2xl border border-[#D8DDD9] bg-[#F7FAFA] p-6 sm:p-8">
+            <section className="flex min-w-0 flex-col gap-4 rounded-2xl border border-[#D8DDD9] bg-[#F7FAFA] p-5 sm:p-8">
               <div>
                 <h2 className="font-nunito text-xl font-bold leading-7 text-[#174A4D]">
                   Downloadable Materials ({attachments.length})
                 </h2>
                 <p className="mt-1 font-manrope text-xs text-[#607077] sm:text-sm">
-                  Therapist-created printables, guides, and reference sheets included with this
-                  resource.
+                  {isOwned
+                    ? 'Therapist-created printables, guides, and reference sheets ready to download.'
+                    : isFreeResource
+                      ? 'Claim this free resource above to unlock and download these materials.'
+                      : 'Purchase this resource to unlock and download these materials.'}
                 </p>
               </div>
-              <div className="mt-2 grid grid-cols-1 gap-3 sm:grid-cols-2">
-                {attachments.map((file, idx) => (
-                  <div
-                    key={idx}
-                    className="flex items-center justify-between gap-3 rounded-xl border border-[#E0E7E6] bg-white p-4 shadow-xs transition-colors hover:border-[#2F7D7E]/50"
-                  >
-                    <div className="flex min-w-0 items-center gap-3">
-                      <span className="flex size-10 shrink-0 items-center justify-center rounded-lg bg-[rgba(47,125,126,0.1)] text-[#2F7D7E]">
-                        <FileDown aria-hidden="true" size={20} strokeWidth={1.8} />
-                      </span>
-                      <div className="min-w-0">
-                        <p className="truncate font-manrope text-sm font-semibold text-[#263238]">
-                          {file.name}
-                        </p>
-                        <p className="font-manrope text-xs text-[#607d8b]">
-                          {formatFileSize(file.size)}
-                        </p>
-                      </div>
-                    </div>
-                    <a
-                      href={file.url}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      download
-                      className="inline-flex shrink-0 items-center gap-1.5 rounded-full bg-[#2F7D7E] px-4 py-2 font-manrope text-xs font-semibold text-white transition-colors hover:bg-[#276a6b]"
-                    >
-                      <Download aria-hidden="true" size={14} strokeWidth={1.7} />
-                      Download
-                    </a>
-                  </div>
-                ))}
-              </div>
-            </section>
-          )}
 
-          {/* Membership CTA Banner */}
-          <section className="flex flex-col gap-8">
-            <div className="flex items-center justify-between gap-6 rounded-2xl border border-[#D8DDD9] bg-[#DCEEEE] p-6 sm:p-7 max-md:flex-col max-md:items-start">
-              <div>
-                <h2 className="font-nunito text-lg font-bold leading-6 text-[#174A4D] sm:text-xl">
-                  {dashboard
-                    ? 'Need personalized OT guidance for your child?'
-                    : 'Want a personalized plan built around your child?'}
-                </h2>
-                <p className="pt-1 font-manrope text-sm font-medium leading-5.5 text-[#607077]">
-                  {dashboard
-                    ? 'Explore membership tiers to get tailored clinical roadmaps, consults, and custom home programs.'
-                    : 'Explore membership and get personalized activity plans and developmental guides from our OT team.'}
-                </p>
-              </div>
-              <Link
-                href={dashboard ? '/dashboard/membership' : '/register'}
-                className="shrink-0 rounded-full bg-[#2F7D7E] px-6 py-2.5 font-nunito text-base font-semibold leading-6 text-white transition-colors hover:bg-[#276a6b] max-sm:w-full max-sm:text-center"
+              <div
+                className={cn(
+                  'relative mt-2 overflow-hidden rounded-2xl',
+                  !isOwned && 'grid min-h-64'
+                )}
               >
-                {dashboard ? 'View Membership' : 'Explore Membership'}
-              </Link>
-            </div>
-          </section>
-
-          {/* Related Activities */}
-          {relatedActivities.length > 0 && (
-            <section className="flex flex-col gap-6">
-              <div className="flex flex-col gap-1">
-                <h2 className="font-nunito text-xl font-bold leading-7 text-[#174A4D] sm:text-2xl sm:leading-8">
-                  Related Activities
-                </h2>
-                <p className="font-manrope text-sm text-[#607077]">
-                  Hands-on activities designed to put this guidance into playful practice at home.
-                </p>
-              </div>
-
-              <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 xl:grid-cols-3">
-                {relatedActivities.map((relActivity) => {
-                  const itemHref = dashboard
-                    ? `/dashboard/explore/activities/${relActivity.id}`
-                    : `/explore/activities/${relActivity.id}`;
-                  const relImageSrc =
-                    relActivity.featuredImageUrl ||
-                    '/images/admin/activities/stacking-sorting-challenge.png';
-
-                  return (
-                    <Link
-                      href={itemHref}
-                      key={relActivity.id}
-                      className="group flex flex-col overflow-hidden rounded-2xl border border-[#E8EBE8] bg-white shadow-[0px_1px_2px_rgba(38,50,56,0.05)] transition-all hover:shadow-[0px_4px_16px_rgba(38,50,56,0.12)] hover:-translate-y-0.5"
+                <div
+                  aria-hidden={!isOwned}
+                  className={cn(
+                    'grid grid-cols-1 gap-3 sm:grid-cols-2 transition-all',
+                    !isOwned &&
+                      '[grid-area:1/1] self-center pointer-events-none select-none blur-[6px] opacity-60'
+                  )}
+                >
+                  {attachments.map((file, idx) => (
+                    <div
+                      key={idx}
+                      className="flex items-center justify-between gap-3 rounded-xl border border-[#E0E7E6] bg-white p-4 shadow-xs"
                     >
-                      <div className="relative h-44 w-full bg-[#DCEEEE] overflow-hidden">
-                        <Image
-                          src={relImageSrc}
-                          alt={relActivity.title}
-                          fill
-                          className="object-cover transition-transform duration-300 group-hover:scale-105"
-                          sizes="(min-width: 1280px) 340px, (min-width: 640px) 50vw, 100vw"
-                          unoptimized={Boolean(
-                            relImageSrc.startsWith('http') || relImageSrc.startsWith('/uploads')
-                          )}
-                        />
-                      </div>
-                      <div className="flex flex-1 flex-col justify-between p-4">
-                        <div>
-                          <h3 className="font-nunito text-base font-semibold leading-6 text-[#263238] line-clamp-1 transition-colors group-hover:text-[#2F7D7E]">
-                            {relActivity.title}
-                          </h3>
-                          <p className="mt-1 line-clamp-2 font-manrope text-xs leading-4.5 text-[#515B60]">
-                            {relActivity.shortDescription}
+                      <div className="flex min-w-0 items-center gap-3">
+                        <span className="flex size-10 shrink-0 items-center justify-center rounded-lg bg-[rgba(47,125,126,0.1)] text-[#2F7D7E]">
+                          <FileDown aria-hidden="true" size={20} strokeWidth={1.8} />
+                        </span>
+                        <div className="min-w-0">
+                          <p className="truncate font-manrope text-sm font-semibold text-[#263238]">
+                            {file.name}
+                          </p>
+                          <p className="font-manrope text-xs text-[#607d8b]">
+                            {formatFileSize(file.size)}
                           </p>
                         </div>
-                        <div className="mt-3 flex flex-wrap items-center gap-1.5">
-                          <span className="rounded-full bg-[#DCEEEE] px-2.5 py-0.5 font-nunito text-xs leading-4 text-[#174A4D]">
-                            {formatAgeRange(relActivity.minAgeMonths, relActivity.maxAgeMonths)}
-                          </span>
-                          <span className="rounded-full bg-[#DCEEEE] px-2.5 py-0.5 font-nunito text-xs leading-4 text-[#174A4D]">
-                            {relActivity.developmentCategory}
-                          </span>
-                          {relActivity.estimatedDuration && (
-                            <span className="flex items-center gap-1 px-1 font-nunito text-xs leading-4 text-[#607077]">
-                              <Clock3 className="size-3" />
-                              {relActivity.estimatedDuration}
-                            </span>
-                          )}
-                        </div>
                       </div>
-                    </Link>
-                  );
-                })}
+                      {isOwned && file.url ? (
+                        <a
+                          href={file.url}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          download
+                          className="inline-flex shrink-0 items-center gap-1.5 rounded-full bg-[#2F7D7E] px-4 py-2 font-manrope text-xs font-semibold text-white transition-colors hover:bg-[#276a6b]"
+                        >
+                          <Download aria-hidden="true" size={14} strokeWidth={1.7} />
+                          Download
+                        </a>
+                      ) : (
+                        <span className="inline-flex shrink-0 items-center gap-1.5 rounded-full bg-[#2F7D7E] px-4 py-2 font-manrope text-xs font-semibold text-white">
+                          <Lock aria-hidden="true" size={14} strokeWidth={1.7} />
+                          Locked
+                        </span>
+                      )}
+                    </div>
+                  ))}
+                </div>
+
+                {!isOwned && (
+                  <div className="[grid-area:1/1] relative z-10 flex flex-col items-center justify-center rounded-2xl bg-white/60 px-6 py-8 text-center backdrop-blur-[2px] sm:py-10">
+                    <span className="flex size-12 shrink-0 items-center justify-center rounded-full bg-[#174A4D] text-white shadow-sm">
+                      <Lock className="size-5" />
+                    </span>
+                    <h3 className="mt-3.5 font-nunito text-lg font-bold text-[#174A4D]">
+                      {isFreeResource
+                        ? 'Claim free resource to download'
+                        : 'Purchase required to download'}
+                    </h3>
+                    <p className="mt-1.5 max-w-md font-manrope text-xs leading-5 text-[#515B60] sm:text-sm">
+                      {isFreeResource
+                        ? 'Click the button below to claim this resource to your account and unlock instant downloads.'
+                        : `Complete a one-time Stripe purchase (${priceLabel}) to unlock instant access to all downloads.`}
+                    </p>
+                    <button
+                      type="button"
+                      disabled={isFreeResource ? claimMutation.isPending : isBuying}
+                      onClick={() => void (isFreeResource ? handleClaimFree() : handleBuyNow())}
+                      className="mt-5 inline-flex min-h-11 shrink-0 items-center justify-center gap-2 rounded-full bg-[#2F7D7E] px-6 py-2.5 font-nunito text-sm font-semibold text-white shadow-sm transition-colors hover:bg-[#174A4D] disabled:opacity-60"
+                    >
+                      {isFreeResource
+                        ? claimMutation.isPending
+                          ? 'Claiming...'
+                          : 'Free Claim to Unlock'
+                        : isBuying
+                          ? 'Redirecting...'
+                          : `Buy Now (${priceLabel})`}
+                    </button>
+                  </div>
+                )}
               </div>
             </section>
           )}
@@ -702,9 +838,6 @@ export function ParentResourceDetail({ resourceId, dashboard = false }: ParentRe
       </Root>
     );
   }
-
-  // Fallback activity link
-  const activityHref = dashboard ? '/dashboard/explore?tab=activities' : '/explore?tab=activities';
 
   return (
     <Root className={cn('text-[#263238]', !dashboard && 'bg-[#FDFDFC]')}>
@@ -795,59 +928,6 @@ export function ParentResourceDetail({ resourceId, dashboard = false }: ParentRe
               <p className="font-manrope text-base leading-6 tracking-[-0.176px]">{body}</p>
             </article>
           ))}
-        </section>
-
-        <section className="flex flex-col gap-8">
-          <div className="flex items-center justify-between gap-6 rounded-2xl border border-[#D8DDD9] bg-[#DCEEEE] p-6.25 max-md:flex-col max-md:items-start">
-            <div>
-              <h2 className="font-nunito text-base font-bold leading-6 text-[#174A4D]">
-                Want a plan built around your child?
-              </h2>
-              <p className="pt-1 font-manrope text-sm font-medium leading-5.5 tracking-[0.084px] text-[#607077]">
-                Explore membership and get personalized activity plans from our OT team.
-              </p>
-            </div>
-            <Link
-              href="/register"
-              className="shrink-0 rounded-full bg-[#2F7D7E] px-5 py-2.5 font-nunito text-base font-medium leading-6 tracking-[-0.176px] text-white max-sm:w-full max-sm:text-center"
-            >
-              Explore Membership
-            </Link>
-          </div>
-          <div className="flex flex-col gap-6">
-            <h2 className="font-nunito text-xl font-bold leading-7">Related Activities</h2>
-            <div
-              className={cn(
-                'grid grid-cols-1 gap-4 sm:grid-cols-2',
-                dashboard ? '2xl:grid-cols-3' : 'xl:grid-cols-3'
-              )}
-            >
-              {staticRelatedActivities.map(([title, age, skill, image]) => (
-                <Link
-                  href={activityHref}
-                  key={title}
-                  className="h-61 overflow-hidden rounded-2xl border border-[#D8DDD9] bg-white shadow-[0px_2px_8px_rgba(38,50,56,0.06)]"
-                >
-                  <div className="relative h-32">
-                    <Image
-                      src={image}
-                      alt=""
-                      fill
-                      className="object-cover"
-                      sizes="(min-width: 1280px) 404px, (min-width: 640px) 50vw, 100vw"
-                    />
-                  </div>
-                  <div className="p-3">
-                    <h3 className="font-nunito text-sm font-bold leading-[19.25px]">{title}</h3>
-                    <div className="mt-1.5 flex gap-1">
-                      <Chip>{age}</Chip>
-                      <Chip>{skill}</Chip>
-                    </div>
-                  </div>
-                </Link>
-              ))}
-            </div>
-          </div>
         </section>
       </div>
     </Root>

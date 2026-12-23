@@ -25,6 +25,15 @@ export const backendParentResourceSchema = z.object({
   relatedResourcesIds: z.array(z.string()).default([]),
   isFree: z.boolean().default(true),
   price: z.number().nullable().optional(),
+  isOwned: z.boolean().optional(),
+  purchase: z
+    .object({
+      claimType: z.string(),
+      amountPaid: z.number(),
+      createdAt: z.string().or(z.date().transform((d) => d.toISOString())),
+    })
+    .nullable()
+    .optional(),
   seoTitle: z.string().nullable().optional(),
   seoDescription: z.string().nullable().optional(),
   status: contentStatusSchema,

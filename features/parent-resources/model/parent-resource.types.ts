@@ -42,6 +42,12 @@ export type ParentResource = {
   relatedResourcesIds?: string[];
   isFree: boolean;
   price?: number | null;
+  isOwned?: boolean;
+  purchase?: {
+    claimType: string;
+    amountPaid: number;
+    createdAt: string;
+  } | null;
   seoTitle?: string | null;
   seoDescription?: string | null;
   status: ContentStatus;
