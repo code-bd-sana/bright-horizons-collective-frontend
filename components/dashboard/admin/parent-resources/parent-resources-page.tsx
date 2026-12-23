@@ -26,7 +26,7 @@ export function ParentResourcesPage() {
   const [filters, setFilters] = useState({
     category: 'all',
     type: 'all',
-    membership: 'all',
+    pricing: 'all',
     status: 'all',
   });
   const [sortByTime, setSortByTime] = useState<'new-to-old' | 'old-to-new'>('new-to-old');
@@ -49,13 +49,8 @@ export function ParentResourcesPage() {
       params.type =
         UI_TO_BACKEND_RESOURCE_TYPE[filters.type as UiResourceType] ?? filters.type.toUpperCase();
     }
-    if (filters.membership !== 'all') {
-      const tierMap: Record<string, string> = {
-        'Little Steps': 'LITTLE_STEPS',
-        'Grow Together': 'GROW_TOGETHER',
-        'Personalized Pathways': 'PERSONALIZED_PATHWAYS',
-      };
-      params.accessLevel = tierMap[filters.membership] ?? filters.membership;
+    if (filters.pricing !== 'all') {
+      params.pricing = filters.pricing.toLowerCase();
     }
     if (filters.status !== 'all') {
       params.status = filters.status.toUpperCase();
@@ -195,7 +190,7 @@ export function ParentResourcesPage() {
               search={search}
               category={filters.category}
               type={filters.type}
-              membership={filters.membership}
+              pricing={filters.pricing}
               status={filters.status}
               availableCategories={availableCategories}
               sortByTime={sortByTime}

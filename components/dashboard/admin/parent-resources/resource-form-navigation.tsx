@@ -21,11 +21,11 @@ type ResourceFormNavigationProps = {
 
 export function ResourceFormNavigation({
   currentStep,
-  showNext = currentStep < 5,
+  showNext = currentStep < 4,
   nextButtonType = 'button',
   isSubmitting = false,
   isSavingDraft = false,
-  showPrimaryAction = currentStep === 5,
+  showPrimaryAction = currentStep === 4,
   primaryActionText = 'Add Resource',
   primaryActionButtonType = 'button',
   onNext,

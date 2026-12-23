@@ -30,22 +30,16 @@ type ResourceDetailsPageProps = {
   resource: ParentResource;
 };
 
-function formatMembership(accessLevel: string[] = []): string {
-  if (accessLevel.includes('GROW_TOGETHER') && accessLevel.includes('PERSONALIZED_PATHWAYS')) {
-    return 'Grow Together';
+function formatPricing(resource: ParentResource): string {
+  if (resource.isFree) return 'Free';
+  if (typeof resource.price === 'number' && resource.price > 0) {
+    return `$${resource.price.toFixed(2)}`;
   }
-  if (accessLevel.includes('PERSONALIZED_PATHWAYS')) return 'Personalized Pathways';
-  return 'Little Steps';
+  return 'Paid';
 }
 
-function getMembershipBadgeClass(membership: string): string {
-  if (membership === 'Personalized Pathways') {
-    return 'bg-[#fce9e2] text-[#a05a3a]';
-  }
-  if (membership === 'Grow Together') {
-    return 'bg-[#dcefe7] text-[#2f7d7e]';
-  }
-  return 'bg-[#edf6f2] text-[#2f7d7e]';
+function getPricingBadgeClass(isFree: boolean): string {
+  return isFree ? 'bg-[#edf6f2] text-[#2f7d7e]' : 'bg-[#fce9e2] text-[#a05a3a]';
 }
 
 function StatusBadge({ status }: { status: string }) {
@@ -122,7 +116,7 @@ export function ResourceDetailsPage({ resource }: ResourceDetailsPageProps) {
   const currentResource =
     (resourceOverride?.id === resource.id ? resourceOverride : null) ?? resource;
   const isArchived = currentResource.status === 'ARCHIVED';
-  const membershipLabel = formatMembership(currentResource.accessLevel);
+  const pricingLabel = formatPricing(currentResource);
 
   const handleEdit = () => {
     populateFromResource(currentResource);
@@ -184,8 +178,8 @@ export function ResourceDetailsPage({ resource }: ResourceDetailsPageProps) {
       value:
         BACKEND_TO_UI_RESOURCE_TYPE[currentResource.resourceType] || currentResource.resourceType,
     },
+    { label: 'Pricing', value: pricingLabel },
     { label: 'Reading Time', value: currentResource.estimatedReadTime || '—' },
-    { label: 'Author', value: currentResource.author || 'Jaicy' },
   ];
 
   const publishingCards = [
@@ -226,11 +220,11 @@ export function ResourceDetailsPage({ resource }: ResourceDetailsPageProps) {
               <div className="flex flex-wrap gap-2">
                 <StatusBadge status={currentResource.status} />
                 <span
-                  className={`rounded-full px-2.5 py-0.5 font-manrope text-xs font-semibold leading-4 ${getMembershipBadgeClass(
-                    membershipLabel
+                  className={`rounded-full px-2.5 py-0.5 font-manrope text-xs font-semibold leading-4 ${getPricingBadgeClass(
+                    currentResource.isFree
                   )}`}
                 >
-                  {membershipLabel}
+                  {pricingLabel}
                 </span>
                 <span className="rounded-full bg-[rgba(47,125,126,0.08)] px-2.5 py-0.5 font-manrope text-xs font-semibold leading-4 text-[#2f7d7e]">
                   {BACKEND_TO_UI_RESOURCE_TYPE[currentResource.resourceType] ||

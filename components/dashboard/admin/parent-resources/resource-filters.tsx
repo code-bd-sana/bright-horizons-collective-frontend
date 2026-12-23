@@ -5,13 +5,13 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 
 import { PARENT_RESOURCE_CATEGORIES } from '@/features/parent-resources';
 
-export type FilterName = 'category' | 'type' | 'membership' | 'status';
+export type FilterName = 'category' | 'type' | 'pricing' | 'status';
 
 export type ResourceFiltersProps = {
   search: string;
   category: string;
   type: string;
-  membership: string;
+  pricing: string;
   status: string;
   availableCategories?: string[];
   sortByTime?: 'new-to-old' | 'old-to-new';
@@ -31,9 +31,9 @@ const baseFilterOptions: Record<FilterName, { label: string; values: string[] }>
     label: 'Type',
     values: ['Article', 'Guide', 'PDF', 'Printable', 'Checklist'],
   },
-  membership: {
-    label: 'Membership',
-    values: ['Little Steps', 'Grow Together', 'Personalized Pathways'],
+  pricing: {
+    label: 'Pricing',
+    values: ['Free', 'Paid'],
   },
   status: {
     label: 'Status',
@@ -257,7 +257,7 @@ export function ResourceFilters({
   search,
   category,
   type,
-  membership,
+  pricing,
   status,
   availableCategories = [],
   sortByTime = 'new-to-old',
@@ -292,10 +292,10 @@ export function ResourceFilters({
       currentValue: type,
     },
     {
-      key: 'membership',
-      label: baseFilterOptions.membership.label,
-      values: baseFilterOptions.membership.values,
-      currentValue: membership,
+      key: 'pricing',
+      label: baseFilterOptions.pricing.label,
+      values: baseFilterOptions.pricing.values,
+      currentValue: pricing,
     },
     {
       key: 'status',
