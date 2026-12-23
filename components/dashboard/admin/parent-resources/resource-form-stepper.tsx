@@ -8,12 +8,7 @@ export const resourceFormSteps = [
     label: 'Attachments',
     href: '/dashboard/admin/parent-resources/add-resource/attachments',
   },
-  {
-    number: 4,
-    label: 'Membership',
-    href: '/dashboard/admin/parent-resources/add-resource/membership',
-  },
-  { number: 5, label: 'SEO', href: '/dashboard/admin/parent-resources/add-resource/seo' },
+  { number: 4, label: 'SEO', href: '/dashboard/admin/parent-resources/add-resource/seo' },
 ] as const;
 
 export type ResourceFormStep = (typeof resourceFormSteps)[number]['number'];

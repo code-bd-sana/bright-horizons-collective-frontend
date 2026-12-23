@@ -4,12 +4,9 @@ import {
   type CreateParentResourceInput,
   type ParentResource,
   type ResourceAttachment,
-  type UiMembershipTier,
   type UiResourceType,
   UI_TO_BACKEND_RESOURCE_TYPE,
-  UI_TO_BACKEND_TIER,
   BACKEND_TO_UI_RESOURCE_TYPE,
-  getUiTierFromAccessLevel,
 } from '../model/parent-resource.types';
 
 export function toDateInputValue(dateStr?: string | Date | null): string {
@@ -32,6 +29,8 @@ export interface ResourceFormState {
   author: string;
   readingTime: string;
   resourceDate: string;
+  isFree: boolean;
+  price: string;
   coverImageUrl: string;
   coverImageFile: File | null;
   coverImageName: string;
@@ -42,19 +41,16 @@ export interface ResourceFormState {
   // Step 3: Attachments
   attachments: ResourceAttachment[];
 
-  // Step 4: Related Items
+  // Related Items
   relatedActivitiesIds: string[];
   relatedResourcesIds: string[];
 
-  // Step 5: Membership Access
-  membershipTier: UiMembershipTier;
-
-  // Step 6: SEO
+  // Step 4: SEO
   seoTitle: string;
   seoDescription: string;
   keywords: string;
 
-  // Step 7 / General: Status
+  // Status
   status: ContentStatus;
 
   // Edit Mode
@@ -71,6 +67,8 @@ export interface ResourceFormState {
       author: string;
       readingTime: string;
       resourceDate: string;
+      isFree: boolean;
+      price: string;
       coverImageUrl: string;
       coverImageFile: File | null;
       coverImageName: string;
@@ -84,7 +82,6 @@ export interface ResourceFormState {
     relatedActivitiesIds?: string[];
     relatedResourcesIds?: string[];
   }) => void;
-  setMembershipTier: (tier: UiMembershipTier) => void;
   setSeo: (seo: Partial<{ seoTitle: string; seoDescription: string; keywords: string }>) => void;
   setStatus: (status: ContentStatus) => void;
   resetForm: () => void;
@@ -101,6 +98,8 @@ const initialState = {
   author: 'Sarah K.',
   readingTime: '',
   resourceDate: toDateInputValue(),
+  isFree: true,
+  price: '',
   coverImageUrl: '',
   coverImageFile: null,
   coverImageName: '',
@@ -108,7 +107,6 @@ const initialState = {
   attachments: [],
   relatedActivitiesIds: [],
   relatedResourcesIds: [],
-  membershipTier: 'little-steps' as UiMembershipTier,
   seoTitle: '',
   seoDescription: '',
   keywords: '',
@@ -143,8 +141,6 @@ export const useResourceFormStore = create<ResourceFormState>((set, get) => ({
       relatedResourcesIds: related.relatedResourcesIds ?? state.relatedResourcesIds,
     })),
 
-  setMembershipTier: (membershipTier) => set({ membershipTier }),
-
   setSeo: (seo) => set((state) => ({ ...state, ...seo })),
 
   setStatus: (status) => set({ status }),
@@ -152,6 +148,12 @@ export const useResourceFormStore = create<ResourceFormState>((set, get) => ({
   resetForm: () => set({ ...initialState }),
 
   populateFromResource: (resource: ParentResource) => {
+    const isFree = resource.isFree ?? true;
+    const priceValue =
+      !isFree && typeof resource.price === 'number' && !Number.isNaN(resource.price)
+        ? String(resource.price)
+        : '';
+
     set({
       editingResourceId: resource.id,
       title: resource.title || '',
@@ -161,6 +163,8 @@ export const useResourceFormStore = create<ResourceFormState>((set, get) => ({
       author: resource.author || 'Sarah K.',
       readingTime: resource.estimatedReadTime || '',
       resourceDate: toDateInputValue(resource.resourceDate || resource.createdAt),
+      isFree,
+      price: priceValue,
       coverImageUrl: resource.coverImageUrl || '',
       coverImageFile: null,
       coverImageName: resource.coverImageUrl ? resource.coverImageUrl.split('/').pop() || '' : '',
@@ -168,7 +172,6 @@ export const useResourceFormStore = create<ResourceFormState>((set, get) => ({
       attachments: (resource.attachments as ResourceAttachment[]) || [],
       relatedActivitiesIds: resource.relatedActivitiesIds || [],
       relatedResourcesIds: resource.relatedResourcesIds || [],
-      membershipTier: getUiTierFromAccessLevel(resource.accessLevel),
       seoTitle: resource.seoTitle || '',
       seoDescription: resource.seoDescription || '',
       keywords: '',
@@ -178,6 +181,13 @@ export const useResourceFormStore = create<ResourceFormState>((set, get) => ({
 
   getCreatePayload: (): CreateParentResourceInput => {
     const state = get();
+    const parsedPrice = Number.parseFloat(state.price);
+    const price = state.isFree
+      ? null
+      : Number.isFinite(parsedPrice) && parsedPrice >= 0
+        ? parsedPrice
+        : 0;
+
     return {
       title: state.title.trim(),
       summary: state.summary.trim(),
@@ -186,6 +196,8 @@ export const useResourceFormStore = create<ResourceFormState>((set, get) => ({
       author: state.author.trim() || undefined,
       estimatedReadTime: state.readingTime.trim() || undefined,
       resourceDate: state.resourceDate ? new Date(state.resourceDate).toISOString() : undefined,
+      isFree: state.isFree,
+      price,
       coverImageUrl: state.coverImageUrl.trim() || undefined,
       content: state.content.trim() || undefined,
       attachments: state.attachments.map(({ name, url, size, type }) => ({
@@ -196,7 +208,6 @@ export const useResourceFormStore = create<ResourceFormState>((set, get) => ({
       })),
       relatedActivitiesIds: state.relatedActivitiesIds,
       relatedResourcesIds: state.relatedResourcesIds,
-      accessLevel: UI_TO_BACKEND_TIER[state.membershipTier] || ['LITTLE_STEPS'],
       seoTitle: state.seoTitle.trim() || undefined,
       seoDescription: state.seoDescription.trim() || undefined,
       status: state.status,

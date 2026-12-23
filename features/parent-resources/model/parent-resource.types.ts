@@ -1,9 +1,7 @@
 export type ResourceType = 'ARTICLE' | 'PDF' | 'PRINTABLE' | 'CHECKLIST' | 'GUIDE';
 export type ContentStatus = 'DRAFT' | 'PUBLISHED' | 'ARCHIVED';
-export type MembershipTier = 'LITTLE_STEPS' | 'GROW_TOGETHER' | 'PERSONALIZED_PATHWAYS';
 
 export type UiResourceType = 'Article' | 'PDF' | 'Printable' | 'Checklist' | 'Guide';
-export type UiMembershipTier = 'little-steps' | 'grow-together' | 'personalized-pathways';
 
 export const UI_TO_BACKEND_RESOURCE_TYPE: Record<UiResourceType, ResourceType> = {
   Article: 'ARTICLE',
@@ -20,19 +18,6 @@ export const BACKEND_TO_UI_RESOURCE_TYPE: Record<ResourceType, UiResourceType> =
   CHECKLIST: 'Checklist',
   GUIDE: 'Guide',
 };
-
-export const UI_TO_BACKEND_TIER: Record<UiMembershipTier, MembershipTier[]> = {
-  'little-steps': ['LITTLE_STEPS', 'GROW_TOGETHER', 'PERSONALIZED_PATHWAYS'],
-  'grow-together': ['GROW_TOGETHER', 'PERSONALIZED_PATHWAYS'],
-  'personalized-pathways': ['PERSONALIZED_PATHWAYS'],
-};
-
-export function getUiTierFromAccessLevel(accessLevel: MembershipTier[] = []): UiMembershipTier {
-  if (accessLevel.includes('LITTLE_STEPS')) return 'little-steps';
-  if (accessLevel.includes('GROW_TOGETHER')) return 'grow-together';
-  if (accessLevel.includes('PERSONALIZED_PATHWAYS')) return 'personalized-pathways';
-  return 'little-steps';
-}
 
 export type ResourceAttachment = {
   name: string;
@@ -55,7 +40,8 @@ export type ParentResource = {
   attachments?: ResourceAttachment[] | null;
   relatedActivitiesIds?: string[];
   relatedResourcesIds?: string[];
-  accessLevel: MembershipTier[];
+  isFree: boolean;
+  price?: number | null;
   seoTitle?: string | null;
   seoDescription?: string | null;
   status: ContentStatus;
@@ -77,7 +63,8 @@ export type CreateParentResourceInput = {
   attachments?: ResourceAttachment[];
   relatedActivitiesIds?: string[];
   relatedResourcesIds?: string[];
-  accessLevel: MembershipTier[];
+  isFree?: boolean;
+  price?: number | null;
   seoTitle?: string;
   seoDescription?: string;
   resourceDate?: string;

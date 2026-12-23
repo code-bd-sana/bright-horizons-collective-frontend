@@ -364,7 +364,7 @@ function RealParentResourceCard({
   const router = useRouter();
   const imageSrc = resource.coverImageUrl || '/figma/explore/resource-parent.png';
   const typeLabel = BACKEND_TO_UI_RESOURCE_TYPE[resource.resourceType] || resource.resourceType;
-  const isFree = resource.accessLevel?.includes('LITTLE_STEPS');
+  const isFree = resource.isFree;
 
   return (
     <article

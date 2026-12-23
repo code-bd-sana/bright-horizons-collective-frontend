@@ -616,12 +616,10 @@ function ResourceCatalogCard({
   const imageSrc = resource.coverImageUrl || getFallbackCoverImage(resource);
   const typeLabel = BACKEND_TO_UI_RESOURCE_TYPE[resource.resourceType] || resource.resourceType;
   const ageRange = getResourceAgeRange(resource);
-  const numericPrice = (resource as { price?: number | null }).price;
-  const hasNumericPrice = typeof numericPrice === 'number' && numericPrice > 0;
-  const isFree =
-    numericPrice === 0 ||
-    (numericPrice == null && Boolean(resource.accessLevel?.includes('LITTLE_STEPS')));
-  const priceText = hasNumericPrice ? `$${numericPrice.toFixed(2)}` : isFree ? 'Free' : 'Paid';
+  const numericPrice = resource.price;
+  const hasNumericPrice = !resource.isFree && typeof numericPrice === 'number' && numericPrice > 0;
+  const isFree = resource.isFree || numericPrice === 0;
+  const priceText = isFree ? 'Free' : hasNumericPrice ? `$${numericPrice.toFixed(2)}` : 'Paid';
   const detailHref = `/parent-resources/${resource.id}`;
 
   return (
@@ -875,7 +873,7 @@ export function ParentResourcesPage() {
           resource.category?.toLowerCase().includes(cat.toLowerCase())
         );
 
-      const isFree = Boolean(resource.accessLevel?.includes('LITTLE_STEPS'));
+      const isFree = resource.isFree;
       const matchesAccess =
         accessFilter === 'all' ||
         (accessFilter === 'free' && isFree) ||

@@ -2,11 +2,6 @@ import { z } from 'zod';
 
 export const resourceTypeSchema = z.enum(['ARTICLE', 'PDF', 'PRINTABLE', 'CHECKLIST', 'GUIDE']);
 export const contentStatusSchema = z.enum(['DRAFT', 'PUBLISHED', 'ARCHIVED']);
-export const membershipTierSchema = z.enum([
-  'LITTLE_STEPS',
-  'GROW_TOGETHER',
-  'PERSONALIZED_PATHWAYS',
-]);
 
 export const resourceAttachmentSchema = z.object({
   name: z.string(),
@@ -28,11 +23,17 @@ export const backendParentResourceSchema = z.object({
   attachments: z.array(resourceAttachmentSchema).or(z.any()).nullable().optional(),
   relatedActivitiesIds: z.array(z.string()).default([]),
   relatedResourcesIds: z.array(z.string()).default([]),
-  accessLevel: z.array(membershipTierSchema).default([]),
+  isFree: z.boolean().default(true),
+  price: z.number().nullable().optional(),
   seoTitle: z.string().nullable().optional(),
   seoDescription: z.string().nullable().optional(),
   status: contentStatusSchema,
   isFavorited: z.boolean().optional(),
+  resourceDate: z
+    .string()
+    .or(z.date().transform((d) => d.toISOString()))
+    .nullable()
+    .optional(),
   createdAt: z.string().or(z.date().transform((d) => d.toISOString())),
   updatedAt: z.string().or(z.date().transform((d) => d.toISOString())),
 });

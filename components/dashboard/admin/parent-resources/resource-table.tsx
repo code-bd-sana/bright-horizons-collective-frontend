@@ -24,21 +24,16 @@ export type ResourceTableProps = {
   onAction: (action: string, resource: ParentResource) => void;
 };
 
-function getMembershipLabel(accessLevel: string[] = []): string {
-  if (accessLevel.includes('LITTLE_STEPS')) return 'Little Steps';
-  if (accessLevel.includes('GROW_TOGETHER')) return 'Grow Together';
-  if (accessLevel.includes('PERSONALIZED_PATHWAYS')) return 'Personalized Pathways';
-  return 'Little Steps';
+function formatPriceLabel(resource: ParentResource): string {
+  if (resource.isFree) return 'Free';
+  if (typeof resource.price === 'number' && resource.price > 0) {
+    return `$${resource.price.toFixed(2)}`;
+  }
+  return 'Paid';
 }
 
-function getMembershipBadgeClass(membership: string): string {
-  if (membership === 'Personalized Pathways') {
-    return 'bg-[#fce9e2] text-[#a05a3a]';
-  }
-  if (membership === 'Grow Together') {
-    return 'bg-[#dcefe7] text-[#2f7d7e]';
-  }
-  return 'bg-[#edf6f2] text-[#2f7d7e]';
+function getPriceBadgeClass(isFree: boolean): string {
+  return isFree ? 'bg-[#edf6f2] text-[#2f7d7e]' : 'bg-[#fce9e2] text-[#a05a3a]';
 }
 
 function StatusBadge({ status }: { status: string }) {
@@ -161,7 +156,7 @@ export function ResourceTable({
             </p>
           ) : (
             resources.map((resource) => {
-              const membership = getMembershipLabel(resource.accessLevel);
+              const priceLabel = formatPriceLabel(resource);
               const uiType =
                 BACKEND_TO_UI_RESOURCE_TYPE[resource.resourceType] || resource.resourceType;
               const attachmentsCount = resource.attachments?.length ?? 0;
@@ -215,9 +210,9 @@ export function ResourceTable({
                     <div className="flex flex-wrap items-center gap-2">
                       <StatusBadge status={resource.status} />
                       <span
-                        className={`inline-flex rounded-full px-2.5 py-0.5 font-manrope text-xs font-semibold leading-4 ${getMembershipBadgeClass(membership)}`}
+                        className={`inline-flex rounded-full px-2.5 py-0.5 font-manrope text-xs font-semibold leading-4 ${getPriceBadgeClass(resource.isFree)}`}
                       >
-                        {membership}
+                        {priceLabel}
                       </span>
                     </div>
                     <div className="flex justify-end pt-1">
@@ -240,7 +235,7 @@ export function ResourceTable({
               <div role="columnheader">Resource</div>
               <div role="columnheader">Category</div>
               <div role="columnheader">Type</div>
-              <div role="columnheader">Membership</div>
+              <div role="columnheader">Pricing</div>
               <div role="columnheader">Attachments</div>
               <div role="columnheader">Status</div>
               <div role="columnheader">Date</div>
@@ -261,7 +256,7 @@ export function ResourceTable({
                 </div>
               ) : (
                 resources.map((resource) => {
-                  const membership = getMembershipLabel(resource.accessLevel);
+                  const priceLabel = formatPriceLabel(resource);
                   const uiType =
                     BACKEND_TO_UI_RESOURCE_TYPE[resource.resourceType] || resource.resourceType;
                   const attachmentsCount = resource.attachments?.length ?? 0;
@@ -298,12 +293,12 @@ export function ResourceTable({
                         {uiType}
                       </div>
 
-                      {/* Membership */}
+                      {/* Pricing */}
                       <div role="cell">
                         <span
-                          className={`inline-flex rounded-full px-2.5 py-0.5 font-manrope text-xs font-semibold leading-4 whitespace-nowrap ${getMembershipBadgeClass(membership)}`}
+                          className={`inline-flex rounded-full px-2.5 py-0.5 font-manrope text-xs font-semibold leading-4 whitespace-nowrap ${getPriceBadgeClass(resource.isFree)}`}
                         >
-                          {membership}
+                          {priceLabel}
                         </span>
                       </div>
 
