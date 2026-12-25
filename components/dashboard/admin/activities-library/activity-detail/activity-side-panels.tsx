@@ -18,11 +18,12 @@ import {
 
 export function ActivitySidePanels({ activity }: { activity: Activity }) {
   const { data: session } = useSession();
+  const isAuthenticated = Boolean(session?.user);
   const router = useRouter();
   const pathname = usePathname();
 
   const { selectedChildId } = useAppStore();
-  const { data: children = [] } = useChildProfiles();
+  const { data: children = [] } = useChildProfiles({ enabled: isAuthenticated });
   const activeChild = useMemo(() => {
     return children.find((c) => c.id === selectedChildId) || children[0] || null;
   }, [children, selectedChildId]);
@@ -121,65 +122,79 @@ export function ActivitySidePanels({ activity }: { activity: Activity }) {
 
   return (
     <aside className="grid min-w-0 grid-cols-1 gap-6 sm:grid-cols-2 2xl:block 2xl:space-y-6">
-      <section className="rounded-2xl border border-[#e8ebe8] bg-white p-4 shadow-[0_1px_1px_rgba(0,0,0,0.05)] sm:p-6 2xl:p-8">
-        <p className="font-nunito text-xs font-medium uppercase leading-4 text-[#7d8488]">
-          Ready to begin?
-        </p>
+      {isAuthenticated ? (
+        <section className="rounded-2xl border border-[#e8ebe8] bg-white p-4 shadow-[0_1px_1px_rgba(0,0,0,0.05)] sm:p-6 2xl:p-8">
+          <p className="font-nunito text-xs font-medium uppercase leading-4 text-[#7d8488]">
+            Ready to begin?
+          </p>
 
-        {/* Complete Activity Button - Once completed, it cannot be undone */}
-        <button
-          type="button"
-          disabled={isCompleted || toggleCompleteMutation.isPending}
-          onClick={handleComplete}
-          className={`mt-5 flex h-10 w-full items-center justify-center gap-2 rounded-full font-manrope text-sm leading-5.5 font-medium transition-colors ${
-            isCompleted
-              ? 'bg-[#27898a] text-white cursor-default'
-              : 'bg-[#2f7d7e] text-white hover:bg-[#276a6b] disabled:opacity-60'
-          }`}
-        >
-          {toggleCompleteMutation.isPending ? (
-            <Loader2 aria-hidden="true" size={16} className="animate-spin text-white" />
-          ) : isCompleted ? (
-            <Check aria-hidden="true" size={16} strokeWidth={2.5} />
-          ) : null}
-          <span>
-            {isCompleted
-              ? activeChild?.name
-                ? `Completed for ${activeChild.name}`
-                : 'Activity Completed'
-              : activeChild?.name
-                ? `Complete for ${activeChild.name}`
-                : 'Complete Activity'}
+          {/* Complete Activity Button - Once completed, it cannot be undone */}
+          <button
+            type="button"
+            disabled={isCompleted || toggleCompleteMutation.isPending}
+            onClick={handleComplete}
+            className={`mt-5 flex h-10 w-full items-center justify-center gap-2 rounded-full font-manrope text-sm leading-5.5 font-medium transition-colors ${
+              isCompleted
+                ? 'bg-[#27898a] text-white cursor-default'
+                : 'bg-[#2f7d7e] text-white hover:bg-[#276a6b] disabled:opacity-60'
+            }`}
+          >
+            {toggleCompleteMutation.isPending ? (
+              <Loader2 aria-hidden="true" size={16} className="animate-spin text-white" />
+            ) : isCompleted ? (
+              <Check aria-hidden="true" size={16} strokeWidth={2.5} />
+            ) : null}
+            <span>
+              {isCompleted
+                ? activeChild?.name
+                  ? `Completed for ${activeChild.name}`
+                  : 'Activity Completed'
+                : activeChild?.name
+                  ? `Complete for ${activeChild.name}`
+                  : 'Complete Activity'}
+            </span>
+            {!isCompleted && !toggleCompleteMutation.isPending && (
+              <ArrowRight aria-hidden="true" size={15} />
+            )}
+          </button>
+
+          {/* Save for Later Button */}
+          <button
+            type="button"
+            disabled={toggleFavoriteMutation.isPending}
+            onClick={handleToggleFavorite}
+            className={`mt-3 flex h-10 w-full items-center justify-center gap-2 rounded-full border font-manrope text-sm leading-5.5 font-medium transition-colors disabled:opacity-60 ${
+              isFavorited
+                ? 'border-[#2f7d7e] bg-[#f0f8f7] text-[#2f7d7e]'
+                : 'border-[#d8ddd9] bg-white text-[#515b60] hover:border-[#2f7d7e] hover:text-[#2f7d7e]'
+            }`}
+          >
+            {toggleFavoriteMutation.isPending ? (
+              <Loader2 aria-hidden="true" size={16} className="animate-spin text-[#2f7d7e]" />
+            ) : (
+              <Bookmark
+                aria-hidden="true"
+                size={15}
+                strokeWidth={1.5}
+                fill={isFavorited ? 'currentColor' : 'none'}
+              />
+            )}
+            <span>{isFavorited ? 'Saved for Later' : 'Save for Later'}</span>
+          </button>
+        </section>
+      ) : (
+        <section className="rounded-2xl border border-[#dceeee] bg-[#f2f9f7] p-4 shadow-[0_1px_1px_rgba(0,0,0,0.04)] sm:p-6 2xl:p-8">
+          <span className="inline-flex rounded-full bg-[#E3F7EC] px-2.5 py-1 font-nunito text-xs font-semibold text-[#16643B]">
+            Free Activity
           </span>
-          {!isCompleted && !toggleCompleteMutation.isPending && (
-            <ArrowRight aria-hidden="true" size={15} />
-          )}
-        </button>
-
-        {/* Save for Later Button */}
-        <button
-          type="button"
-          disabled={toggleFavoriteMutation.isPending}
-          onClick={handleToggleFavorite}
-          className={`mt-3 flex h-10 w-full items-center justify-center gap-2 rounded-full border font-manrope text-sm leading-5.5 font-medium transition-colors disabled:opacity-60 ${
-            isFavorited
-              ? 'border-[#2f7d7e] bg-[#f0f8f7] text-[#2f7d7e]'
-              : 'border-[#d8ddd9] bg-white text-[#515b60] hover:border-[#2f7d7e] hover:text-[#2f7d7e]'
-          }`}
-        >
-          {toggleFavoriteMutation.isPending ? (
-            <Loader2 aria-hidden="true" size={16} className="animate-spin text-[#2f7d7e]" />
-          ) : (
-            <Bookmark
-              aria-hidden="true"
-              size={15}
-              strokeWidth={1.5}
-              fill={isFavorited ? 'currentColor' : 'none'}
-            />
-          )}
-          <span>{isFavorited ? 'Saved for Later' : 'Save for Later'}</span>
-        </button>
-      </section>
+          <h2 className="mt-3 font-nunito text-lg font-medium leading-6 text-[#263238]">
+            Therapist-Designed Play
+          </h2>
+          <p className="mt-2 font-manrope text-sm leading-5.5 tracking-[-0.084px] text-[#515b60]">
+            Every activity is completely free to explore and try at home with your child.
+          </p>
+        </section>
+      )}
 
       {parentTipsList.length > 0 && (
         <section className="rounded-2xl border border-[#e8ebe8] bg-white p-4 shadow-[0_1px_1px_rgba(0,0,0,0.05)] sm:p-6 2xl:p-8">

@@ -24,6 +24,7 @@ function ExplorePageContent() {
   const pathname = usePathname();
 
   const tabParam = searchParams.get('tab')?.toLowerCase() ?? 'activities';
+  const searchQuery = searchParams.get('search') ?? '';
   const activeType: ExploreContentType = TAB_TO_TYPE[tabParam] || 'Activities';
 
   useEffect(() => {
@@ -48,15 +49,34 @@ function ExplorePageContent() {
     [router, pathname, searchParams]
   );
 
+  const handleSearchChange = useCallback(
+    (nextSearch: string) => {
+      const params = new URLSearchParams(searchParams.toString());
+      if (nextSearch.trim()) {
+        params.set('search', nextSearch);
+      } else {
+        params.delete('search');
+      }
+      const qs = params.toString();
+      router.replace(qs ? `${pathname}?${qs}` : pathname, { scroll: false });
+    },
+    [pathname, router, searchParams]
+  );
+
   if (tabParam === 'parent-resources') {
     return null;
   }
 
   return (
-    <main>
-      <ExploreHeroSection />
+    <main className="min-h-screen bg-[#FDFDFC] text-[#263238]">
+      <ExploreHeroSection searchQuery={searchQuery} onSearchChange={handleSearchChange} />
       <ExploreWaveTransition activeType={activeType} />
-      <ExploreCatalog activeType={activeType} onActiveTypeChange={handleActiveTypeChange} />
+      <ExploreCatalog
+        activeType={activeType}
+        onActiveTypeChange={handleActiveTypeChange}
+        searchQuery={searchQuery}
+        onSearchChange={handleSearchChange}
+      />
     </main>
   );
 }
