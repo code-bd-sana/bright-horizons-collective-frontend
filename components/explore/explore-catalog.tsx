@@ -1,6 +1,15 @@
 'use client';
 
-import { ArrowRight, ArrowUpDown, Bookmark, Check, ChevronDown, Clock3 } from 'lucide-react';
+import {
+  ArrowRight,
+  ArrowUpDown,
+  Bookmark,
+  Check,
+  ChevronDown,
+  Clock3,
+  SlidersHorizontal,
+  X,
+} from 'lucide-react';
 import Image from 'next/image';
 import Link from 'next/link';
 import { usePathname, useRouter, useSearchParams } from 'next/navigation';
@@ -76,9 +85,9 @@ function DesktopStaggeredGrid<T>({
         ))}
       </div>
 
-      <div className="grid grid-cols-1 gap-6 lg:grid-cols-2 xl:hidden">
+      <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 xl:hidden">
         {items.map((item, index) => (
-          <div key={getKey(item, index)}>{renderCard(item, 500, index)}</div>
+          <div key={getKey(item, index)}>{renderCard(item, 440, index)}</div>
         ))}
       </div>
     </>
@@ -675,6 +684,7 @@ export function ExploreCatalog({
   }, [searchParams]);
   const [selectedToy, setSelectedToy] = useState<TherapyToyModalToy | null>(null);
   const [savedOverrides, setSavedOverrides] = useState<Record<string, boolean>>({});
+  const [mobileFiltersOpen, setMobileFiltersOpen] = useState(false);
 
   const [sortOrder, setSortOrder] = useState<ExploreSortOrder>(() => {
     const sort = searchParams?.get('sort');
@@ -1059,29 +1069,159 @@ export function ExploreCatalog({
     return sortExploreItems(filtered, sortOrder);
   }, [activeType, filters, publicParentResourcesQuery.data?.data, query, sortOrder]);
 
+  const activeFilterEntries = useMemo(
+    () =>
+      (Object.entries(filters) as Array<[FilterKey, string[]]>).flatMap(([key, values]) =>
+        values.map((value) => ({ key, value }))
+      ),
+    [filters]
+  );
+
   const hasActiveFilters = Boolean(
-    query.trim() ||
-    sortOrder !== 'new-to-old' ||
-    Object.values(filters).some((vals) => vals.length > 0)
+    query.trim() || sortOrder !== 'new-to-old' || activeFilterEntries.length > 0
   );
 
   return (
-    <section id="explore-catalog" className="scroll-mt-24 bg-[#FDFDFC] pb-20 pt-8 sm:pt-12">
-      <div className="relative z-30 mx-auto flex max-w-480 items-center justify-between gap-4 sm:gap-6 px-20 max-xl:px-8 max-md:flex-col max-md:items-stretch max-md:gap-4 max-md:px-5">
+    <section id="explore-catalog" className="scroll-mt-24 bg-[#FDFDFC] pb-20 pt-6 sm:pt-10">
+      <div className="relative z-30 mx-auto flex max-w-480 items-center justify-between gap-4 sm:gap-6 px-20 max-xl:px-8 max-md:flex-col max-md:items-stretch max-md:gap-3 max-md:px-5">
         <div className="grid w-full grid-cols-2 gap-1.75 md:flex md:w-auto md:shrink-0">
           {contentTypes.map((type) => (
             <button
               type="button"
               key={type}
               onClick={() => onActiveTypeChange(type)}
-              className={`flex h-12 min-w-0 items-center justify-center rounded-full px-2 text-center font-nunito text-xs font-medium leading-4.5 tracking-[-0.084px] transition-colors sm:px-3 sm:leading-5 md:flex-1 md:whitespace-nowrap md:px-4 md:text-sm ${activeType === type ? 'bg-[#2F7D7E] text-white' : 'bg-[#EFEFEF] text-[#64748B] hover:bg-[#E3F7EC]'}`}
+              className={`flex h-11 sm:h-12 min-w-0 items-center justify-center rounded-full px-2 text-center font-nunito text-xs font-medium leading-4.5 tracking-[-0.084px] transition-colors sm:px-3 sm:leading-5 md:flex-1 md:whitespace-nowrap md:px-4 md:text-sm ${activeType === type ? 'bg-[#2F7D7E] text-white' : 'bg-[#EFEFEF] text-[#64748B] hover:bg-[#E3F7EC]'}`}
             >
               {type}
             </button>
           ))}
         </div>
 
-        <div className="flex flex-wrap items-center justify-end gap-3 max-md:justify-between">
+        {/* Mobile & sm compact Filters + Sort bar */}
+        <div className="flex flex-col gap-2.5 md:hidden">
+          <div className="grid grid-cols-2 gap-2.5">
+            <button
+              type="button"
+              aria-expanded={mobileFiltersOpen}
+              onClick={() => setMobileFiltersOpen((prev) => !prev)}
+              className={`flex h-12 items-center justify-between gap-2 rounded-2xl border px-3.5 font-nunito text-sm font-medium transition-colors ${
+                mobileFiltersOpen || activeFilterEntries.length > 0
+                  ? 'border-[#2F7D7E] bg-[#E9F1EE] text-[#174A4D]'
+                  : 'border-[#E8EBE8] bg-white text-[#263238] shadow-[0px_1px_2px_rgba(0,0,0,0.05)]'
+              }`}
+            >
+              <span className="flex items-center gap-2">
+                <SlidersHorizontal className="size-4 text-[#2F7D7E]" strokeWidth={1.8} />
+                <span>Filters</span>
+                {activeFilterEntries.length > 0 && (
+                  <span className="inline-flex size-5 items-center justify-center rounded-full bg-[#2F7D7E] font-nunito text-[11px] font-bold text-white">
+                    {activeFilterEntries.length}
+                  </span>
+                )}
+              </span>
+              <ChevronDown
+                className={`size-4 text-[#2F7D7E] transition-transform ${mobileFiltersOpen ? 'rotate-180' : ''}`}
+              />
+            </button>
+
+            <ExploreSortDropdown
+              value={sortOrder}
+              isOpen={isSortOpen}
+              onOpenChange={setIsSortOpen}
+              onChange={handleSortOrderChange}
+            />
+          </div>
+
+          <div className="flex flex-wrap items-center justify-between gap-2 px-0.5">
+            {activeType === 'Activities' && !publicActivitiesQuery.isLoading ? (
+              <span className="font-manrope text-xs text-[#607077]">
+                Showing {realActivities.length}{' '}
+                {realActivities.length === 1 ? 'free activity' : 'free activities'}
+              </span>
+            ) : (
+              <span />
+            )}
+            {hasActiveFilters && (
+              <button
+                type="button"
+                onClick={handleClearAll}
+                className="font-nunito text-xs font-semibold text-[#2F7D7E] underline"
+              >
+                Clear all
+              </button>
+            )}
+          </div>
+
+          {!mobileFiltersOpen && activeFilterEntries.length > 0 && (
+            <div className="flex flex-wrap items-center gap-1.5">
+              {activeFilterEntries.map(({ key, value }) => (
+                <button
+                  key={`${key}-${value}`}
+                  type="button"
+                  onClick={() => toggleFilter(key, value)}
+                  className="inline-flex items-center gap-1 rounded-full border border-[#ACCBCB] bg-[#EDF6F2] px-2.5 py-1 font-nunito text-xs font-medium text-[#174A4D]"
+                >
+                  <span>{value}</span>
+                  <X className="size-3" />
+                </button>
+              ))}
+            </div>
+          )}
+
+          {mobileFiltersOpen && (
+            <div className="rounded-2xl border border-[#E8EBE8] bg-white p-4 shadow-[0_8px_24px_rgba(23,74,77,0.08)]">
+              <div className="flex flex-col gap-4">
+                {activeFilterGroups.map(({ key, label, options }) => (
+                  <div
+                    key={key}
+                    className="border-b border-[#F1F4F2] pb-3.5 last:border-b-0 last:pb-0"
+                  >
+                    <p className="font-nunito text-sm font-semibold text-[#0F1416]">{label}</p>
+                    <div className="mt-2 flex flex-wrap gap-1.5">
+                      {options.map((option) => {
+                        const checked = filters[key].includes(option);
+                        return (
+                          <button
+                            key={option}
+                            type="button"
+                            onClick={() => toggleFilter(key, option)}
+                            className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1 font-nunito text-xs font-medium transition-colors ${
+                              checked
+                                ? 'border-[#2F7D7E] bg-[#2F7D7E] text-white'
+                                : 'border-[#E8EBE8] bg-[#F8FAF9] text-[#263238] hover:border-[#ACCBCB]'
+                            }`}
+                          >
+                            {checked && <Check className="size-3" strokeWidth={2.5} />}
+                            <span>{option}</span>
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </div>
+                ))}
+              </div>
+              <div className="mt-4 flex items-center justify-between border-t border-[#F1F4F2] pt-3">
+                <button
+                  type="button"
+                  onClick={handleClearAll}
+                  className="font-nunito text-xs font-semibold text-[#607077] hover:text-[#263238]"
+                >
+                  Reset filters
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setMobileFiltersOpen(false)}
+                  className="rounded-full bg-[#2F7D7E] px-4 py-1.5 font-nunito text-xs font-semibold text-white"
+                >
+                  Done
+                </button>
+              </div>
+            </div>
+          )}
+        </div>
+
+        {/* Desktop & Tablet (md+) right controls */}
+        <div className="hidden md:flex flex-wrap items-center justify-end gap-3">
           {activeType === 'Activities' && !publicActivitiesQuery.isLoading && (
             <span className="font-manrope text-sm text-[#607077]">
               Showing {realActivities.length}{' '}
@@ -1143,8 +1283,8 @@ export function ExploreCatalog({
         </div>
       )}
 
-      <div className="relative z-10 mx-auto mt-12 flex max-w-480 items-start gap-6 px-20 max-xl:px-8 max-md:flex-col max-md:px-5">
-        <div className="w-90.25 shrink-0 max-xl:w-80 max-md:w-full">
+      <div className="relative z-10 mx-auto mt-6 flex max-w-480 items-start gap-6 px-20 max-xl:px-8 max-md:px-5 md:mt-12">
+        <div className="hidden w-90.25 shrink-0 max-xl:w-72 md:block">
           <aside className="w-full rounded-3xl border border-[#E8EBE8] bg-white p-6 shadow-[0px_1px_1px_rgba(0,0,0,0.05)]">
             <div className="flex flex-col gap-10 max-md:gap-6">
               {activeFilterGroups.map(({ key, label, options }) => (
