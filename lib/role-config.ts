@@ -51,6 +51,12 @@ export const roleConfigs: Record<AuthRole, RoleConfig> = {
         match: 'prefix',
       },
       {
+        name: 'Parent Resources',
+        href: '/dashboard/parent-resources',
+        icon: '/Home/figma-admin-sidebar-resources.svg',
+        match: 'prefix',
+      },
+      {
         name: 'Messages',
         href: '/dashboard/messages',
         icon: '/Home/figma-dashboard-nav-messages.svg',

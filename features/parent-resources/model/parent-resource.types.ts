@@ -77,6 +77,18 @@ export type CreateParentResourceInput = {
   status?: ContentStatus;
 };
 
+export type ParentResourcePurchaseRecord = {
+  id: string;
+  userId?: string;
+  resourceId: string;
+  claimType: string;
+  amountPaid: number;
+  currency?: string;
+  stripeSessionId?: string | null;
+  createdAt: string;
+  resource: ParentResource;
+};
+
 export type UpdateParentResourceInput = Partial<CreateParentResourceInput>;
 
 export type UpdateParentResourceVariables = {

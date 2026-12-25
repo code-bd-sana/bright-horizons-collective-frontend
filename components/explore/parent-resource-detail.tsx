@@ -169,7 +169,7 @@ export function ParentResourceDetail({ resourceId, dashboard = false }: ParentRe
   const claimMutation = useClaimParentResource();
 
   const Root = dashboard ? 'div' : 'main';
-  const exploreHref = dashboard ? '/dashboard/explore?tab=parent-resources' : '/parent-resources';
+  const exploreHref = dashboard ? '/dashboard/parent-resources' : '/parent-resources';
 
   const isDynamic = Boolean(resourceId && resourceId !== 'developmental-milestones');
 
@@ -779,7 +779,7 @@ export function ParentResourceDetail({ resourceId, dashboard = false }: ParentRe
               <div className="grid grid-cols-1 gap-6 sm:grid-cols-2">
                 {relatedParentResources.map((relRes) => {
                   const itemHref = dashboard
-                    ? `/dashboard/explore/parent-resources/${relRes.id}`
+                    ? `/dashboard/parent-resources/${relRes.id}`
                     : `/parent-resources/${relRes.id}`;
                   const relCover = relRes.coverImageUrl || '/figma/explore/resource-parent.png';
 

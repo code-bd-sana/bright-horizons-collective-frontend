@@ -6,6 +6,7 @@ import {
   getAdminParentResourceSummary,
   getParentResourceFavorites,
   getMyParentResourcePurchases,
+  getMyParentResourceLibrary,
 } from '../api/parent-resources.api';
 import { parentResourceKeys } from '../parent-resource.keys';
 
@@ -58,6 +59,14 @@ export function useMyParentResourcePurchases(options?: { enabled?: boolean }) {
   return useQuery({
     queryKey: [...parentResourceKeys.all, 'my-purchases'],
     queryFn: getMyParentResourcePurchases,
+    enabled: options?.enabled ?? true,
+  });
+}
+
+export function useMyParentResourceLibrary(options?: { enabled?: boolean }) {
+  return useQuery({
+    queryKey: [...parentResourceKeys.all, 'my-library'],
+    queryFn: getMyParentResourceLibrary,
     enabled: options?.enabled ?? true,
   });
 }

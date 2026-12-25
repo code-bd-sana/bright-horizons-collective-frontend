@@ -12,6 +12,7 @@ import {
 import type {
   CreateParentResourceInput,
   ParentResource,
+  ParentResourcePurchaseRecord,
   ParentResourceSummary,
   ResourceAttachment,
   UpdateParentResourceVariables,
@@ -211,5 +212,16 @@ export function getMyParentResourcePurchases(): Promise<string[]> {
     } catch {
       return [];
     }
+  });
+}
+
+export function getMyParentResourceLibrary(): Promise<ParentResourcePurchaseRecord[]> {
+  return handleApiCall(async () => {
+    const response = await browserApi.get('/parent-resources/my/purchases');
+    const raw = response.data?.data ?? response.data;
+    const list = Array.isArray(raw) ? raw : Array.isArray(raw?.data) ? raw.data : [];
+    return (list as ParentResourcePurchaseRecord[]).filter((entry) =>
+      Boolean(entry && entry.resource && entry.resource.id)
+    );
   });
 }
