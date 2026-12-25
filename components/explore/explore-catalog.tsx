@@ -41,6 +41,50 @@ import { useSession } from '@/services/api/auth/auth.queries';
 
 type SelectedFilters = Record<FilterKey, string[]>;
 
+const DESKTOP_CARD_HEIGHT = 540;
+const DESKTOP_SECOND_CARD_HEIGHT = 460;
+
+function getDesktopStaggeredHeight(index: number): number {
+  return index === 1 ? DESKTOP_SECOND_CARD_HEIGHT : DESKTOP_CARD_HEIGHT;
+}
+
+function DesktopStaggeredGrid<T>({
+  items,
+  getKey,
+  renderCard,
+}: {
+  items: T[];
+  getKey: (item: T, index: number) => string;
+  renderCard: (item: T, height: number, index: number) => React.ReactNode;
+}) {
+  const columns: Array<Array<{ item: T; index: number }>> = [[], [], []];
+  items.forEach((item, index) => {
+    columns[index % 3].push({ item, index });
+  });
+
+  return (
+    <>
+      <div className="hidden xl:grid xl:grid-cols-3 xl:items-start xl:gap-6">
+        {columns.map((columnItems, colIndex) => (
+          <div key={colIndex} className="flex flex-col gap-6">
+            {columnItems.map(({ item, index }) => (
+              <div key={getKey(item, index)}>
+                {renderCard(item, getDesktopStaggeredHeight(index), index)}
+              </div>
+            ))}
+          </div>
+        ))}
+      </div>
+
+      <div className="grid grid-cols-1 gap-6 lg:grid-cols-2 xl:hidden">
+        {items.map((item, index) => (
+          <div key={getKey(item, index)}>{renderCard(item, 500, index)}</div>
+        ))}
+      </div>
+    </>
+  );
+}
+
 export function getMasonryCardHeight(index: number, total: number): number {
   if (total <= 0) return 540;
 
@@ -1100,8 +1144,8 @@ export function ExploreCatalog({
       )}
 
       <div className="relative z-10 mx-auto mt-12 flex max-w-480 items-start gap-6 px-20 max-xl:px-8 max-md:flex-col max-md:px-5">
-        <div className="w-101.5 shrink-0 max-xl:w-80 max-md:w-full">
-          <aside className="w-90.25 rounded-3xl border border-[#E8EBE8] bg-white p-6 shadow-[0px_1px_1px_rgba(0,0,0,0.05)] max-xl:w-full">
+        <div className="w-90.25 shrink-0 max-xl:w-80 max-md:w-full">
+          <aside className="w-full rounded-3xl border border-[#E8EBE8] bg-white p-6 shadow-[0px_1px_1px_rgba(0,0,0,0.05)]">
             <div className="flex flex-col gap-10 max-md:gap-6">
               {activeFilterGroups.map(({ key, label, options }) => (
                 <div key={key} className="w-full">
@@ -1150,30 +1194,25 @@ export function ExploreCatalog({
         <div className="min-w-0 flex-1 w-full">
           {activeType === 'Activities' ? (
             publicActivitiesQuery.isLoading ? (
-              <div className="columns-1 gap-6 lg:columns-2 xl:columns-3">
-                {Array.from({ length: 6 }, (_, index) => (
-                  <div
-                    key={index}
-                    className="mb-6 break-inside-avoid animate-pulse rounded-2xl bg-[#edf4f1]"
-                    style={{ height: getMasonryCardHeight(index, 6) }}
-                  />
-                ))}
-              </div>
+              <DesktopStaggeredGrid
+                items={Array.from({ length: 6 }, (_, index) => index)}
+                getKey={(item) => `skeleton-act-${item}`}
+                renderCard={(_, height) => (
+                  <div className="animate-pulse rounded-2xl bg-[#edf4f1]" style={{ height }} />
+                )}
+              />
             ) : publicActivitiesQuery.isError ? (
               <div className="rounded-2xl border border-[#f2c7c2] bg-[#fff8f7] p-8 text-center font-manrope text-sm text-[#b24b4b]">
                 Unable to load activities.
               </div>
             ) : realActivities.length ? (
-              <div className="columns-1 gap-6 lg:columns-2 xl:columns-3">
-                {realActivities.map((activity, index) => (
-                  <div key={activity.id} className="mb-6 break-inside-avoid">
-                    <RealActivityCard
-                      activity={activity}
-                      height={getMasonryCardHeight(index, realActivities.length)}
-                    />
-                  </div>
-                ))}
-              </div>
+              <DesktopStaggeredGrid
+                items={realActivities}
+                getKey={(activity) => activity.id}
+                renderCard={(activity, height) => (
+                  <RealActivityCard activity={activity} height={height} />
+                )}
+              />
             ) : (
               <div className="flex min-h-80 flex-col items-center justify-center rounded-2xl border border-dashed border-[#ACCBCB] px-6 text-center">
                 <p className="font-nunito text-xl font-semibold text-[#263238]">
@@ -1190,33 +1229,31 @@ export function ExploreCatalog({
             )
           ) : activeType === 'Therapy Toys' ? (
             publicToysQuery.isLoading ? (
-              <div className="columns-1 gap-6 lg:columns-2 xl:columns-3">
-                {Array.from({ length: 6 }, (_, index) => (
-                  <div
-                    key={index}
-                    className="mb-6 break-inside-avoid animate-pulse rounded-2xl bg-[#edf4f1]"
-                    style={{ height: getMasonryCardHeight(index, 6) }}
-                  />
-                ))}
-              </div>
+              <DesktopStaggeredGrid
+                items={Array.from({ length: 6 }, (_, index) => index)}
+                getKey={(item) => `skeleton-toy-${item}`}
+                renderCard={(_, height) => (
+                  <div className="animate-pulse rounded-2xl bg-[#edf4f1]" style={{ height }} />
+                )}
+              />
             ) : publicToysQuery.isError ? (
               <div className="rounded-2xl border border-[#f2c7c2] bg-[#fff8f7] p-8 text-center font-manrope text-sm text-[#b24b4b]">
                 Unable to load therapy toys.
               </div>
             ) : realToys.length ? (
-              <div className="columns-1 gap-6 lg:columns-2 xl:columns-3">
-                {realToys.map((toy, index) => (
-                  <div key={toy.id} className="mb-6 break-inside-avoid">
-                    <RealTherapyToyCard
-                      toy={toy}
-                      height={getMasonryCardHeight(index, realToys.length)}
-                      saved={isAuthenticated && savedToyIds.has(toy.id)}
-                      onSave={() => handleToggleToySave(toy.id)}
-                      onOpen={() => setSelectedToy(mapTherapyToyToModal(toy))}
-                    />
-                  </div>
-                ))}
-              </div>
+              <DesktopStaggeredGrid
+                items={realToys}
+                getKey={(toy) => toy.id}
+                renderCard={(toy, height) => (
+                  <RealTherapyToyCard
+                    toy={toy}
+                    height={height}
+                    saved={isAuthenticated && savedToyIds.has(toy.id)}
+                    onSave={() => handleToggleToySave(toy.id)}
+                    onOpen={() => setSelectedToy(mapTherapyToyToModal(toy))}
+                  />
+                )}
+              />
             ) : (
               <div className="flex min-h-80 flex-col items-center justify-center rounded-2xl border border-dashed border-[#ACCBCB] px-6 text-center">
                 <p className="font-nunito text-xl font-semibold text-[#263238]">
@@ -1233,32 +1270,30 @@ export function ExploreCatalog({
             )
           ) : activeType === 'Parent Resources' ? (
             publicParentResourcesQuery.isLoading ? (
-              <div className="columns-1 gap-6 lg:columns-2 xl:columns-3">
-                {Array.from({ length: 6 }, (_, index) => (
-                  <div
-                    key={index}
-                    className="mb-6 break-inside-avoid animate-pulse rounded-2xl bg-[#edf4f1]"
-                    style={{ height: getMasonryCardHeight(index, 6) }}
-                  />
-                ))}
-              </div>
+              <DesktopStaggeredGrid
+                items={Array.from({ length: 6 }, (_, index) => index)}
+                getKey={(item) => `skeleton-res-${item}`}
+                renderCard={(_, height) => (
+                  <div className="animate-pulse rounded-2xl bg-[#edf4f1]" style={{ height }} />
+                )}
+              />
             ) : publicParentResourcesQuery.isError ? (
               <div className="rounded-2xl border border-[#f2c7c2] bg-[#fff8f7] p-8 text-center font-manrope text-sm text-[#b24b4b]">
                 Unable to load parent resources.
               </div>
             ) : realParentResources.length ? (
-              <div className="columns-1 gap-6 lg:columns-2 xl:columns-3">
-                {realParentResources.map((resource, index) => (
-                  <div key={resource.id} className="mb-6 break-inside-avoid">
-                    <RealParentResourceCard
-                      resource={resource}
-                      height={getMasonryCardHeight(index, realParentResources.length)}
-                      saved={isAuthenticated && savedParentResourceIds.has(resource.id)}
-                      onSave={() => handleToggleParentResourceSave(resource.id)}
-                    />
-                  </div>
-                ))}
-              </div>
+              <DesktopStaggeredGrid
+                items={realParentResources}
+                getKey={(resource) => resource.id}
+                renderCard={(resource, height) => (
+                  <RealParentResourceCard
+                    resource={resource}
+                    height={height}
+                    saved={isAuthenticated && savedParentResourceIds.has(resource.id)}
+                    onSave={() => handleToggleParentResourceSave(resource.id)}
+                  />
+                )}
+              />
             ) : (
               <div className="flex min-h-80 flex-col items-center justify-center rounded-2xl border border-dashed border-[#ACCBCB] px-6 text-center">
                 <p className="font-nunito text-xl font-semibold text-[#263238]">
@@ -1274,33 +1309,33 @@ export function ExploreCatalog({
               </div>
             )
           ) : results.length ? (
-            <div className="columns-1 gap-6 lg:columns-2 xl:columns-3">
-              {results.map((item, index) => (
-                <div key={item.id} className="mb-6 break-inside-avoid">
-                  <ResourceCard
-                    item={item}
-                    height={getMasonryCardHeight(index, results.length)}
-                    saved={isAuthenticated && savedResourceIds.includes(item.id)}
-                    onSave={() => handleSaveResource(item.id)}
-                    onOpenToy={(item) =>
-                      setSelectedToy({
-                        id: item.id,
-                        name: item.title,
-                        imageUrl: item.image,
-                        minAgeMonths: 12,
-                        maxAgeMonths: 36,
-                        developmentAreas: [item.skill],
-                        badge: item.featured ? 'OT Favorite' : undefined,
-                        price: null,
-                        description:
-                          'A therapist-selected therapy toy recommendation to support playful developmental practice at home.',
-                        affiliateLink: null,
-                      })
-                    }
-                  />
-                </div>
-              ))}
-            </div>
+            <DesktopStaggeredGrid
+              items={results}
+              getKey={(item) => item.id}
+              renderCard={(item, height) => (
+                <ResourceCard
+                  item={item}
+                  height={height}
+                  saved={isAuthenticated && savedResourceIds.includes(item.id)}
+                  onSave={() => handleSaveResource(item.id)}
+                  onOpenToy={(selectedItem) =>
+                    setSelectedToy({
+                      id: selectedItem.id,
+                      name: selectedItem.title,
+                      imageUrl: selectedItem.image,
+                      minAgeMonths: 12,
+                      maxAgeMonths: 36,
+                      developmentAreas: [selectedItem.skill],
+                      badge: selectedItem.featured ? 'OT Favorite' : undefined,
+                      price: null,
+                      description:
+                        'A therapist-selected therapy toy recommendation to support playful developmental practice at home.',
+                      affiliateLink: null,
+                    })
+                  }
+                />
+              )}
+            />
           ) : (
             <div className="flex min-h-80 flex-col items-center justify-center rounded-2xl border border-dashed border-[#ACCBCB] px-6 text-center">
               <p className="font-nunito text-xl font-semibold text-[#263238]">
