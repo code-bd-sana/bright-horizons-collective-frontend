@@ -68,8 +68,11 @@ function ActivityCard({
       </UniversalCardMedia>
 
       <UniversalCardOverlay className="pointer-events-none z-30">
-        <div className="flex items-center gap-1.5">
-          <UniversalCardBadge tone="activity">{item.badge}</UniversalCardBadge>
+        <div className="flex flex-wrap items-center gap-1.5">
+          <UniversalCardBadge tone="activity">Free</UniversalCardBadge>
+          {item.badge && item.badge.toLowerCase() !== 'free' && (
+            <UniversalCardBadge tone="surface">{item.badge}</UniversalCardBadge>
+          )}
           {item.isCompleted && (
             <span className="inline-flex items-center gap-1 rounded-full bg-[#2f7d7e] px-2 py-0.5 font-nunito text-[11px] font-semibold text-white shadow-xs">
               <Check className="size-3 stroke-[2.5]" />

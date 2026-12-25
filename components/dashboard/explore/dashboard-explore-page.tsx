@@ -3,24 +3,24 @@
 import Image from 'next/image';
 import Link from 'next/link';
 import { usePathname, useRouter, useSearchParams } from 'next/navigation';
-import { ArrowUpDown, Check, ChevronDown } from 'lucide-react';
+import { ArrowUpDown, Check, ChevronDown, Search, SlidersHorizontal, X } from 'lucide-react';
 import { FormEvent, useEffect, useMemo, useRef, useState } from 'react';
 import { toast } from 'sonner';
 
 import { ExploreCard } from '@/components/dashboard/explore/explore-card';
-import { getMasonryCardHeight } from '@/components/explore/explore-catalog';
 import { TherapyToyModal } from '@/components/explore/therapy-toy-modal';
 import type { TherapyToyModalToy } from '@/components/explore/therapy-toy-modal';
 import { useExploreCatalog } from '@/features/explore/hooks/use-explore-catalog';
 import { figmaExploreUiAssets } from '@/features/explore/data/figma-explore-assets';
-import type {
-  ActivityExploreItem,
-  ExploreCardItem,
-  ExploreFilterKey,
-  ExploreFilters,
-  ExploreItem,
-  ExploreSortOrder,
-  ExploreTab,
+import {
+  emptyExploreFilters,
+  type ActivityExploreItem,
+  type ExploreCardItem,
+  type ExploreFilterKey,
+  type ExploreFilters,
+  type ExploreItem,
+  type ExploreSortOrder,
+  type ExploreTab,
 } from '@/features/explore/model/explore-types';
 import { useAppStore } from '@/store/use-app-store';
 import {
@@ -271,23 +271,154 @@ function ExploreFiltersBar({
   onToggle,
   sortOrder,
   onSortChange,
+  onClearAll,
+  hasActiveFilters,
 }: {
   filters: ExploreFilters;
   onToggle: (key: ExploreFilterKey, value: string) => void;
   sortOrder: ExploreSortOrder;
   onSortChange: (order: ExploreSortOrder) => void;
+  onClearAll: () => void;
+  hasActiveFilters: boolean;
 }) {
   const [openDropdown, setOpenDropdown] = useState<ExploreFilterKey | 'sort' | null>(null);
+  const [mobileFiltersOpen, setMobileFiltersOpen] = useState(false);
+
+  const activeFilterEntries = useMemo(
+    () => filterOrder.flatMap((key) => filters[key].map((value) => ({ key, value }))),
+    [filters]
+  );
 
   return (
     <section
       aria-label="Explore filters and sorting"
       className={cn(
-        'relative rounded-2xl border border-[#e7eceb] bg-white p-4 shadow-[0_4px_6px_rgba(0,0,0,0.06)] transition-all',
-        openDropdown ? 'z-50' : 'z-20'
+        'relative rounded-2xl border border-[#e7eceb] bg-white p-3.5 shadow-[0_4px_6px_rgba(0,0,0,0.04)] transition-all sm:p-4',
+        openDropdown || mobileFiltersOpen ? 'z-50' : 'z-20'
       )}
     >
-      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-6">
+      {/* Mobile & sm compact toolbar */}
+      <div className="flex flex-col gap-2.5 md:hidden">
+        <div className="grid grid-cols-2 gap-2.5">
+          <button
+            type="button"
+            aria-expanded={mobileFiltersOpen}
+            onClick={() => setMobileFiltersOpen((prev) => !prev)}
+            className={cn(
+              'flex h-9.5 w-full items-center justify-between gap-2 rounded-[14px] border px-2.5 font-manrope text-[13px] leading-5 outline-none transition-colors',
+              mobileFiltersOpen || activeFilterEntries.length > 0
+                ? 'border-[#accbcb] bg-[#e9f1ee] font-medium text-[#174a4d]'
+                : 'border-[#e7eceb] bg-[#f4f8f6] text-[#607d8b]'
+            )}
+          >
+            <span className="flex items-center gap-1.5 truncate">
+              <SlidersHorizontal aria-hidden="true" className="size-3.5 shrink-0 text-[#2f7d7e]" />
+              <span>Filters</span>
+              {activeFilterEntries.length > 0 && (
+                <span className="inline-flex size-4.5 items-center justify-center rounded-full bg-[#2f7d7e] font-nunito text-[10px] font-bold text-white">
+                  {activeFilterEntries.length}
+                </span>
+              )}
+            </span>
+            <ChevronDown
+              aria-hidden="true"
+              className={cn(
+                'size-4 shrink-0 transition-transform',
+                mobileFiltersOpen && 'rotate-180'
+              )}
+            />
+          </button>
+
+          <ExploreSortDropdown
+            value={sortOrder}
+            isOpen={openDropdown === 'sort'}
+            onOpenChange={(open) => setOpenDropdown(open ? 'sort' : null)}
+            onChange={onSortChange}
+          />
+        </div>
+
+        {!mobileFiltersOpen && activeFilterEntries.length > 0 && (
+          <div className="flex flex-wrap items-center gap-1.5 pt-0.5">
+            {activeFilterEntries.map(({ key, value }) => (
+              <button
+                key={`${key}-${value}`}
+                type="button"
+                onClick={() => onToggle(key, value)}
+                className="inline-flex items-center gap-1 rounded-full border border-[#accbcb] bg-[#edf6f2] px-2.5 py-0.5 font-nunito text-xs font-medium text-[#174a4d]"
+              >
+                <span>{value}</span>
+                <X className="size-3" />
+              </button>
+            ))}
+            {hasActiveFilters && (
+              <button
+                type="button"
+                onClick={onClearAll}
+                className="ml-auto font-nunito text-xs font-semibold text-[#2f7d7e] underline"
+              >
+                Clear all
+              </button>
+            )}
+          </div>
+        )}
+
+        {mobileFiltersOpen && (
+          <div className="mt-1 border-t border-[#f1f4f2] pt-3">
+            <div className="flex flex-col gap-3.5">
+              {filterOrder.map((key) => (
+                <div key={key} className="border-b border-[#f1f4f2] pb-3 last:border-b-0 last:pb-0">
+                  <p className="font-nunito text-xs font-semibold text-[#263238]">
+                    {filterLabels[key]}
+                  </p>
+                  <div className="mt-2 flex flex-wrap gap-1.5">
+                    {filterOptions[key].map((option) => {
+                      const selected = filters[key].includes(option);
+                      return (
+                        <button
+                          key={option}
+                          type="button"
+                          onClick={() => onToggle(key, option)}
+                          className={cn(
+                            'inline-flex items-center gap-1 rounded-full border px-2.5 py-1 font-nunito text-xs font-medium transition-colors',
+                            selected
+                              ? 'border-[#2f7d7e] bg-[#2f7d7e] text-white'
+                              : 'border-[#e7eceb] bg-[#f4f8f6] text-[#515b60] hover:border-[#accbcb]'
+                          )}
+                        >
+                          {selected && <Check className="size-3" strokeWidth={2.5} />}
+                          <span>{option}</span>
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+              ))}
+            </div>
+            <div className="mt-3 flex items-center justify-between border-t border-[#f1f4f2] pt-3">
+              <button
+                type="button"
+                onClick={() => {
+                  onClearAll();
+                  setMobileFiltersOpen(false);
+                }}
+                className="font-nunito text-xs font-semibold text-[#607077] hover:text-[#263238]"
+              >
+                Reset filters
+              </button>
+              <button
+                type="button"
+                onClick={() => setMobileFiltersOpen(false)}
+                className="rounded-full bg-[#2f7d7e] px-4 py-1.5 font-nunito text-xs font-semibold text-white"
+              >
+                Done
+              </button>
+            </div>
+          </div>
+        )}
+      </div>
+
+      {/* Desktop & tablet filter dropdown grid */}
+      <div className="hidden md:grid md:grid-cols-3 md:gap-3 2xl:grid-cols-6">
         {filterOrder.map((key) => (
           <ExploreFilterDropdown
             key={key}
@@ -344,7 +475,7 @@ function CardsGrid({
   return (
     <div
       className={cn(
-        'grid grid-cols-1 gap-6 sm:grid-cols-2',
+        'grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3',
         columns === 4 ? '2xl:grid-cols-4' : '2xl:grid-cols-3'
       )}
     >
@@ -483,6 +614,9 @@ function NewsletterPanel() {
   );
 }
 
+const DESKTOP_TOY_HEIGHT = 540;
+const DESKTOP_SECOND_TOY_HEIGHT = 460;
+
 function TherapyToyColumns({
   items,
   savingItemId,
@@ -496,20 +630,54 @@ function TherapyToyColumns({
     item: import('@/features/explore/model/explore-types').TherapyToyExploreItem
   ) => void;
 }) {
+  if (items.length === 0) {
+    return (
+      <div className="flex flex-col items-center justify-center rounded-2xl border border-dashed border-[#d8dfdf] bg-white px-6 py-16 text-center">
+        <p className="font-nunito text-lg font-semibold text-[#263238]">No items found</p>
+        <p className="mt-1 max-w-md font-manrope text-sm text-[#65758a]">
+          No items match your current filter criteria. Try adjusting or clearing your filters.
+        </p>
+      </div>
+    );
+  }
+
+  const columns: Array<Array<{ item: ExploreItem; index: number }>> = [[], [], []];
+  items.forEach((item, index) => {
+    columns[index % 3].push({ item, index });
+  });
+
   return (
-    <div className="columns-1 gap-6 sm:columns-2 2xl:columns-3">
-      {items.map((item, index) => (
-        <div key={item.id} className="mb-6 break-inside-avoid">
+    <>
+      <div className="hidden xl:grid xl:grid-cols-3 xl:items-start xl:gap-6">
+        {columns.map((columnItems, colIndex) => (
+          <div key={colIndex} className="flex flex-col gap-6">
+            {columnItems.map(({ item, index }) => (
+              <ExploreCard
+                key={item.id}
+                item={item}
+                height={index === 1 ? DESKTOP_SECOND_TOY_HEIGHT : DESKTOP_TOY_HEIGHT}
+                saving={savingItemId === item.id}
+                onSavedChange={onSavedChange}
+                onOpenTherapyToy={onOpenTherapyToy}
+              />
+            ))}
+          </div>
+        ))}
+      </div>
+
+      <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 xl:hidden">
+        {items.map((item) => (
           <ExploreCard
+            key={item.id}
             item={item}
-            height={getMasonryCardHeight(index, items.length)}
+            height={440}
             saving={savingItemId === item.id}
             onSavedChange={onSavedChange}
             onOpenTherapyToy={onOpenTherapyToy}
           />
-        </div>
-      ))}
-    </div>
+        ))}
+      </div>
+    </>
   );
 }
 
@@ -519,6 +687,7 @@ export function DashboardExplorePage({ initialTab }: { initialTab: ExploreTab })
   const pathname = usePathname();
 
   const [selectedToy, setSelectedToy] = useState<TherapyToyModalToy | null>(null);
+  const [searchQuery, setSearchQuery] = useState(() => searchParams?.get('search') ?? '');
   const [filters, setFilters] = useState<ExploreFilters>(() => {
     const getParamValues = (name: string): string[] => {
       const val = searchParams?.get(name);
@@ -539,7 +708,8 @@ export function DashboardExplorePage({ initialTab }: { initialTab: ExploreTab })
   const { data, isLoading, setSaved, savingItemId } = useExploreCatalog(
     initialTab,
     filters,
-    sortOrder
+    sortOrder,
+    searchQuery
   );
 
   const { selectedChildId } = useAppStore();
@@ -644,6 +814,31 @@ export function DashboardExplorePage({ initialTab }: { initialTab: ExploreTab })
     });
   };
 
+  const handleSearchChange = (value: string) => {
+    setSearchQuery(value);
+    const params = new URLSearchParams(searchParams?.toString() ?? '');
+    if (value.trim()) {
+      params.set('search', value);
+    } else {
+      params.delete('search');
+    }
+    params.set('tab', initialTab);
+    router.replace(`${pathname}?${params.toString()}`, { scroll: false });
+  };
+
+  const handleClearAll = () => {
+    setSearchQuery('');
+    setFilters(emptyExploreFilters);
+    setSortOrder('new-to-old');
+    router.replace(`${pathname}?tab=${initialTab}`, { scroll: false });
+  };
+
+  const hasActiveFilters = Boolean(
+    searchQuery.trim() ||
+    sortOrder !== 'new-to-old' ||
+    Object.values(filters).some((vals) => vals.length > 0)
+  );
+
   const handleSortChange = (newOrder: ExploreSortOrder) => {
     setSortOrder(newOrder);
     const params = new URLSearchParams(searchParams?.toString() ?? '');
@@ -694,87 +889,161 @@ export function DashboardExplorePage({ initialTab }: { initialTab: ExploreTab })
   };
 
   const title =
-    initialTab === 'parent-resources' ? 'Explore Trusted Guidance' : 'Explore the Library';
+    initialTab === 'therapy-toys' ? 'Explore Therapy Toys' : 'Little moments. Meaningful play.';
   const description =
-    initialTab === 'parent-resources'
-      ? "Curated resources from certified pediatric therapists to help you navigate every stage of your child's growth with confidence and care."
-      : 'Browse therapist-designed activities, developmental resources, and therapy toy recommendations tailored for every stage of childhood.';
+    initialTab === 'therapy-toys'
+      ? 'Therapist-selected therapy toy recommendations to support purposeful developmental play at home.'
+      : 'Free therapist-designed activities to support your child’s development through play.';
 
   return (
     <div className="min-w-0 bg-(--explore-background) pb-12 2xl:px-2">
-      <header className="flex max-w-180 flex-col gap-3 sm:min-h-24">
-        <h1 className="font-nunito text-[28px] font-medium leading-9 tracking-[-0.16px] text-[#263238] sm:text-[32px] sm:leading-10">
-          {title}
-        </h1>
-        <p className="font-manrope text-sm leading-5.5 tracking-[-0.084px] text-[#515b60]">
-          {description}
-        </p>
+      <header className="relative overflow-hidden rounded-3xl bg-[#dff1fd] px-5 py-6 text-[#263238] sm:px-7 sm:py-7">
+        <div className="flex flex-col justify-between gap-4 lg:flex-row lg:items-center">
+          <div className="flex max-w-2xl flex-col gap-1.5">
+            <h1 className="font-nunito text-[26px] font-semibold leading-tight tracking-[-0.16px] text-[#263238] sm:text-[32px]">
+              {title}
+            </h1>
+            <p className="font-manrope text-sm leading-5.5 tracking-[-0.084px] text-[#515b60]">
+              {description}
+            </p>
+          </div>
+
+          <form
+            onSubmit={(event) => event.preventDefault()}
+            className="flex w-full items-center gap-2 rounded-full border border-[#CBE4F6] bg-white p-1.5 pl-4 shadow-[0_4px_16px_rgba(23,74,77,0.06)] focus-within:border-[#2F7D7E] lg:max-w-md"
+          >
+            <Search aria-hidden="true" className="size-4.5 shrink-0 text-[#7D8488]" />
+            <input
+              type="text"
+              value={searchQuery}
+              onChange={(event) => handleSearchChange(event.target.value)}
+              placeholder={
+                initialTab === 'therapy-toys'
+                  ? 'Search toys by skill or age...'
+                  : 'Search free activities, materials, skills...'
+              }
+              aria-label="Search explore library"
+              className="min-w-0 flex-1 bg-transparent py-1.5 font-nunito text-sm text-[#263238] outline-none placeholder:text-[#7D8488]"
+            />
+            {searchQuery && (
+              <button
+                type="button"
+                aria-label="Clear search"
+                onClick={() => handleSearchChange('')}
+                className="flex size-7 shrink-0 items-center justify-center rounded-full text-[#7D8488] transition-colors hover:bg-[#F4F8F6] hover:text-[#263238]"
+              >
+                <X className="size-3.5" />
+              </button>
+            )}
+          </form>
+        </div>
       </header>
 
-      <nav
-        aria-label="Explore categories"
-        className="mt-8 grid w-full grid-cols-2 gap-2 sm:mt-9 sm:flex sm:w-auto"
-      >
-        {tabOrder
-          .filter((tab) => tab !== 'parent-resources')
-          .map((tab) => {
-            const active = tab === initialTab;
-            const href =
-              sortOrder === 'old-to-new'
-                ? `/dashboard/explore?tab=${tab}&sort=old-to-new`
-                : `/dashboard/explore?tab=${tab}`;
-            return (
-              <Link
-                key={tab}
-                href={href}
-                aria-current={active ? 'page' : undefined}
-                className={cn(
-                  'flex min-h-12 items-center justify-center rounded-full px-2 text-center font-nunito text-xs font-medium leading-4 tracking-[-0.084px] outline-none transition-colors focus-visible:ring-2 focus-visible:ring-[#2f7d7e] focus-visible:ring-offset-2 sm:px-4 sm:text-sm sm:leading-5',
-                  active ? 'bg-[#2f7d7e] text-white' : 'text-[#64748b] hover:bg-[#e9f1ee]'
-                )}
-              >
-                {tabLabels[tab]}
-              </Link>
-            );
-          })}
-      </nav>
+      <div className="mt-6 flex flex-wrap items-center justify-between gap-3 sm:mt-8">
+        <nav
+          aria-label="Explore categories"
+          className="grid w-full grid-cols-2 gap-2 sm:flex sm:w-auto"
+        >
+          {tabOrder
+            .filter((tab) => tab !== 'parent-resources')
+            .map((tab) => {
+              const active = tab === initialTab;
+              const href =
+                sortOrder === 'old-to-new'
+                  ? `/dashboard/explore?tab=${tab}&sort=old-to-new`
+                  : `/dashboard/explore?tab=${tab}`;
+              return (
+                <Link
+                  key={tab}
+                  href={href}
+                  aria-current={active ? 'page' : undefined}
+                  className={cn(
+                    'flex min-h-11 items-center justify-center rounded-full px-3 text-center font-nunito text-xs font-medium leading-4 tracking-[-0.084px] outline-none transition-colors focus-visible:ring-2 focus-visible:ring-[#2f7d7e] focus-visible:ring-offset-2 sm:px-5 sm:text-sm sm:leading-5',
+                    active
+                      ? 'bg-[#2f7d7e] text-white'
+                      : 'bg-[#EFEFEF]/80 text-[#64748b] hover:bg-[#e9f1ee]'
+                  )}
+                >
+                  {tabLabels[tab]}
+                </Link>
+              );
+            })}
+        </nav>
 
-      <div className="relative z-30 mt-8 sm:mt-11">
+        <div className="flex items-center gap-3">
+          {!isLoading && data && (
+            <span className="font-manrope text-xs text-[#607077] sm:text-sm">
+              Showing {data.items.length}{' '}
+              {initialTab === 'therapy-toys'
+                ? data.items.length === 1
+                  ? 'therapy toy'
+                  : 'therapy toys'
+                : data.items.length === 1
+                  ? 'free activity'
+                  : 'free activities'}
+            </span>
+          )}
+          {hasActiveFilters && (
+            <button
+              type="button"
+              onClick={handleClearAll}
+              className="hidden md:inline-flex h-10 items-center rounded-full border border-[#accbcb] bg-white px-4 font-nunito text-xs font-semibold text-[#174a4d] transition-colors hover:bg-[#edf6f2]"
+            >
+              Clear filters
+            </button>
+          )}
+        </div>
+      </div>
+
+      <div className="relative z-30 mt-5 sm:mt-6">
         <ExploreFiltersBar
           filters={filters}
           onToggle={handleFilterToggle}
           sortOrder={sortOrder}
           onSortChange={handleSortChange}
+          onClearAll={handleClearAll}
+          hasActiveFilters={hasActiveFilters}
         />
       </div>
 
-      <div className="relative z-10 mt-10 sm:mt-14">
+      <div className="relative z-10 mt-8 sm:mt-10">
         {isLoading || !data ? (
-          <div
-            className={cn(
-              initialTab === 'therapy-toys'
-                ? 'columns-1 gap-6 sm:columns-2 2xl:columns-3'
-                : 'grid grid-cols-1 gap-6 sm:grid-cols-2 2xl:grid-cols-4'
-            )}
-            aria-label="Loading explore items"
-          >
-            {Array.from({ length: initialTab === 'therapy-toys' ? 6 : 8 }, (_, index) => (
-              <div
-                key={index}
-                className={cn(
-                  'animate-pulse',
-                  initialTab === 'therapy-toys'
-                    ? 'mb-6 break-inside-avoid rounded-2xl bg-[#edf4f1]'
-                    : 'h-108.5 rounded-3xl bg-[#e9f1ee]'
-                )}
-                style={
-                  initialTab === 'therapy-toys'
-                    ? { height: getMasonryCardHeight(index, 6) }
-                    : undefined
-                }
-              />
-            ))}
-          </div>
+          initialTab === 'therapy-toys' ? (
+            <div aria-label="Loading therapy toys">
+              <div className="hidden xl:grid xl:grid-cols-3 xl:items-start xl:gap-6">
+                {[0, 1, 2].map((col) => (
+                  <div key={col} className="flex flex-col gap-6">
+                    {[0, 1].map((row) => {
+                      const idx = row * 3 + col;
+                      return (
+                        <div
+                          key={idx}
+                          className="animate-pulse rounded-2xl bg-[#edf4f1]"
+                          style={{
+                            height: idx === 1 ? DESKTOP_SECOND_TOY_HEIGHT : DESKTOP_TOY_HEIGHT,
+                          }}
+                        />
+                      );
+                    })}
+                  </div>
+                ))}
+              </div>
+              <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 xl:hidden">
+                {Array.from({ length: 6 }, (_, index) => (
+                  <div key={index} className="h-110 animate-pulse rounded-2xl bg-[#edf4f1]" />
+                ))}
+              </div>
+            </div>
+          ) : (
+            <div
+              className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-4"
+              aria-label="Loading explore items"
+            >
+              {Array.from({ length: 8 }, (_, index) => (
+                <div key={index} className="h-108.5 animate-pulse rounded-3xl bg-[#e9f1ee]" />
+              ))}
+            </div>
+          )
         ) : initialTab === 'therapy-toys' ? (
           <TherapyToyColumns
             items={data.items}

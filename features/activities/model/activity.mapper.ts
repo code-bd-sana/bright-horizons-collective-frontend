@@ -53,31 +53,37 @@ function getDifficultyBadge(level: 'EASY' | 'MODERATE' | 'CHALLENGING'): string 
 }
 
 export function mapActivityToExploreItem(activity: Activity, saved = false): ActivityExploreItem {
-  const badge =
-    activity.otDesigned ||
-    (activity.isOtDesigned ? 'OT Approved' : getDifficultyBadge(activity.difficultyLevel));
-
-  const material =
-    activity.materialsSummary ||
-    (Array.isArray(activity.materialsNeeded) && activity.materialsNeeded.length > 0
-      ? typeof activity.materialsNeeded[0] === 'string'
-        ? activity.materialsNeeded[0]
-        : activity.materialsNeeded[0]?.name || 'Household Items'
-      : 'Household Items');
-
-  const ageText = formatAgeRange(activity.minAgeMonths, activity.maxAgeMonths);
-  const primarySkill = activity.developmentCategory || 'Fine Motor';
-  const tags: string[] = ['🏠 Indoor', ageText, primarySkill];
-
-  const ageFilters = getMatchingAgeFilters(activity.minAgeMonths, activity.maxAgeMonths);
-  const skillFilters = getMatchingSkills(activity.developmentCategory, activity.developmentGoal);
-
   const difficultyOption =
     activity.difficultyLevel === 'CHALLENGING'
       ? 'Advanced'
       : activity.difficultyLevel === 'MODERATE'
         ? 'Moderate'
         : 'Easy';
+
+  const badge =
+    activity.otDesigned ||
+    (activity.isOtDesigned ? 'OT Approved' : getDifficultyBadge(activity.difficultyLevel));
+
+  const materialNames = Array.isArray(activity.materialsNeeded)
+    ? activity.materialsNeeded
+        .map((item) => (typeof item === 'string' ? item : item?.name))
+        .filter((name): name is string => Boolean(name && name.trim()))
+    : [];
+
+  const material =
+    activity.materialsSummary?.trim() ||
+    (materialNames.length > 0
+      ? materialNames.length <= 2
+        ? materialNames.join(', ')
+        : `${materialNames.slice(0, 2).join(', ')} +${materialNames.length - 2} more`
+      : 'Household Items');
+
+  const ageText = formatAgeRange(activity.minAgeMonths, activity.maxAgeMonths);
+  const primarySkill = activity.developmentCategory || 'Fine Motor';
+  const tags: string[] = [ageText, primarySkill, difficultyOption];
+
+  const ageFilters = getMatchingAgeFilters(activity.minAgeMonths, activity.maxAgeMonths);
+  const skillFilters = getMatchingSkills(activity.developmentCategory, activity.developmentGoal);
 
   const collectionFilters: string[] = [];
   if (activity.isOtDesigned || activity.otDesigned) collectionFilters.push('OT Picks');
@@ -97,7 +103,7 @@ export function mapActivityToExploreItem(activity: Activity, saved = false): Act
     material,
     duration: activity.estimatedDuration || '15–20 min',
     tags,
-    createdAt: activity.createdAt,
+    createdAt: activity.activityDate || activity.createdAt,
     filters: {
       age: ageFilters,
       developmentalSkill: skillFilters,

@@ -38,10 +38,12 @@ type SaveMutationContext = {
 export function useExploreCatalog(
   tab: ExploreTab,
   filters: ExploreFilters,
-  sortOrder: ExploreSortOrder = 'new-to-old'
+  sortOrder: ExploreSortOrder = 'new-to-old',
+  searchQuery = ''
 ) {
   const queryClient = useQueryClient();
   const [savedOverrides, setSavedOverrides] = useState<Record<string, boolean>>({});
+  const normalizedQuery = searchQuery.trim().toLowerCase();
 
   const activitiesQuery = useQuery({
     queryKey: ['activities', 'public', 'dashboard'],
@@ -93,12 +95,40 @@ export function useExploreCatalog(
     const allMapped = (activitiesQuery.data.data ?? []).map((activity) =>
       mapActivityToExploreItem(activity, savedIds.has(activity.id))
     );
-    const items = allMapped.filter((item) =>
-      (Object.entries(filters) as [keyof ExploreFilters, string[]][]).every(
-        ([key, selected]) =>
-          !selected.length || selected.some((value) => item.filters[key]?.includes(value))
-      )
+    const activitySearchMatches = new Set(
+      (activitiesQuery.data.data ?? [])
+        .filter((activity) => {
+          if (!normalizedQuery) return true;
+          const materialNames = Array.isArray(activity.materialsNeeded)
+            ? activity.materialsNeeded
+                .map((m) => (typeof m === 'string' ? m : m?.name))
+                .filter(Boolean)
+            : [];
+          return [
+            activity.title,
+            activity.shortDescription,
+            activity.learningObjective,
+            activity.developmentCategory,
+            activity.developmentGoal,
+            activity.difficultyLevel,
+            activity.materialsSummary,
+            ...materialNames,
+          ]
+            .filter(Boolean)
+            .join(' ')
+            .toLowerCase()
+            .includes(normalizedQuery);
+        })
+        .map((activity) => activity.id)
     );
+    const items = allMapped
+      .filter((item) => activitySearchMatches.has(item.id))
+      .filter((item) =>
+        (Object.entries(filters) as [keyof ExploreFilters, string[]][]).every(
+          ([key, selected]) =>
+            !selected.length || selected.some((value) => item.filters[key]?.includes(value))
+        )
+      );
     const savedItems = allMapped.filter((item) => item.saved);
 
     return {
@@ -107,7 +137,15 @@ export function useExploreCatalog(
       printableItems: [],
       savedItems: sortExploreItems(savedItems, sortOrder),
     };
-  }, [activitiesQuery.data, activityFavoritesQuery.data, filters, savedOverrides, sortOrder, tab]);
+  }, [
+    activitiesQuery.data,
+    activityFavoritesQuery.data,
+    filters,
+    normalizedQuery,
+    savedOverrides,
+    sortOrder,
+    tab,
+  ]);
 
   const therapyToyData = useMemo<ExplorePagePayload | undefined>(() => {
     if (tab !== 'therapy-toys' || !therapyToysQuery.data) return undefined;
@@ -122,12 +160,21 @@ export function useExploreCatalog(
     const allMapped = therapyToysQuery.data.items.map((toy) =>
       mapTherapyToyToExploreItem(toy, savedIds.has(toy.id))
     );
-    const items = allMapped.filter((item) =>
-      (Object.entries(filters) as [keyof ExploreFilters, string[]][]).every(
-        ([key, selected]) =>
-          !selected.length || selected.some((value) => item.filters[key]?.includes(value))
-      )
-    );
+    const items = allMapped
+      .filter((item) => {
+        if (!normalizedQuery) return true;
+        return [item.title, item.age, item.description, ...item.skills]
+          .filter(Boolean)
+          .join(' ')
+          .toLowerCase()
+          .includes(normalizedQuery);
+      })
+      .filter((item) =>
+        (Object.entries(filters) as [keyof ExploreFilters, string[]][]).every(
+          ([key, selected]) =>
+            !selected.length || selected.some((value) => item.filters[key]?.includes(value))
+        )
+      );
     const savedItems = allMapped.filter((item) => item.saved);
 
     return {
@@ -138,6 +185,7 @@ export function useExploreCatalog(
     };
   }, [
     filters,
+    normalizedQuery,
     savedOverrides,
     sortOrder,
     tab,
