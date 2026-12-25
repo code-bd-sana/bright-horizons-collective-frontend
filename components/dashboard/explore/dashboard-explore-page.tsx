@@ -713,28 +713,30 @@ export function DashboardExplorePage({ initialTab }: { initialTab: ExploreTab })
 
       <nav
         aria-label="Explore categories"
-        className="mt-8 grid w-full grid-cols-3 gap-2 sm:mt-9 sm:flex sm:w-auto"
+        className="mt-8 grid w-full grid-cols-2 gap-2 sm:mt-9 sm:flex sm:w-auto"
       >
-        {tabOrder.map((tab) => {
-          const active = tab === initialTab;
-          const href =
-            sortOrder === 'old-to-new'
-              ? `/dashboard/explore?tab=${tab}&sort=old-to-new`
-              : `/dashboard/explore?tab=${tab}`;
-          return (
-            <Link
-              key={tab}
-              href={href}
-              aria-current={active ? 'page' : undefined}
-              className={cn(
-                'flex min-h-12 items-center justify-center rounded-full px-2 text-center font-nunito text-xs font-medium leading-4 tracking-[-0.084px] outline-none transition-colors focus-visible:ring-2 focus-visible:ring-[#2f7d7e] focus-visible:ring-offset-2 sm:px-4 sm:text-sm sm:leading-5',
-                active ? 'bg-[#2f7d7e] text-white' : 'text-[#64748b] hover:bg-[#e9f1ee]'
-              )}
-            >
-              {tabLabels[tab]}
-            </Link>
-          );
-        })}
+        {tabOrder
+          .filter((tab) => tab !== 'parent-resources')
+          .map((tab) => {
+            const active = tab === initialTab;
+            const href =
+              sortOrder === 'old-to-new'
+                ? `/dashboard/explore?tab=${tab}&sort=old-to-new`
+                : `/dashboard/explore?tab=${tab}`;
+            return (
+              <Link
+                key={tab}
+                href={href}
+                aria-current={active ? 'page' : undefined}
+                className={cn(
+                  'flex min-h-12 items-center justify-center rounded-full px-2 text-center font-nunito text-xs font-medium leading-4 tracking-[-0.084px] outline-none transition-colors focus-visible:ring-2 focus-visible:ring-[#2f7d7e] focus-visible:ring-offset-2 sm:px-4 sm:text-sm sm:leading-5',
+                  active ? 'bg-[#2f7d7e] text-white' : 'text-[#64748b] hover:bg-[#e9f1ee]'
+                )}
+              >
+                {tabLabels[tab]}
+              </Link>
+            );
+          })}
       </nav>
 
       <div className="relative z-30 mt-8 sm:mt-11">

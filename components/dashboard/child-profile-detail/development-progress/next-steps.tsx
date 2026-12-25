@@ -36,7 +36,7 @@ export function NextSteps({ childName = 'your child' }: NextStepsProps) {
       readTime: '5 min Read',
       description:
         'OT-written articles on sensory regulation, daily routines, and playtime strategies.',
-      href: '/dashboard/explore?tab=parent-resources',
+      href: '/dashboard/parent-resources',
     },
     {
       id: 3,

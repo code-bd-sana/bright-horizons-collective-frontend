@@ -18,7 +18,7 @@ const recommendedCards = [
     label: 'Therapist Verified',
     labelIcon: 'shield' as const,
     image: '/resources/resource-parent.png',
-    link: '/dashboard/explore?tab=parent-resources',
+    link: '/dashboard/parent-resources',
   },
   {
     category: 'Therapy Toys & Equipment',
