@@ -569,7 +569,7 @@ export function ParentResourceDetail({ resourceId, dashboard = false }: ParentRe
                           <span className="font-semibold text-[#263238]">
                             {session?.user?.email || 'your account'}
                           </span>{' '}
-                          and unlock downloadable materials.
+                          and unlock the full resource details and downloadable materials.
                         </p>
                       </div>
                     </div>
@@ -604,7 +604,7 @@ export function ParentResourceDetail({ resourceId, dashboard = false }: ParentRe
                         </span>
                       </div>
                       <p className="mt-1 font-manrope text-xs text-[#515B60] sm:text-sm">
-                        Purchase with Stripe to unlock and download all included resource files.
+                        Purchase to unlock the full resource details and all downloadable materials.
                       </p>
                     </div>
                     <div className="flex flex-wrap items-center gap-2.5">
@@ -653,8 +653,8 @@ export function ParentResourceDetail({ resourceId, dashboard = false }: ParentRe
             )}
           </section>
 
-          {/* Formatted Content */}
-          {resource.content && (
+          {/* Formatted Content (Hidden until Free Claim or Stripe Buy) */}
+          {isOwned && resource.content && (
             <section className="flex min-w-0 max-w-full flex-col gap-4 overflow-hidden">
               <FormattedContent content={resource.content} />
             </section>
