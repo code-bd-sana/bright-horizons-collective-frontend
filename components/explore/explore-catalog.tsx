@@ -1,14 +1,6 @@
 'use client';
 
-import {
-  ArrowRight,
-  ArrowUpDown,
-  Bookmark,
-  Check,
-  ChevronDown,
-  Clock3,
-  Search,
-} from 'lucide-react';
+import { ArrowRight, ArrowUpDown, Bookmark, Check, ChevronDown, Clock3 } from 'lucide-react';
 import Image from 'next/image';
 import Link from 'next/link';
 import { usePathname, useRouter, useSearchParams } from 'next/navigation';
@@ -275,20 +267,43 @@ function formatAgeRange(minMonths?: number, maxMonths?: number): string {
   return `${minYears}–${maxYears} yr`;
 }
 
+function getActivityDifficultyLabel(level?: Activity['difficultyLevel']): string {
+  switch (level) {
+    case 'EASY':
+      return 'Easy';
+    case 'MODERATE':
+      return 'Moderate';
+    case 'CHALLENGING':
+      return 'Advanced';
+    default:
+      return 'Easy';
+  }
+}
+
+function formatActivityMaterials(activity: Activity): string {
+  if (activity.materialsSummary?.trim()) {
+    return activity.materialsSummary.trim();
+  }
+  if (Array.isArray(activity.materialsNeeded) && activity.materialsNeeded.length > 0) {
+    const names = activity.materialsNeeded
+      .map((item) => (typeof item === 'string' ? item : item?.name))
+      .filter((name): name is string => Boolean(name && name.trim()));
+    if (names.length > 0) {
+      if (names.length <= 2) return names.join(', ');
+      return `${names.slice(0, 2).join(', ')} +${names.length - 2} more`;
+    }
+  }
+  return 'Household items';
+}
+
 function RealActivityCard({ activity, height }: { activity: Activity; height: number }) {
   const router = useRouter();
   const imageSrc =
     activity.featuredImageUrl || '/images/admin/activities/stacking-sorting-challenge.png';
 
-  const badgeText =
-    activity.otDesigned ||
-    (activity.isOtDesigned
-      ? 'OT Approved'
-      : activity.difficultyLevel === 'CHALLENGING'
-        ? 'Advanced'
-        : activity.difficultyLevel === 'MODERATE'
-          ? 'Moderate'
-          : 'Easy');
+  const difficultyLabel = getActivityDifficultyLabel(activity.difficultyLevel);
+  const materialsText = formatActivityMaterials(activity);
+  const otBadge = activity.otDesigned?.trim() || (activity.isOtDesigned ? 'OT Approved' : null);
 
   return (
     <article
@@ -307,18 +322,24 @@ function RealActivityCard({ activity, height }: { activity: Activity; height: nu
           activity.featuredImageUrl?.startsWith('/uploads')
         )}
       />
-      <div className="absolute inset-x-0 bottom-0 h-[58%] bg-linear-to-t from-[#242424]/90 via-[#242424]/50 to-transparent" />
+      <div className="absolute inset-x-0 bottom-0 h-[62%] bg-linear-to-t from-[#242424]/92 via-[#242424]/55 to-transparent" />
 
       <div className="relative flex h-full flex-col justify-between">
-        <div className="flex items-start justify-between gap-3">
-          <span className="rounded-full bg-[#E3F7EC] px-2.5 py-1 font-manrope text-[10px] font-semibold leading-3.5 text-[#16643B]">
-            {badgeText}
-          </span>
-          {/* Bookmark & Completed buttons are removed as this card is strictly for show */}
+        <div className="flex flex-wrap items-start justify-between gap-2">
+          <div className="flex flex-wrap items-center gap-1.5">
+            <span className="rounded-full bg-[#E3F7EC] px-2.5 py-1 font-manrope text-[10px] font-semibold leading-3.5 text-[#16643B]">
+              Free
+            </span>
+            {otBadge && (
+              <span className="rounded-full bg-white/95 px-2.5 py-1 font-manrope text-[10px] font-semibold leading-3.5 text-[#174A4D]">
+                {otBadge}
+              </span>
+            )}
+          </div>
         </div>
 
-        <div className="flex flex-col items-start gap-4">
-          <div>
+        <div className="flex flex-col items-start gap-3">
+          <div className="w-full">
             <h3 className="font-nunito text-xl font-medium leading-7 line-clamp-2">
               {activity.title}
             </h3>
@@ -329,17 +350,23 @@ function RealActivityCard({ activity, height }: { activity: Activity; height: nu
               <span className="rounded-full bg-[#DCEEEE] px-2.5 py-0.5 font-nunito text-xs leading-4 text-[#174A4D]">
                 {activity.developmentCategory}
               </span>
+              <span className="rounded-full bg-[#FCE9E3] px-2.5 py-0.5 font-nunito text-xs font-medium leading-4 text-[#614840]">
+                {difficultyLabel}
+              </span>
               <span className="flex items-center gap-1 px-1 font-nunito text-xs leading-4 text-white">
                 <Clock3 className="size-3" />
                 {activity.estimatedDuration || '15 min'}
               </span>
             </div>
+            <p className="mt-2 line-clamp-1 font-manrope text-xs leading-4 text-white/95">
+              <span className="font-semibold text-[#DCEEEE]">Materials:</span> {materialsText}
+            </p>
           </div>
 
           <Link
             href={`/explore/activities/${activity.id}`}
             onClick={(e) => e.stopPropagation()}
-            className="flex items-center gap-1 px-2.5 py-2 font-manrope text-base font-semibold leading-6.75 tracking-[-0.24px] text-[#F2B59F] hover:text-[#f7cbba] transition-colors"
+            className="flex items-center gap-1 px-1 py-1.5 font-manrope text-base font-semibold leading-6.75 tracking-[-0.24px] text-[#F2B59F] hover:text-[#f7cbba] transition-colors"
           >
             View Activity
             <ArrowRight className="size-5" />
@@ -565,9 +592,16 @@ function ExploreSortDropdown({
 type ExploreCatalogProps = {
   activeType: ExploreContentType;
   onActiveTypeChange: (type: ExploreContentType) => void;
+  searchQuery?: string;
+  onSearchChange?: (query: string) => void;
 };
 
-export function ExploreCatalog({ activeType, onActiveTypeChange }: ExploreCatalogProps) {
+export function ExploreCatalog({
+  activeType,
+  onActiveTypeChange,
+  searchQuery,
+  onSearchChange,
+}: ExploreCatalogProps) {
   const router = useRouter();
   const queryClient = useQueryClient();
   const { data: session } = useSession();
@@ -576,7 +610,12 @@ export function ExploreCatalog({ activeType, onActiveTypeChange }: ExploreCatalo
   const searchParams = useSearchParams();
   const pathname = usePathname();
 
-  const [query, setQuery] = useState(() => searchParams?.get('search') ?? '');
+  const [localQuery, setLocalQuery] = useState(() => searchParams?.get('search') ?? '');
+  const query = searchQuery !== undefined ? searchQuery : localQuery;
+  const setQuery = (next: string) => {
+    if (onSearchChange) onSearchChange(next);
+    else setLocalQuery(next);
+  };
   const filters = useMemo<SelectedFilters>(() => {
     const getParamValues = (name: string): string[] => {
       const val = searchParams?.get(name);
@@ -847,16 +886,26 @@ export function ExploreCatalog({ activeType, onActiveTypeChange }: ExploreCatalo
     const filtered = items
       .filter((activity) => activity.status === 'PUBLISHED')
       .filter((activity) => {
+        const materialNames = Array.isArray(activity.materialsNeeded)
+          ? activity.materialsNeeded
+              .map((item) => (typeof item === 'string' ? item : item?.name))
+              .filter(Boolean)
+          : [];
+
         const matchesQuery =
           !normalizedQuery ||
           [
             activity.title,
             activity.shortDescription,
+            activity.learningObjective,
             activity.developmentCategory,
             activity.developmentGoal,
             activity.difficultyLevel,
+            activity.materialsSummary,
+            ...materialNames,
             formatAgeRange(activity.minAgeMonths, activity.maxAgeMonths),
           ]
+            .filter(Boolean)
             .join(' ')
             .toLowerCase()
             .includes(normalizedQuery);
@@ -893,7 +942,20 @@ export function ExploreCatalog({ activeType, onActiveTypeChange }: ExploreCatalo
             return true;
           });
 
-        return matchesQuery && matchesAge && matchesSkill && matchesDifficulty;
+        const matchesCollection =
+          filters.collection.length === 0 ||
+          filters.collection.some((colOpt) => {
+            if (colOpt === 'OT Picks') return Boolean(activity.isOtDesigned || activity.otDesigned);
+            if (colOpt === 'Starter Series') return activity.difficultyLevel === 'EASY';
+            if (colOpt === 'Sensory Saturdays') {
+              return `${activity.developmentCategory} ${activity.developmentGoal}`
+                .toLowerCase()
+                .includes('sensory');
+            }
+            return true;
+          });
+
+        return matchesQuery && matchesAge && matchesSkill && matchesDifficulty && matchesCollection;
       });
 
     return sortExploreItems(filtered, sortOrder);
@@ -953,9 +1015,15 @@ export function ExploreCatalog({ activeType, onActiveTypeChange }: ExploreCatalo
     return sortExploreItems(filtered, sortOrder);
   }, [activeType, filters, publicParentResourcesQuery.data?.data, query, sortOrder]);
 
+  const hasActiveFilters = Boolean(
+    query.trim() ||
+    sortOrder !== 'new-to-old' ||
+    Object.values(filters).some((vals) => vals.length > 0)
+  );
+
   return (
-    <section className="bg-[#FDFDFC] pb-20 pt-12">
-      <div className="relative z-30 mx-auto flex max-w-480 items-center gap-4 sm:gap-6 px-20 max-xl:px-8 max-md:flex-col max-md:items-stretch max-md:gap-4 max-md:px-5">
+    <section id="explore-catalog" className="scroll-mt-24 bg-[#FDFDFC] pb-20 pt-8 sm:pt-12">
+      <div className="relative z-30 mx-auto flex max-w-480 items-center justify-between gap-4 sm:gap-6 px-20 max-xl:px-8 max-md:flex-col max-md:items-stretch max-md:gap-4 max-md:px-5">
         <div className="grid w-full grid-cols-2 gap-1.75 md:flex md:w-auto md:shrink-0">
           {contentTypes.map((type) => (
             <button
@@ -968,27 +1036,23 @@ export function ExploreCatalog({ activeType, onActiveTypeChange }: ExploreCatalo
             </button>
           ))}
         </div>
-        <span className="h-12 w-px shrink-0 bg-[#E8EBE8] max-md:hidden" />
-        <div className="flex flex-1 items-center gap-3 w-full max-md:flex-col">
-          <label className="flex h-12 w-full flex-1 items-center gap-1.75 rounded-2xl border border-[#FCE9E3] bg-[#FBF6F4] px-5.25 text-[#7D8488]">
-            <Search className="size-6 shrink-0 text-[#9AA3A6]" strokeWidth={1.5} />
-            <input
-              value={query}
-              onChange={(event) => {
-                const val = event.target.value;
-                setQuery(val);
-                const params = new URLSearchParams(searchParams?.toString() ?? '');
-                if (val.trim()) {
-                  params.set('search', val.trim());
-                } else {
-                  params.delete('search');
-                }
-                router.replace(`${pathname}?${params.toString()}`, { scroll: false });
-              }}
-              placeholder="Search activities, speech, sensory play, routines, milestones, toys..."
-              className="min-w-0 flex-1 w-full bg-transparent font-nunito text-sm outline-none placeholder:text-[#7D8488] text-ellipsis"
-            />
-          </label>
+
+        <div className="flex flex-wrap items-center justify-end gap-3 max-md:justify-between">
+          {activeType === 'Activities' && !publicActivitiesQuery.isLoading && (
+            <span className="font-manrope text-sm text-[#607077]">
+              Showing {realActivities.length}{' '}
+              {realActivities.length === 1 ? 'free activity' : 'free activities'}
+            </span>
+          )}
+          {hasActiveFilters && (
+            <button
+              type="button"
+              onClick={handleClearAll}
+              className="inline-flex h-11 items-center rounded-full border border-[#ACCBCB] bg-white px-4 font-nunito text-xs font-semibold text-[#174A4D] transition-colors hover:bg-[#EDF6F2] sm:text-sm"
+            >
+              Clear filters
+            </button>
+          )}
           <ExploreSortDropdown
             value={sortOrder}
             isOpen={isSortOpen}

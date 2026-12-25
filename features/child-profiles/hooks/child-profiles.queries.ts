@@ -10,10 +10,11 @@ import {
 } from '../api/child-profiles.api';
 import { childProfileKeys } from '../child-profile.keys';
 
-export function useChildProfiles() {
+export function useChildProfiles(options?: { enabled?: boolean }) {
   return useQuery({
     queryKey: childProfileKeys.lists(),
     queryFn: getChildProfiles,
+    enabled: options?.enabled ?? true,
   });
 }
 

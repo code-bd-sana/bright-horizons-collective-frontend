@@ -1,40 +1,70 @@
 'use client';
 
-import { ArrowRight, Star } from 'lucide-react';
-import Link from 'next/link';
+import { Search, X } from 'lucide-react';
 
-export function ExploreHeroSection() {
+type ExploreHeroSectionProps = {
+  searchQuery?: string;
+  onSearchChange?: (value: string) => void;
+};
+
+export function ExploreHeroSection({ searchQuery = '', onSearchChange }: ExploreHeroSectionProps) {
+  const handleSubmit = (event: React.FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    if (typeof document !== 'undefined') {
+      document.getElementById('explore-catalog')?.scrollIntoView({ behavior: 'smooth' });
+    }
+  };
+
   return (
-    <section className="relative flex h-155 min-h-0 items-start justify-center overflow-hidden bg-[#FDFDFC] pt-48 text-[#263238] max-lg:h-auto max-lg:pb-20 max-lg:pt-36 max-md:pt-28 max-sm:pt-20 max-sm:pb-16">
-      <div className="relative z-10 flex w-187.75 max-xl:w-160 flex-col items-center gap-8 max-md:gap-6 px-5 text-center max-lg:w-full">
-        <div className="flex w-full flex-col items-center gap-4">
-          <div className="flex w-44.5 items-center gap-2.5 rounded-xl border border-[#E8EBE8] bg-white px-2 py-1.5 font-manrope text-sm leading-5.5 tracking-[-0.084px] shadow-sm">
-            <span className="flex items-center gap-1">
-              <Star className="size-4 fill-[#FF8B36] text-[#FF8B36]" />
-              4.9
-            </span>
-            <span className="h-2.5 w-px bg-[#D1D5D6]" />
-            <span>2,400+ families</span>
-          </div>
+    <section className="relative overflow-hidden bg-[#dff1fd] pb-6 pt-24 text-[#263238] sm:pb-8 sm:pt-28 lg:pb-10 lg:pt-32">
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute -left-24 top-10 size-72 rounded-full bg-white/55 blur-3xl sm:size-96"
+      />
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute -right-24 top-16 size-72 rounded-full bg-[#BEE3FA]/70 blur-3xl sm:size-96"
+      />
 
-          <h1 className="font-nunito text-[56px] font-semibold leading-16 tracking-[-0.56px] max-lg:text-[48px] max-lg:leading-14 max-md:text-[40px] max-md:leading-12 max-sm:text-[32px] max-sm:leading-10">
-            Support for every stage of your{' '}
-            <span className="text-[#F2B59F]">child&apos;s development.</span>
-          </h1>
+      <div className="relative z-10 mx-auto flex max-w-4xl flex-col items-center px-4 text-center sm:px-8">
+        <h1 className="font-nunito text-[clamp(28px,5vw,50px)] font-semibold leading-[1.14] tracking-[-0.56px] text-[#263238]">
+          Little moments. <span className="text-[#2F7D7E]">Meaningful play.</span>
+        </h1>
 
-          <p className="w-155.25 font-manrope text-base leading-6 tracking-[-0.176px] text-[#607077] max-lg:w-full max-sm:text-sm">
-            Discover expert-curated activities, developmental resources, toy recommendations,
-            printables, and learning ideas for every stage of childhood.
-          </p>
-        </div>
+        <p className="mt-3 max-w-2xl font-manrope text-sm leading-relaxed tracking-[-0.176px] text-[#515B60] sm:text-base">
+          Free therapist-designed activities to support development through play.
+        </p>
 
-        <Link
-          href="/register"
-          className="relative inline-flex min-w-20 items-center justify-center gap-1 overflow-hidden rounded-full border border-[#ACCBCB] bg-linear-to-b from-[#2F7D7E]/60 to-[#2F7D7E] px-3 py-2 font-nunito text-sm font-medium leading-6 tracking-[-0.176px] text-[#F8FAFC] shadow-[inset_0px_-6px_2px_rgba(255,255,255,0.07)]"
+        <form
+          onSubmit={handleSubmit}
+          className="mt-6 flex w-full max-w-2xl items-center gap-2 rounded-full border border-[#CBE4F6] bg-white p-1.5 pl-4 shadow-[0_8px_28px_rgba(23,74,77,0.08)] transition-colors focus-within:border-[#2F7D7E] sm:pl-5"
         >
-          <span className="px-1">Become a Member</span>
-          <ArrowRight className="size-4" strokeWidth={1.8} />
-        </Link>
+          <Search aria-hidden="true" className="size-5 shrink-0 text-[#7D8488]" strokeWidth={1.8} />
+          <input
+            type="text"
+            value={searchQuery}
+            onChange={(event) => onSearchChange?.(event.target.value)}
+            placeholder="Search free activities by skill, age, materials, or topic..."
+            aria-label="Search free activities"
+            className="min-w-0 flex-1 bg-transparent py-2 font-nunito text-sm text-[#263238] outline-none placeholder:text-[#7D8488] sm:text-base"
+          />
+          {searchQuery && (
+            <button
+              type="button"
+              aria-label="Clear search"
+              onClick={() => onSearchChange?.('')}
+              className="flex size-8 shrink-0 items-center justify-center rounded-full text-[#7D8488] transition-colors hover:bg-[#F4F8F6] hover:text-[#263238]"
+            >
+              <X className="size-4" />
+            </button>
+          )}
+          <button
+            type="submit"
+            className="inline-flex h-10 shrink-0 items-center justify-center gap-1.5 rounded-full bg-[#2F7D7E] px-4 font-nunito text-sm font-semibold text-white transition-colors hover:bg-[#174A4D] sm:h-11 sm:px-6"
+          >
+            <span>Search</span>
+          </button>
+        </form>
       </div>
     </section>
   );
