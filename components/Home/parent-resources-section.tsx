@@ -1,10 +1,15 @@
+'use client';
+
 import { ArrowRight } from 'lucide-react';
 import Image from 'next/image';
 import Link from 'next/link';
+import { useRef } from 'react';
+import { MagneticButton, TiltCard } from '@/components/animations';
 import {
   getParentResourceCategoryHref,
   type ParentResourceCategory,
 } from '@/features/parent-resources';
+import { BHC_EASE, ensureGsapRegistered, gsap, useGSAP } from '@/lib/animations/gsap';
 
 const assetBase = '/Home/figma-home-1183-11479-img';
 
@@ -15,9 +20,7 @@ type Resource = {
   priceLabel: string;
   isFree: boolean;
   image: string;
-  imageClassName: string;
-  imageDesktopPosition: string;
-  maskPosition: string;
+  backdropColor: string;
 };
 
 const resources: Resource[] = [
@@ -28,9 +31,7 @@ const resources: Resource[] = [
     priceLabel: 'Free',
     isFree: true,
     image: `${assetBase}-image124.png`,
-    imageClassName: 'top-[-51px] h-[403px] w-[294px]',
-    imageDesktopPosition: 'left-[74px]',
-    maskPosition: '19.221px 68.953px',
+    backdropColor: '#E0E7FF',
   },
   {
     title: 'Home Sensory Diet & Play Bundle',
@@ -39,9 +40,7 @@ const resources: Resource[] = [
     priceLabel: '$24',
     isFree: false,
     image: `${assetBase}-image125.png`,
-    imageClassName: 'top-0 h-[290px] w-[273px]',
-    imageDesktopPosition: 'left-[90px]',
-    maskPosition: '3.221px 17.953px',
+    backdropColor: '#E5F2F2',
   },
   {
     title: 'Ages 0–5 Developmental Milestone Guide',
@@ -50,9 +49,7 @@ const resources: Resource[] = [
     priceLabel: 'Free',
     isFree: true,
     image: `${assetBase}-image126.png`,
-    imageClassName: 'top-[-10px] h-[410px] w-[273px]',
-    imageDesktopPosition: 'left-[88px]',
-    maskPosition: '5.221px 27.953px',
+    backdropColor: '#FFF1EB',
   },
   {
     title: 'School Readiness & Morning Routine Toolkit',
@@ -61,51 +58,31 @@ const resources: Resource[] = [
     priceLabel: '$39',
     isFree: false,
     image: `${assetBase}-image127.png`,
-    imageClassName: 'top-[-67px] h-[474px] w-[259px]',
-    imageDesktopPosition: 'left-[91px]',
-    maskPosition: '2.221px 84.953px',
+    backdropColor: '#F6E6D4',
   },
 ];
 
 function ResourceCard({ resource }: { resource: Resource }) {
   return (
-    <Link
-      href={getParentResourceCategoryHref(resource.category)}
-      className="group relative flex h-full w-full max-w-105.5 flex-col overflow-hidden rounded-2xl border border-[#E9F1EE] bg-white transition-all duration-200 hover:-translate-y-1 hover:border-[#C5DEDD] hover:shadow-[0px_12px_28px_rgba(23,74,77,0.08)] sm:rounded-3xl"
+    <TiltCard
+      maxTilt={6.5}
+      scaleOnHover={1.02}
+      glareColor="rgba(255, 253, 248, 0.65)"
+      glareOpacity={0.5}
+      className="h-full w-full rounded-2xl sm:rounded-3xl"
     >
-      <div className="relative aspect-422/290 w-full shrink-0 overflow-hidden rounded-2xl bg-[#E0E7FF] sm:rounded-3xl">
-        <div className="absolute left-1/2 top-1/2 h-72.5 w-105.5 -translate-x-1/2 -translate-y-1/2 scale-[0.34] min-[380px]:scale-[0.41] min-[480px]:scale-[0.50] sm:scale-[0.64] md:scale-[0.80] lg:scale-[0.95] xl:scale-[0.63] min-[1600px]:scale-100">
-          <div
-            className={`absolute ${resource.imageDesktopPosition} ${resource.imageClassName}`}
-            style={{
-              maskImage: `url('${assetBase}-image123.svg')`,
-              maskPosition: resource.maskPosition,
-              maskRepeat: 'no-repeat',
-              maskSize: '255.559px 245.637px',
-              WebkitMaskImage: `url('${assetBase}-image123.svg')`,
-              WebkitMaskPosition: resource.maskPosition,
-              WebkitMaskRepeat: 'no-repeat',
-              WebkitMaskSize: '255.559px 245.637px',
-            }}
-          >
-            <Image
-              src={resource.image}
-              alt={resource.title}
-              fill
-              sizes="(max-width: 640px) 50vw, (max-width: 1024px) 50vw, 25vw"
-              className="object-cover"
-            />
-          </div>
-        </div>
-      </div>
-
-      <div className="flex flex-1 flex-col gap-2 p-2.5 sm:gap-3 sm:p-5">
-        <div className="flex items-center justify-between gap-1.5 sm:gap-2">
-          <span className="min-w-0 truncate rounded-full border border-[#DCE8E4] bg-[#F4F8F6] px-2 py-0.5 font-manrope text-[10px] font-medium text-[#2F7D7E] sm:px-2.5 sm:py-1 sm:text-xs">
-            {resource.category}
-          </span>
+      <Link
+        href={getParentResourceCategoryHref(resource.category)}
+        className="group relative flex h-full w-full flex-col overflow-hidden rounded-2xl border border-[#E9F1EE] bg-white shadow-[0_6px_18px_rgba(23,74,77,0.05)] transition-colors duration-200 hover:border-[#ACCBCB] hover:shadow-[0_14px_34px_rgba(23,74,77,0.1)] sm:rounded-3xl"
+      >
+        {/* Top 3D Printable Folio Pocket */}
+        <div
+          className="relative flex aspect-422/290 w-full shrink-0 items-end justify-center overflow-hidden rounded-t-2xl px-5 pt-6 sm:rounded-t-3xl sm:px-6 sm:pt-7"
+          style={{ backgroundColor: resource.backdropColor }}
+        >
+          {/* Floating Sticker Price Tag */}
           <span
-            className={`shrink-0 rounded-full border px-2 py-0.5 font-nunito text-[11px] font-bold leading-none sm:px-3 sm:py-1 sm:text-sm ${
+            className={`absolute right-3.5 top-3.5 z-20 -rotate-3 rounded-full border px-2.5 py-1 font-nunito text-xs font-bold leading-none shadow-xs transition-transform duration-300 group-hover:rotate-0 group-hover:scale-110 sm:px-3 sm:py-1 sm:text-sm ${
               resource.isFree
                 ? 'border-[#BFE8D1] bg-[#E3F7EC] text-[#16643B]'
                 : 'border-[#FAE1D9] bg-[#FCE9E3] text-[#614840]'
@@ -113,70 +90,153 @@ function ResourceCard({ resource }: { resource: Resource }) {
           >
             {resource.priceLabel}
           </span>
+
+          {/* Popped Arch Preview Card */}
+          <div className="relative h-full w-4/5 overflow-hidden rounded-t-[110px] border-x-4 border-t-4 border-white/85 bg-white shadow-[0_-6px_24px_rgba(23,74,77,0.09)] transition-transform duration-500 ease-out group-hover:-translate-y-2 group-hover:scale-[1.03]">
+            <Image
+              src={resource.image}
+              alt={resource.title}
+              fill
+              sizes="(max-width: 640px) 80vw, (max-width: 1024px) 40vw, 22vw"
+              className="object-cover object-top"
+            />
+          </div>
         </div>
 
-        <div className="flex flex-col gap-1 sm:gap-1.5">
-          <h3 className="font-nunito text-sm leading-snug font-semibold tracking-[-0.2px] text-[#263238] transition-colors group-hover:text-[#174A4D] sm:text-lg lg:text-xl">
-            {resource.title}
-          </h3>
-          <p className="font-manrope text-[11px] leading-4 tracking-[-0.084px] text-[#515B60] sm:text-sm sm:leading-5.5">
-            {resource.subtitle}
-          </p>
+        {/* Details */}
+        <div className="flex flex-1 flex-col justify-between gap-3 p-4 sm:p-5.5">
+          <div>
+            <span className="inline-block max-w-full truncate rounded-full border border-[#DCE8E4] bg-[#F4F8F6] px-2.5 py-1 font-manrope text-[11px] font-medium text-[#2F7D7E] sm:text-xs">
+              {resource.category}
+            </span>
+
+            <h3 className="mt-2.5 font-nunito text-base font-semibold leading-snug tracking-[-0.2px] text-[#263238] transition-colors group-hover:text-[#174A4D] sm:text-lg lg:text-xl">
+              {resource.title}
+            </h3>
+
+            <p className="mt-1.5 font-manrope text-xs leading-4.5 tracking-[-0.084px] text-[#515B60] sm:text-sm sm:leading-5.5">
+              {resource.subtitle}
+            </p>
+          </div>
         </div>
-      </div>
-    </Link>
-  );
-}
-
-function ResourcesHeading() {
-  return (
-    <header className="flex flex-col items-center text-center px-4">
-      <span className="rounded-xl border border-[#FAE1D9] bg-[#FCE9E3] px-2 py-1.5 font-manrope text-sm leading-5.5 tracking-[-0.084px] text-[#614840]">
-        For parents
-      </span>
-      <h2 className="mt-4 w-full max-w-143.25 font-nunito text-[clamp(28px,5vw,48px)] leading-[1.16] font-semibold tracking-[-0.48px] text-[#263238]">
-        Resources for parents
-      </h2>
-    </header>
-  );
-}
-
-function SeeAllLink() {
-  return (
-    <Link
-      href="/parent-resources"
-      className="group inline-flex min-w-20 items-center justify-center gap-1.5 rounded-full bg-[#263238] px-5 py-2.5 font-nunito text-base leading-6 font-medium tracking-[-0.176px] text-white hover:bg-[#174A4D] transition-colors shadow-xs"
-    >
-      <span>See all</span>
-      <ArrowRight className="size-4 stroke-2 transition-transform duration-200 group-hover:translate-x-0.5" />
-    </Link>
+      </Link>
+    </TiltCard>
   );
 }
 
 export function ParentResourcesSection() {
-  return (
-    <section className="bg-[#FDFDFC]">
-      <div className="mx-auto hidden max-w-[1760px] px-10 pb-28 pt-32 min-[1600px]:block">
-        <ResourcesHeading />
-        <div className="mt-16 grid grid-cols-4 justify-items-center gap-6">
-          {resources.map((resource) => (
-            <ResourceCard key={resource.title} resource={resource} />
-          ))}
-        </div>
-        <div className="mt-12 text-center">
-          <SeeAllLink />
-        </div>
-      </div>
+  const sectionRef = useRef<HTMLElement>(null);
+  const headingRef = useRef<HTMLDivElement>(null);
+  const gridRef = useRef<HTMLDivElement>(null);
+  const ctaRef = useRef<HTMLDivElement>(null);
 
-      <div className="mx-auto max-w-290 px-3 py-16 min-[1600px]:hidden sm:px-8 sm:py-24 lg:py-32">
-        <ResourcesHeading />
-        <div className="mt-10 grid grid-cols-2 justify-items-center gap-3 sm:mt-16 sm:gap-8 xl:grid-cols-4">
+  useGSAP(
+    () => {
+      ensureGsapRegistered();
+      const section = sectionRef.current;
+      if (!section) {
+        return;
+      }
+
+      const mm = gsap.matchMedia();
+
+      mm.add('(prefers-reduced-motion: no-preference)', () => {
+        if (headingRef.current) {
+          gsap.from(headingRef.current, {
+            y: 28,
+            autoAlpha: 0,
+            duration: 0.75,
+            ease: BHC_EASE.smooth,
+            clearProps: 'transform,opacity,visibility',
+            scrollTrigger: {
+              trigger: headingRef.current,
+              start: 'top 86%',
+              once: true,
+            },
+          });
+        }
+
+        if (gridRef.current) {
+          gsap.from(gridRef.current.children, {
+            y: 52,
+            rotateY: -7,
+            scale: 0.94,
+            autoAlpha: 0,
+            duration: 0.8,
+            stagger: 0.1,
+            ease: BHC_EASE.smooth,
+            clearProps: 'transform,opacity,visibility',
+            scrollTrigger: {
+              trigger: gridRef.current,
+              start: 'top 84%',
+              once: true,
+            },
+          });
+        }
+
+        if (ctaRef.current) {
+          gsap.from(ctaRef.current, {
+            y: 20,
+            autoAlpha: 0,
+            duration: 0.6,
+            ease: BHC_EASE.smooth,
+            clearProps: 'transform,opacity,visibility',
+            scrollTrigger: {
+              trigger: ctaRef.current,
+              start: 'top 92%',
+              once: true,
+            },
+          });
+        }
+      });
+
+      return () => {
+        mm.revert();
+      };
+    },
+    { scope: sectionRef }
+  );
+
+  return (
+    <section
+      ref={sectionRef}
+      className="bg-[#FDFDFC] px-4 py-16 text-[#263238] sm:px-8 sm:py-24 lg:py-28"
+    >
+      <div className="mx-auto max-w-7xl">
+        <header ref={headingRef} className="flex flex-col items-center px-2 text-center">
+          <span className="rounded-xl border border-[#FAE1D9] bg-[#FCE9E3] px-2.5 py-1.5 font-manrope text-sm leading-5.5 tracking-[-0.084px] text-[#614840]">
+            For parents
+          </span>
+          <h2 className="mt-4 w-full max-w-xl font-nunito text-[clamp(28px,5vw,48px)] font-semibold leading-[1.16] tracking-[-0.48px] text-[#263238]">
+            Resources for parents
+          </h2>
+        </header>
+
+        <div
+          ref={gridRef}
+          className="mt-10 grid grid-cols-1 gap-5 sm:mt-14 sm:grid-cols-2 sm:gap-6 xl:grid-cols-4"
+          style={{ perspective: '1200px' }}
+        >
           {resources.map((resource) => (
-            <ResourceCard key={resource.title} resource={resource} />
+            <div key={resource.title} className="h-full">
+              <ResourceCard resource={resource} />
+            </div>
           ))}
         </div>
-        <div className="mt-10 text-center">
-          <SeeAllLink />
+
+        <div ref={ctaRef} className="mt-10 text-center sm:mt-12">
+          <MagneticButton strength={8}>
+            <Link
+              href="/parent-resources"
+              className="group inline-flex min-w-20 items-center justify-center gap-2 rounded-full bg-[#263238] px-6 py-3 font-nunito text-base font-medium leading-6 tracking-[-0.176px] text-white shadow-sm transition-colors hover:bg-[#174A4D]"
+            >
+              <span>See all</span>
+              <ArrowRight
+                aria-hidden="true"
+                className="size-4 stroke-2 transition-transform duration-200 group-hover:translate-x-0.5"
+              />
+            </Link>
+          </MagneticButton>
         </div>
       </div>
     </section>
