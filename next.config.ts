@@ -14,6 +14,7 @@ const configuredFrontendUrl =
 const frontendOrigin = new URL(configuredFrontendUrl).origin;
 
 const nextConfig: NextConfig = {
+  transpilePackages: ['three'],
   experimental: {
     authInterrupts: true,
   },

@@ -1,6 +1,7 @@
 import type { Metadata } from 'next';
 import { Geist, Geist_Mono, Lora, Manrope, Nunito } from 'next/font/google';
 import './globals.css';
+import { GsapProvider } from '@/components/animations/gsap-provider';
 import { QueryProvider } from '@/components/query-provider';
 import { MarketingShell } from '@/components/marketing-shell';
 import { Toaster } from 'sonner';
@@ -54,7 +55,9 @@ export default function RootLayout({
     >
       <body className="min-h-full flex flex-col" suppressHydrationWarning>
         <QueryProvider>
-          <MarketingShell>{children}</MarketingShell>
+          <GsapProvider>
+            <MarketingShell>{children}</MarketingShell>
+          </GsapProvider>
           <Toaster position="top-right" richColors />
         </QueryProvider>
       </body>
