@@ -1,0 +1,72 @@
+'use client';
+
+import { CheckCircle2 } from 'lucide-react';
+
+import type { QuestionPackage } from '@/components/ask-an-ot/ask-an-ot-data';
+
+type QuestionSubmittedCardProps = {
+  caregiverFirstName: string;
+  email: string;
+  childAgeRange: string;
+  stateOfResidence: string;
+  purchasedPackage: QuestionPackage;
+  questions: string[];
+  onStartOver: () => void;
+};
+
+export function QuestionSubmittedCard({
+  caregiverFirstName,
+  email,
+  childAgeRange,
+  stateOfResidence,
+  purchasedPackage,
+  questions,
+  onStartOver,
+}: QuestionSubmittedCardProps) {
+  return (
+    <div className="mx-auto max-w-2xl rounded-3xl border border-[#CFE3DC] bg-white p-6 text-center shadow-[0_8px_28px_rgba(23,74,77,0.08)] sm:p-10">
+      <div className="mx-auto flex size-16 items-center justify-center rounded-2xl bg-[#E3F7EC] text-[#16643B]">
+        <CheckCircle2 aria-hidden="true" className="size-8" />
+      </div>
+
+      <h3 className="mt-5 font-nunito text-2xl font-bold text-[#263238]">
+        Your questions have been submitted!
+      </h3>
+      <p className="mt-2 font-manrope text-sm leading-relaxed text-[#607077] sm:text-base">
+        Thank you, <span className="font-semibold text-[#263238]">{caregiverFirstName}</span>. A
+        pediatric occupational therapist will review your {purchasedPackage.questionCount}{' '}
+        {purchasedPackage.questionCount === 1 ? 'question' : 'questions'} and send your educational
+        response to <span className="font-semibold text-[#263238]">{email}</span>.
+      </p>
+
+      <div className="mt-6 rounded-2xl border border-[#E8EBE8] bg-[#F8FAF9] p-4 text-left sm:p-5">
+        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#E8EBE8] pb-3 font-manrope text-xs text-[#607077]">
+          <span>
+            Age range: <strong className="text-[#263238]">{childAgeRange}</strong>
+          </span>
+          <span>
+            State: <strong className="text-[#263238]">{stateOfResidence}</strong>
+          </span>
+        </div>
+        <ul className="mt-3 space-y-2.5">
+          {questions.map((question, idx) => (
+            <li key={idx} className="font-manrope text-sm text-[#263238]">
+              <span className="font-nunito text-xs font-bold uppercase tracking-wide text-[#2F7D7E]">
+                Question {idx + 1}:
+              </span>{' '}
+              {question}
+            </li>
+          ))}
+        </ul>
+      </div>
+
+      <button
+        type="button"
+        onClick={onStartOver}
+        className="mt-7 inline-flex h-11 items-center justify-center rounded-full bg-[#2F7D7E] px-7 font-nunito text-sm font-semibold text-white transition-colors hover:bg-[#174A4D] cursor-pointer"
+      >
+        Back to Question Packages
+      </button>
+    </div>
+  );
+}
