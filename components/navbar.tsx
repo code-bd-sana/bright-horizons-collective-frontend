@@ -22,6 +22,7 @@ const defaultNavItems: NavItem[] = [
   { label: 'Home', href: '/' },
   { label: 'Parent Resources', href: '/parent-resources' },
   { label: 'Explore', href: '/explore' },
+  { label: 'Ask an OT', href: '/ask-an-ot' },
   { label: 'About', href: '/about' },
   { label: 'Contact', href: '/contact' },
 ];
