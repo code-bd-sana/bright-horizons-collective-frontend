@@ -267,18 +267,19 @@ export function FounderSection() {
 
                 {/* Front Warm Bokeh Flare */}
                 <div
-                  ref={flareRef}
                   aria-hidden="true"
                   className="pointer-events-none absolute -right-8 -top-10 size-44 opacity-80 sm:size-56"
                   style={{ mixBlendMode: 'plus-lighter', transform: 'translateZ(36px)' }}
                 >
-                  <Image
-                    src={`${assetBase}-image132.png`}
-                    alt=""
-                    fill
-                    sizes="224px"
-                    className="rotate-24 object-contain"
-                  />
+                  <div ref={flareRef} className="relative h-full w-full">
+                    <Image
+                      src={`${assetBase}-image132.png`}
+                      alt=""
+                      fill
+                      sizes="224px"
+                      className="rotate-24 object-contain"
+                    />
+                  </div>
                 </div>
               </div>
             </TiltCard>

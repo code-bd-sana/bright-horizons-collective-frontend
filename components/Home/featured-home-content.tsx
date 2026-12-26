@@ -408,7 +408,7 @@ export function FeaturedHomeContent() {
             </div>
 
             {viewMode === '3d' ? (
-              <div className="relative h-full w-full">
+              <div className="absolute inset-0">
                 <RainbowStackerCanvas
                   mode={stackerMode}
                   className="h-full w-full cursor-grab active:cursor-grabbing"
@@ -449,7 +449,9 @@ export function FeaturedHomeContent() {
                 </div>
               </div>
             ) : (
-              <ToyCarousel />
+              <div className="absolute inset-0">
+                <ToyCarousel />
+              </div>
             )}
           </div>
 

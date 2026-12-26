@@ -102,16 +102,23 @@ function StageCard({
 
   return (
     <article
-      onClick={!isActive ? onSelect : undefined}
       style={{
         transform: transformStyle,
         opacity,
         zIndex,
       }}
       className={`absolute inset-0 mx-auto flex h-full w-full max-w-md flex-col overflow-hidden rounded-[28px] border-2 bg-white shadow-[0_20px_50px_rgba(23,74,77,0.12)] transition-all duration-500 ease-out ${
-        isActive ? 'pointer-events-auto border-white' : 'cursor-pointer border-white/70'
+        isActive ? 'pointer-events-auto border-white' : 'border-white/70'
       }`}
     >
+      {!isActive && (
+        <button
+          type="button"
+          onClick={onSelect}
+          aria-label={`Select ${benefit.title}`}
+          className="absolute inset-0 z-40 cursor-pointer rounded-[28px] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#2F7D7E]"
+        />
+      )}
       {/* Top Organic Arch Photo Stage */}
       <div
         className="relative flex flex-1 items-center justify-center overflow-hidden p-5 sm:p-6"
@@ -298,7 +305,7 @@ export function HomeBenefitsSection() {
             />
 
             <div
-              className="relative h-112 w-full max-w-md sm:h-126"
+              className="relative h-118 w-full max-w-md sm:h-128"
               style={{ perspective: '1200px', transformStyle: 'preserve-3d' }}
             >
               {benefits.map((benefit, index) => (

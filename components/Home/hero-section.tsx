@@ -49,8 +49,11 @@ export function HeroSection({
   const subtitleRef = useRef<HTMLParagraphElement>(null);
   const ctaGroupRef = useRef<HTMLDivElement>(null);
   const trustGroupRef = useRef<HTMLDivElement>(null);
+  const portalParallaxRef = useRef<HTMLDivElement>(null);
   const portalRef = useRef<HTMLDivElement>(null);
+  const toolkitParallaxRef = useRef<HTMLDivElement>(null);
   const toolkitRef = useRef<HTMLDivElement>(null);
+  const otBadgeParallaxRef = useRef<HTMLDivElement>(null);
   const otBadgeRef = useRef<HTMLDivElement>(null);
   const fourthCheckRef = useRef<HTMLSpanElement>(null);
   const fourthCheckIconRef = useRef<SVGSVGElement>(null);
@@ -219,10 +222,10 @@ export function HeroSection({
             .to(fourthLabelRef.current, { color: '#7D8488', duration: 0.3 }, '<');
         }
 
-        // Scroll parallax drift across depth layers
-        if (portalRef.current) {
-          gsap.to(portalRef.current, {
-            scale: 1.035,
+        // Scroll parallax drift across separate outer wrappers (no conflict with entrance timeline)
+        if (portalParallaxRef.current) {
+          gsap.to(portalParallaxRef.current, {
+            scale: 1.03,
             y: -24,
             ease: 'none',
             scrollTrigger: {
@@ -234,10 +237,10 @@ export function HeroSection({
           });
         }
 
-        if (toolkitRef.current) {
-          gsap.to(toolkitRef.current, {
+        if (toolkitParallaxRef.current) {
+          gsap.to(toolkitParallaxRef.current, {
             y: -70,
-            rotation: -5,
+            rotation: 2.5,
             ease: 'none',
             scrollTrigger: {
               trigger: section,
@@ -248,10 +251,10 @@ export function HeroSection({
           });
         }
 
-        if (otBadgeRef.current) {
-          gsap.to(otBadgeRef.current, {
+        if (otBadgeParallaxRef.current) {
+          gsap.to(otBadgeParallaxRef.current, {
             y: -90,
-            rotation: 12,
+            rotation: -4,
             ease: 'none',
             scrollTrigger: {
               trigger: section,
@@ -381,106 +384,112 @@ export function HeroSection({
         <div className="relative mx-auto flex max-w-5xl items-end justify-center">
           {/* Left Floating Parent Toolkit Card */}
           <div
-            ref={toolkitRef}
-            className="hidden md:block md:absolute md:-left-2 md:bottom-14 lg:-left-8 lg:bottom-20 z-30 rotate-[-7.5deg]"
+            ref={toolkitParallaxRef}
+            className="hidden md:block md:absolute md:-left-2 md:bottom-14 lg:-left-8 lg:bottom-20 z-30"
           >
-            <TiltCard
-              maxTilt={8}
-              scaleOnHover={1.03}
-              className="w-68 rounded-2xl border-2 border-white/75 bg-[#F9F3ED]/95 px-5.5 py-4.5 shadow-[0_14px_34px_rgba(23,74,77,0.16)] backdrop-blur-sm"
-            >
-              <div className="pointer-events-none absolute -left-8 -top-9 size-22">
-                <Image
-                  src={heroAssets.planStars}
-                  alt=""
-                  fill
-                  sizes="88px"
-                  className="rotate-24 object-contain"
-                />
-              </div>
-              <p className="font-manrope text-xs font-semibold uppercase leading-4.5 tracking-[0.48px] text-[#263238]">
-                Parent Toolkit
-              </p>
-              <div className="mt-2.5 flex flex-col gap-2">
-                {toolkitItems.map((item, index) => {
-                  const isFourth = index === 3;
-                  return (
-                    <div key={item} className="flex items-center gap-2.5">
-                      <span
-                        ref={isFourth ? fourthCheckRef : undefined}
-                        className={`flex size-4.5 shrink-0 items-center justify-center rounded-full border-2 ${
-                          isFourth ? 'border-[#D5E5E5] bg-white' : 'border-[#2F7D7E] bg-[#2F7D7E]'
-                        }`}
-                      >
-                        <Check
-                          ref={isFourth ? fourthCheckIconRef : undefined}
-                          aria-hidden="true"
-                          className={`size-2.5 text-white ${
-                            isFourth ? 'invisible scale-0 opacity-0' : ''
+            <div ref={toolkitRef} className="rotate-[-7.5deg]">
+              <TiltCard
+                maxTilt={8}
+                scaleOnHover={1.03}
+                className="w-68 rounded-2xl border-2 border-white/75 bg-[#F9F3ED]/95 px-5.5 py-4.5 shadow-[0_14px_34px_rgba(23,74,77,0.16)] backdrop-blur-sm"
+              >
+                <div className="pointer-events-none absolute -left-8 -top-9 size-22">
+                  <Image
+                    src={heroAssets.planStars}
+                    alt=""
+                    fill
+                    sizes="88px"
+                    className="rotate-24 object-contain"
+                  />
+                </div>
+                <p className="font-manrope text-xs font-semibold uppercase leading-4.5 tracking-[0.48px] text-[#263238]">
+                  Parent Toolkit
+                </p>
+                <div className="mt-2.5 flex flex-col gap-2">
+                  {toolkitItems.map((item, index) => {
+                    const isFourth = index === 3;
+                    return (
+                      <div key={item} className="flex items-center gap-2.5">
+                        <span
+                          ref={isFourth ? fourthCheckRef : undefined}
+                          className={`flex size-4.5 shrink-0 items-center justify-center rounded-full border-2 ${
+                            isFourth ? 'border-[#D5E5E5] bg-white' : 'border-[#2F7D7E] bg-[#2F7D7E]'
                           }`}
-                          strokeWidth={3}
-                        />
-                      </span>
-                      <span
-                        ref={isFourth ? fourthLabelRef : undefined}
-                        className={`whitespace-nowrap font-nunito text-xs font-medium leading-4 ${
-                          isFourth ? 'text-[#263238]' : 'text-[#7D8488]'
-                        }`}
-                      >
-                        {item}
-                      </span>
-                    </div>
-                  );
-                })}
-              </div>
-            </TiltCard>
+                        >
+                          <Check
+                            ref={isFourth ? fourthCheckIconRef : undefined}
+                            aria-hidden="true"
+                            className={`size-2.5 text-white ${
+                              isFourth ? 'invisible scale-0 opacity-0' : ''
+                            }`}
+                            strokeWidth={3}
+                          />
+                        </span>
+                        <span
+                          ref={isFourth ? fourthLabelRef : undefined}
+                          className={`whitespace-nowrap font-nunito text-xs font-medium leading-4 ${
+                            isFourth ? 'text-[#263238]' : 'text-[#7D8488]'
+                          }`}
+                        >
+                          {item}
+                        </span>
+                      </div>
+                    );
+                  })}
+                </div>
+              </TiltCard>
+            </div>
           </div>
 
           {/* Sculpted Arch Window around Hero Meadow Photo */}
-          <div
-            ref={portalRef}
-            className="relative h-64 w-full max-w-4xl overflow-hidden rounded-t-[130px] rounded-b-3xl border-4 border-b-0 border-white/80 bg-[#EDF6F2] shadow-[0_-10px_48px_rgba(23,74,77,0.09)] sm:h-88 sm:rounded-t-[200px] lg:h-112 lg:rounded-t-[260px]"
-          >
-            <Image
-              src={heroAssets.photo}
-              alt="Children celebrating in a sunny flower field"
-              fill
-              priority
-              sizes="(max-width: 640px) 100vw, (max-width: 1024px) 92vw, 960px"
-              className="object-cover object-center"
-            />
-            <div className="pointer-events-none absolute inset-x-0 bottom-0 h-28 bg-linear-to-t from-[#FDFDFC] via-[#FDFDFC]/55 to-transparent sm:h-36" />
+          <div ref={portalParallaxRef} className="w-full max-w-4xl">
+            <div
+              ref={portalRef}
+              className="relative h-64 w-full overflow-hidden rounded-t-[130px] rounded-b-3xl border-4 border-b-0 border-white/80 bg-[#EDF6F2] shadow-[0_-10px_48px_rgba(23,74,77,0.09)] sm:h-88 sm:rounded-t-[200px] lg:h-112 lg:rounded-t-[260px]"
+            >
+              <Image
+                src={heroAssets.photo}
+                alt="Children celebrating in a sunny flower field"
+                fill
+                priority
+                sizes="(max-width: 640px) 100vw, (max-width: 1024px) 92vw, 960px"
+                className="object-cover object-center"
+              />
+              <div className="pointer-events-none absolute inset-x-0 bottom-0 h-28 bg-linear-to-t from-[#FDFDFC] via-[#FDFDFC]/55 to-transparent sm:h-36" />
+            </div>
           </div>
 
           {/* Right Floating OT-Backed Guides Stamp */}
           <div
-            ref={otBadgeRef}
-            className="hidden md:block md:absolute md:right-0 md:bottom-20 lg:-right-4 lg:bottom-28 z-30 rotate-14"
+            ref={otBadgeParallaxRef}
+            className="hidden md:block md:absolute md:right-0 md:bottom-20 lg:-right-4 lg:bottom-28 z-30"
           >
-            <TiltCard
-              maxTilt={10}
-              scaleOnHover={1.05}
-              className="relative flex w-26 flex-col items-center rounded-2xl border border-[#D9F99D] bg-[#F7FEE7]/95 px-3.5 py-3 shadow-[0_12px_28px_rgba(23,74,77,0.14)] backdrop-blur-sm"
-            >
-              <div
-                aria-hidden="true"
-                className="pointer-events-none absolute -right-4 -top-7 size-10 rotate-[-161.55deg] -scale-y-100"
+            <div ref={otBadgeRef} className="rotate-14">
+              <TiltCard
+                maxTilt={10}
+                scaleOnHover={1.05}
+                className="relative flex w-26 flex-col items-center rounded-2xl border border-[#D9F99D] bg-[#F7FEE7]/95 px-3.5 py-3 shadow-[0_12px_28px_rgba(23,74,77,0.14)] backdrop-blur-sm"
               >
-                <Image
-                  src={heroAssets.streakCreature}
-                  alt=""
-                  fill
-                  sizes="40px"
-                  className="object-contain"
-                />
-              </div>
-              <span className="font-manrope text-2xl leading-8">🌱</span>
-              <span className="mt-0.5 text-center font-nunito text-xs font-bold leading-4 text-[#174A4D]">
-                OT-backed
-                <br />
-                Guides
-              </span>
-            </TiltCard>
+                <div
+                  aria-hidden="true"
+                  className="pointer-events-none absolute -right-4 -top-7 size-10 rotate-[-161.55deg] -scale-y-100"
+                >
+                  <Image
+                    src={heroAssets.streakCreature}
+                    alt=""
+                    fill
+                    sizes="40px"
+                    className="object-contain"
+                  />
+                </div>
+                <span className="font-manrope text-2xl leading-8">🌱</span>
+                <span className="mt-0.5 text-center font-nunito text-xs font-bold leading-4 text-[#174A4D]">
+                  OT-backed
+                  <br />
+                  Guides
+                </span>
+              </TiltCard>
+            </div>
           </div>
         </div>
 

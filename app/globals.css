@@ -151,4 +151,10 @@
     visibility: visible !important;
     transform: none !important;
   }
+
+  *,
+  *::before,
+  *::after {
+    scroll-behavior: auto !important;
+  }
 }
