@@ -54,17 +54,6 @@ const categoryIconStyles: Record<ParentResourceCategory, CategoryIconStyle> = {
   },
 };
 
-const ribbonTopics = [
-  'Sensory Play',
-  'Emotional Regulation',
-  'Picky Eating Support',
-  'Sleep & Daily Routines',
-  'Developmental Milestones',
-  'Self-Care Independence',
-  'School Readiness',
-  'Purposeful Play',
-] as const;
-
 function CategoryCard({
   category,
 }: {
@@ -129,12 +118,10 @@ function CategoryCard({
 
 export function WeeklyPlanSection() {
   const sectionRef = useRef<HTMLElement>(null);
-  const marqueeTrackRef = useRef<HTMLDivElement>(null);
   const headingWrapRef = useRef<HTMLDivElement>(null);
   const titleRef = useRef<HTMLHeadingElement>(null);
   const gridRef = useRef<HTMLDivElement>(null);
   const ctaWrapRef = useRef<HTMLDivElement>(null);
-  const marqueeTweenRef = useRef<gsap.core.Tween | null>(null);
 
   useGSAP(
     () => {
@@ -147,15 +134,6 @@ export function WeeklyPlanSection() {
       const mm = gsap.matchMedia();
 
       mm.add('(prefers-reduced-motion: no-preference)', () => {
-        if (marqueeTrackRef.current) {
-          marqueeTweenRef.current = gsap.to(marqueeTrackRef.current, {
-            xPercent: -50,
-            repeat: -1,
-            duration: 30,
-            ease: 'none',
-          });
-        }
-
         let split: SplitText | null = null;
         if (titleRef.current) {
           try {
@@ -229,8 +207,6 @@ export function WeeklyPlanSection() {
 
         return () => {
           split?.revert();
-          marqueeTweenRef.current?.kill();
-          marqueeTweenRef.current = null;
         };
       });
 
@@ -255,30 +231,6 @@ export function WeeklyPlanSection() {
         height={502}
         className="pointer-events-none absolute left-1/2 -top-60 max-w-none -translate-x-1/2 opacity-50 max-[1599px]:-top-40 max-[1599px]:h-85 max-[1599px]:w-360"
       />
-
-      {/* Tactile Topic Ribbon Marquee */}
-      <div
-        aria-hidden="true"
-        onMouseEnter={() => marqueeTweenRef.current?.pause()}
-        onMouseLeave={() => marqueeTweenRef.current?.resume()}
-        className="relative z-10 border-y border-[#E9F1EE]/80 bg-[#FFFDF8]/85 py-3 backdrop-blur-xs"
-      >
-        <div ref={marqueeTrackRef} className="flex w-max items-center">
-          {[0, 1].map((dup) => (
-            <div key={dup} className="flex shrink-0 items-center gap-8 px-4">
-              {ribbonTopics.map((topic) => (
-                <span
-                  key={`${dup}-${topic}`}
-                  className="inline-flex items-center gap-3 whitespace-nowrap font-nunito text-xs font-semibold uppercase tracking-[0.08em] text-[#515B60] sm:text-sm"
-                >
-                  <span className="size-1.5 rounded-full bg-[#2F7D7E]/65" />
-                  <span>{topic}</span>
-                </span>
-              ))}
-            </div>
-          ))}
-        </div>
-      </div>
 
       <div className="relative z-10 mx-auto max-w-7xl px-4 py-16 sm:px-8 sm:py-24 lg:py-28">
         <header ref={headingWrapRef} className="flex flex-col items-center px-2 text-center">

@@ -2,9 +2,9 @@
 
 import { ArrowRight } from 'lucide-react';
 import Link from 'next/link';
-import { useRef } from 'react';
+import { useEffect, useRef } from 'react';
 import { MagneticButton } from '@/components/animations';
-import { HeroPlayroomCanvas } from '@/components/Home/three/hero-playroom-canvas';
+import { HeroPlayroomCanvas, type DragState } from '@/components/Home/three/hero-playroom-canvas';
 import { BHC_EASE, ensureGsapRegistered, gsap, SplitText, useGSAP } from '@/lib/animations/gsap';
 
 export interface HeroSectionProps {
@@ -23,7 +23,7 @@ export interface HeroSectionProps {
  */
 function GeometricHeroFallback() {
   return (
-    <div className="flex h-full w-full items-center justify-center p-6">
+    <div className="pointer-events-none absolute inset-0 flex items-end justify-center pb-10 lg:items-center lg:justify-end lg:pb-0 lg:pr-[8%]">
       <svg
         viewBox="0 0 380 280"
         className="h-auto w-72 opacity-90 drop-shadow-[0_24px_48px_rgba(23,74,77,0.12)] sm:w-96 lg:w-116"
@@ -85,6 +85,68 @@ export function HeroSection({
   const subtitleRef = useRef<HTMLParagraphElement>(null);
   const ctaGroupRef = useRef<HTMLDivElement>(null);
   const ctaSheenRef = useRef<HTMLSpanElement>(null);
+  const dragZoneRef = useRef<HTMLDivElement>(null);
+
+  const dragStateRef = useRef<DragState>({
+    isDragging: false,
+    targetRotX: 0.1,
+    targetRotY: -0.25,
+    velX: 0,
+    velY: 0,
+  });
+
+  // Direct 1:1 mouse drag rotation with smooth inertia across the right 3D zone
+  useEffect(() => {
+    const zone = dragZoneRef.current;
+    if (!zone) {
+      return;
+    }
+
+    let lastX = 0;
+    let lastY = 0;
+
+    const handlePointerDown = (e: PointerEvent) => {
+      if (e.pointerType !== 'mouse') return;
+      dragStateRef.current.isDragging = true;
+      dragStateRef.current.velX = 0;
+      dragStateRef.current.velY = 0;
+      lastX = e.clientX;
+      lastY = e.clientY;
+    };
+
+    const handlePointerMove = (e: PointerEvent) => {
+      if (!dragStateRef.current.isDragging) return;
+      const dx = e.clientX - lastX;
+      const dy = e.clientY - lastY;
+      lastX = e.clientX;
+      lastY = e.clientY;
+
+      const rotStepY = dx * 0.0085;
+      const rotStepX = dy * 0.0065;
+
+      dragStateRef.current.targetRotY += rotStepY;
+      dragStateRef.current.targetRotX = Math.max(
+        -0.48,
+        Math.min(0.55, dragStateRef.current.targetRotX + rotStepX)
+      );
+      dragStateRef.current.velY = rotStepY * 0.35;
+      dragStateRef.current.velX = rotStepX * 0.35;
+    };
+
+    const handlePointerUp = () => {
+      dragStateRef.current.isDragging = false;
+    };
+
+    zone.addEventListener('pointerdown', handlePointerDown);
+    window.addEventListener('pointermove', handlePointerMove);
+    window.addEventListener('pointerup', handlePointerUp);
+
+    return () => {
+      zone.removeEventListener('pointerdown', handlePointerDown);
+      window.removeEventListener('pointermove', handlePointerMove);
+      window.removeEventListener('pointerup', handlePointerUp);
+    };
+  }, []);
 
   useGSAP(
     () => {
@@ -201,7 +263,7 @@ export function HeroSection({
   return (
     <section
       ref={sectionRef}
-      className="relative isolate flex min-h-[88svh] items-center overflow-hidden bg-linear-to-b from-[#FFFDF8] via-[#FAF7F2] to-[#FDFDFC] pb-12 pt-28 text-[#263238] sm:pb-16 sm:pt-32 lg:min-h-[92svh] lg:pt-28"
+      className="relative isolate flex min-h-svh items-center overflow-hidden bg-linear-to-b from-[#FFFDF8] via-[#FAF7F2] to-[#FDFDFC] pb-10 pt-24 text-[#263238] sm:pb-12 sm:pt-28"
     >
       {/* Subtle Seamless Atmospheric Glows */}
       <div
@@ -213,10 +275,23 @@ export function HeroSection({
         className="pointer-events-none absolute right-[-4%] top-[14%] size-136 rounded-full bg-[#DCEEEE]/55 blur-3xl"
       />
 
+      {/* Full-Bleed Borderless 3D Atmosphere & Centerpiece */}
+      <HeroPlayroomCanvas
+        dragStateRef={dragStateRef}
+        className="pointer-events-none absolute inset-0 z-10 h-full w-full"
+        fallback={<GeometricHeroFallback />}
+      />
+
       <div className="relative z-20 mx-auto w-full max-w-7xl px-4 sm:px-8">
         <div className="grid items-center gap-6 lg:grid-cols-12 lg:gap-6">
           {/* Left Bold Editorial Column (Large sizing, concise copy) */}
-          <div className="flex flex-col items-center text-center lg:col-span-6 lg:items-start lg:text-left">
+          <div className="relative flex flex-col items-center text-center lg:col-span-6 lg:items-start lg:text-left">
+            {/* Soft text-contrast wash over deep background shapes */}
+            <div
+              aria-hidden="true"
+              className="pointer-events-none absolute -inset-8 -z-10 rounded-full bg-radial from-[#FFFDF8]/75 via-[#FFFDF8]/40 to-transparent blur-xl"
+            />
+
             <div className="max-w-2xl">
               <h1
                 ref={headlineRef}
@@ -285,15 +360,11 @@ export function HeroSection({
             </div>
           </div>
 
-          {/* Right Borderless Open-Air 3D Stage */}
-          <div className="relative h-80 w-full sm:h-104 lg:col-span-6 lg:-mr-6 lg:h-144">
-            <div className="pointer-events-none absolute inset-0 lg:pointer-events-auto">
-              <HeroPlayroomCanvas
-                className="h-full w-full lg:cursor-grab lg:active:cursor-grabbing"
-                fallback={<GeometricHeroFallback />}
-              />
-            </div>
-          </div>
+          {/* Right Open-Air Drag Interaction Layer (Borderless & invisible) */}
+          <div
+            ref={dragZoneRef}
+            className="h-80 w-full select-none sm:h-104 lg:col-span-6 lg:h-144 lg:cursor-grab lg:active:cursor-grabbing"
+          />
         </div>
       </div>
     </section>
