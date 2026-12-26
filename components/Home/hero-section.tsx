@@ -1,10 +1,10 @@
 'use client';
 
-import { ArrowRight, Check } from 'lucide-react';
+import { ArrowRight, RotateCw, Sparkles } from 'lucide-react';
 import Image from 'next/image';
 import Link from 'next/link';
-import { useRef } from 'react';
-import { MagneticButton, TiltCard } from '@/components/animations';
+import { useRef, useState } from 'react';
+import { MagneticButton } from '@/components/animations';
 import { HeroPlayroomCanvas } from '@/components/Home/three/hero-playroom-canvas';
 import { BHC_EASE, ensureGsapRegistered, gsap, SplitText, useGSAP } from '@/lib/animations/gsap';
 
@@ -18,22 +18,62 @@ export interface HeroSectionProps {
   secondaryCtaHref?: string;
 }
 
-const toolkitItems = [
-  'Big emotions reset',
-  'Sensory play ideas',
-  'Bedtime routine visual',
-  'Milestone checklist',
-];
-
 const trustMarks = ['Licensed Pediatric OT', 'Family-Centered', 'Designed for Ages 0–8'] as const;
 
-const heroAssets = {
-  badgeCheck: '/Home/figma-home-1183-10835-vector1.svg',
-  photo: '/Home/figma-home-1183-10835-image108.png',
-  planStars: '/Home/figma-home-1183-10835-image10.png',
-  sparkle: '/Home/figma-home-1183-10835-image112.png',
-  streakCreature: '/Home/figma-home-1183-10835-image24.png',
-} as const;
+const badgeCheckAsset = '/Home/figma-home-1183-10835-vector1.svg';
+
+/**
+ * Borderless geometric Montessori rainbow fallback used when WebGL is unavailable
+ * or when prefers-reduced-motion: reduce is active.
+ */
+function GeometricHeroFallback() {
+  return (
+    <div className="pointer-events-none absolute inset-0 flex items-end justify-center pb-12 lg:items-center lg:justify-end lg:pb-0 lg:pr-[7%]">
+      <svg
+        viewBox="0 0 380 280"
+        className="h-auto w-72 opacity-90 drop-shadow-[0_24px_48px_rgba(23,74,77,0.12)] sm:w-96 lg:w-120"
+        aria-hidden="true"
+      >
+        <circle cx="195" cy="145" r="120" fill="#FFEAD1" opacity="0.38" />
+        <path
+          d="M 55 225 A 135 135 0 0 1 325 225"
+          fill="none"
+          stroke="#E27A62"
+          strokeWidth="22"
+          strokeLinecap="round"
+        />
+        <path
+          d="M 82 225 A 108 108 0 0 1 298 225"
+          fill="none"
+          stroke="#F29F67"
+          strokeWidth="22"
+          strokeLinecap="round"
+        />
+        <path
+          d="M 109 225 A 81 81 0 0 1 271 225"
+          fill="none"
+          stroke="#F3CB6E"
+          strokeWidth="22"
+          strokeLinecap="round"
+        />
+        <path
+          d="M 136 225 A 54 54 0 0 1 244 225"
+          fill="none"
+          stroke="#7FB2B2"
+          strokeWidth="22"
+          strokeLinecap="round"
+        />
+        <path
+          d="M 163 225 A 27 27 0 0 1 217 225"
+          fill="none"
+          stroke="#2F7D7E"
+          strokeWidth="22"
+          strokeLinecap="round"
+        />
+      </svg>
+    </div>
+  );
+}
 
 export function HeroSection({
   headlineLineOne = 'Parenting can feel overwhelming.',
@@ -44,21 +84,17 @@ export function HeroSection({
   secondaryCtaText = 'Explore Free Activities',
   secondaryCtaHref = '/explore?tab=activities',
 }: HeroSectionProps) {
+  const [pulseTrigger, setPulseTrigger] = useState(0);
+
   const sectionRef = useRef<HTMLElement>(null);
+  const pillRef = useRef<HTMLDivElement>(null);
   const headlineRef = useRef<HTMLHeadingElement>(null);
+  const underlinePathRef = useRef<SVGPathElement>(null);
   const subtitleRef = useRef<HTMLParagraphElement>(null);
   const ctaGroupRef = useRef<HTMLDivElement>(null);
+  const ctaSheenRef = useRef<HTMLSpanElement>(null);
   const trustGroupRef = useRef<HTMLDivElement>(null);
-  const portalParallaxRef = useRef<HTMLDivElement>(null);
-  const portalRef = useRef<HTMLDivElement>(null);
-  const toolkitParallaxRef = useRef<HTMLDivElement>(null);
-  const toolkitRef = useRef<HTMLDivElement>(null);
-  const otBadgeParallaxRef = useRef<HTMLDivElement>(null);
-  const otBadgeRef = useRef<HTMLDivElement>(null);
-  const fourthCheckRef = useRef<HTMLSpanElement>(null);
-  const fourthCheckIconRef = useRef<SVGSVGElement>(null);
-  const fourthLabelRef = useRef<HTMLSpanElement>(null);
-  const sparkleRef = useRef<HTMLDivElement>(null);
+  const scrollCueRef = useRef<HTMLDivElement>(null);
 
   useGSAP(
     () => {
@@ -73,7 +109,6 @@ export function HeroSection({
 
       mm.add('(prefers-reduced-motion: no-preference)', () => {
         let split: SplitText | null = null;
-
         try {
           split = new SplitText(headline, { type: 'lines,words' });
         } catch {
@@ -82,30 +117,56 @@ export function HeroSection({
 
         const tl = gsap.timeline({ defaults: { ease: BHC_EASE.gentle } });
 
-        if (split?.words && split.words.length > 0) {
-          tl.from(split.words, {
-            yPercent: 95,
-            rotateX: -14,
+        if (pillRef.current) {
+          tl.from(pillRef.current, {
+            y: -14,
+            scale: 0.9,
             autoAlpha: 0,
-            duration: 0.8,
-            stagger: 0.045,
-            clearProps: 'transform,opacity,visibility',
-          });
-        } else {
-          tl.from(headline, {
-            y: 30,
-            autoAlpha: 0,
-            duration: 0.8,
+            duration: 0.5,
             clearProps: 'transform,opacity,visibility',
           });
         }
 
-        if (sparkleRef.current) {
-          tl.fromTo(
-            sparkleRef.current,
-            { scale: 0.4, rotation: 35, autoAlpha: 0 },
-            { scale: 1, rotation: 81.16, autoAlpha: 1, duration: 0.75, ease: 'back.out(1.8)' },
-            '<0.15'
+        if (split?.words && split.words.length > 0) {
+          tl.from(
+            split.words,
+            {
+              yPercent: 105,
+              rotateX: -20,
+              autoAlpha: 0,
+              duration: 0.78,
+              stagger: 0.045,
+              clearProps: 'transform,opacity,visibility',
+            },
+            '<0.08'
+          );
+        } else {
+          tl.from(
+            headline,
+            {
+              y: 30,
+              autoAlpha: 0,
+              duration: 0.75,
+              clearProps: 'transform,opacity,visibility',
+            },
+            '<0.08'
+          );
+        }
+
+        if (underlinePathRef.current) {
+          const length = underlinePathRef.current.getTotalLength();
+          gsap.set(underlinePathRef.current, {
+            strokeDasharray: length,
+            strokeDashoffset: length,
+          });
+          tl.to(
+            underlinePathRef.current,
+            {
+              strokeDashoffset: 0,
+              duration: 0.75,
+              ease: 'power2.inOut',
+            },
+            '<0.35'
           );
         }
 
@@ -113,12 +174,12 @@ export function HeroSection({
           tl.from(
             subtitleRef.current,
             {
-              y: 22,
+              y: 20,
               autoAlpha: 0,
-              duration: 0.7,
+              duration: 0.65,
               clearProps: 'transform,opacity,visibility',
             },
-            '<0.18'
+            '<0.14'
           );
         }
 
@@ -127,13 +188,14 @@ export function HeroSection({
             ctaGroupRef.current.children,
             {
               y: 18,
-              scale: 0.94,
+              scale: 0.92,
               autoAlpha: 0,
-              duration: 0.6,
+              duration: 0.55,
               stagger: 0.1,
+              ease: 'back.out(1.5)',
               clearProps: 'transform,opacity,visibility',
             },
-            '<0.15'
+            '<0.12'
           );
         }
 
@@ -141,127 +203,42 @@ export function HeroSection({
           tl.from(
             trustGroupRef.current.children,
             {
-              y: 16,
+              y: 14,
               scale: 0.9,
               autoAlpha: 0,
-              duration: 0.55,
-              stagger: 0.09,
+              duration: 0.5,
+              stagger: 0.08,
               ease: 'back.out(1.6)',
               clearProps: 'transform,opacity,visibility',
             },
-            '<0.18'
+            '<0.14'
           );
         }
 
-        if (portalRef.current) {
-          tl.from(
-            portalRef.current,
+        // Periodic sheen highlight sweep across primary CTA button
+        if (ctaSheenRef.current) {
+          gsap.fromTo(
+            ctaSheenRef.current,
+            { xPercent: -130 },
             {
-              y: 44,
-              scale: 0.95,
-              autoAlpha: 0,
-              duration: 0.95,
-              ease: BHC_EASE.smooth,
-              clearProps: 'transform,opacity,visibility',
-            },
-            '<0.1'
+              xPercent: 240,
+              duration: 1.2,
+              repeat: -1,
+              repeatDelay: 4.2,
+              delay: 1.4,
+              ease: 'power2.inOut',
+            }
           );
         }
 
-        if (toolkitRef.current) {
-          tl.from(
-            toolkitRef.current,
-            {
-              x: -36,
-              y: 36,
-              rotation: -14,
-              autoAlpha: 0,
-              duration: 0.8,
-              ease: 'back.out(1.4)',
-              clearProps: 'opacity,visibility',
-            },
-            '<0.2'
-          );
-        }
-
-        if (otBadgeRef.current) {
-          tl.from(
-            otBadgeRef.current,
-            {
-              x: 36,
-              y: 30,
-              rotation: 28,
-              autoAlpha: 0,
-              duration: 0.8,
-              ease: 'back.out(1.5)',
-              clearProps: 'opacity,visibility',
-            },
-            '<0.08'
-          );
-        }
-
-        // Gentle post-landing interaction: check off the 4th Parent Toolkit item
-        if (fourthCheckRef.current && fourthCheckIconRef.current && fourthLabelRef.current) {
-          tl.to(
-            fourthCheckRef.current,
-            {
-              backgroundColor: '#2F7D7E',
-              borderColor: '#2F7D7E',
-              scale: 1.15,
-              duration: 0.25,
-              ease: 'power2.out',
-            },
-            '+=0.35'
-          )
-            .to(fourthCheckRef.current, { scale: 1, duration: 0.25, ease: 'back.out(2)' })
-            .to(
-              fourthCheckIconRef.current,
-              { scale: 1, autoAlpha: 1, duration: 0.25, ease: 'back.out(2)' },
-              '<'
-            )
-            .to(fourthLabelRef.current, { color: '#7D8488', duration: 0.3 }, '<');
-        }
-
-        // Scroll parallax drift across separate outer wrappers (no conflict with entrance timeline)
-        if (portalParallaxRef.current) {
-          gsap.to(portalParallaxRef.current, {
-            scale: 1.03,
-            y: -24,
-            ease: 'none',
-            scrollTrigger: {
-              trigger: section,
-              start: 'top top',
-              end: 'bottom top',
-              scrub: 0.8,
-            },
-          });
-        }
-
-        if (toolkitParallaxRef.current) {
-          gsap.to(toolkitParallaxRef.current, {
-            y: -70,
-            rotation: 2.5,
-            ease: 'none',
-            scrollTrigger: {
-              trigger: section,
-              start: 'top top',
-              end: 'bottom top',
-              scrub: 0.8,
-            },
-          });
-        }
-
-        if (otBadgeParallaxRef.current) {
-          gsap.to(otBadgeParallaxRef.current, {
-            y: -90,
-            rotation: -4,
-            ease: 'none',
-            scrollTrigger: {
-              trigger: section,
-              start: 'top top',
-              end: 'bottom top',
-              scrub: 0.8,
-            },
+        // Calm breathing motion on bottom scroll cue
+        if (scrollCueRef.current) {
+          gsap.to(scrollCueRef.current, {
+            y: 6,
+            duration: 1.4,
+            repeat: -1,
+            yoyo: true,
+            ease: 'sine.inOut',
           });
         }
 
@@ -277,264 +254,167 @@ export function HeroSection({
     { scope: sectionRef }
   );
 
+  const handlePulseSculpture = () => {
+    setPulseTrigger((prev) => prev + 1);
+  };
+
   return (
     <section
       ref={sectionRef}
-      className="relative isolate flex min-h-[92svh] flex-col justify-between overflow-hidden bg-linear-to-b from-[#FFFDF8] via-[#FDFDFC] to-[#FDFDFC] pt-28 text-[#263238] sm:pt-32 lg:pt-38"
+      className="relative isolate flex min-h-svh flex-col justify-between overflow-hidden bg-linear-to-b from-[#FFFDF8] via-[#FAF7F2] to-[#FDFDFC] pt-28 text-[#263238] sm:pt-32 lg:pt-36"
     >
-      {/* Subtle Architectural Graph Texture */}
+      {/* Subtle Ambient Atmospheric Glows */}
       <div
         aria-hidden="true"
-        className="pointer-events-none absolute inset-x-0 top-16 mx-auto h-135 max-w-6xl opacity-35"
-        style={{
-          backgroundImage:
-            'linear-gradient(to right, rgba(47, 125, 126, 0.08) 1px, transparent 1px), linear-gradient(to bottom, rgba(47, 125, 126, 0.08) 1px, transparent 1px)',
-          backgroundSize: '48px 48px',
-          maskImage: 'radial-gradient(ellipse 65% 60% at 50% 42%, black 25%, transparent 80%)',
-          WebkitMaskImage:
-            'radial-gradient(ellipse 65% 60% at 50% 42%, black 25%, transparent 80%)',
-        }}
+        className="pointer-events-none absolute -left-24 top-20 size-112 rounded-full bg-[#FCE9E3]/55 blur-3xl"
+      />
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute right-[-6%] top-[12%] size-144 rounded-full bg-[#DCEEEE]/65 blur-3xl"
       />
 
-      {/* Ambient 3D Montessori Playroom Stage */}
-      <HeroPlayroomCanvas />
+      {/* Borderless Full-Bleed 3D Sculpture World */}
+      <HeroPlayroomCanvas
+        pulseTrigger={pulseTrigger}
+        className="pointer-events-none absolute inset-0 z-10 h-full w-full"
+        fallback={<GeometricHeroFallback />}
+      />
 
-      {/* Hero Editorial Copy + CTAs + Trust Marks */}
-      <div className="relative z-20 mx-auto flex w-full max-w-5xl flex-col items-center px-4 text-center sm:px-6 lg:px-8">
-        <div className="relative max-w-4xl">
-          <h1
-            ref={headlineRef}
-            className="font-nunito text-[clamp(30px,5.6vw,58px)] font-semibold leading-[1.13] tracking-tight text-[#263238]"
-          >
-            <span className="block">{headlineLineOne}</span>
-            <span className="mt-1.5 block text-[#F2985E]">{headlineLineTwo}</span>
-          </h1>
-
-          <div
-            ref={sparkleRef}
-            aria-hidden="true"
-            className="pointer-events-none absolute -right-4 -top-6 hidden size-16 sm:-right-12 sm:-top-5 sm:block lg:-right-16 lg:size-24"
-          >
-            <Image
-              src={heroAssets.sparkle}
-              alt=""
-              fill
-              sizes="96px"
-              className="rotate-[81.16deg] object-contain"
-            />
-          </div>
-        </div>
-
-        <p
-          ref={subtitleRef}
-          className="mt-4 max-w-2xl font-manrope text-sm leading-relaxed tracking-[-0.01em] text-[#607077] sm:mt-5 sm:text-base sm:leading-7"
-        >
-          {subtitle}
-        </p>
-
-        <div
-          ref={ctaGroupRef}
-          className="mt-7 flex flex-wrap items-center justify-center gap-3.5 sm:mt-8"
-        >
-          <MagneticButton strength={9}>
-            <Link
-              href={primaryCtaHref}
-              className="group inline-flex min-w-20 items-center justify-center gap-2 rounded-full border border-[#ACCBCB] bg-linear-to-b from-[#2F7D7E]/85 to-[#2F7D7E] px-5.5 py-3 font-nunito text-sm font-semibold leading-6 tracking-[-0.01em] text-[#F8FAFC] shadow-[0_8px_22px_rgba(23,74,77,0.16),inset_0px_-6px_2px_rgba(255,255,255,0.08)] transition-all hover:shadow-[0_12px_28px_rgba(23,74,77,0.22)] sm:text-base"
-            >
-              <span>{primaryCtaText}</span>
-              <ArrowRight
-                aria-hidden="true"
-                className="size-4 transition-transform duration-200 group-hover:translate-x-0.5"
-                strokeWidth={2}
-              />
-            </Link>
-          </MagneticButton>
-
-          <MagneticButton strength={7}>
-            <Link
-              href={secondaryCtaHref}
-              className="inline-flex min-w-20 items-center justify-center rounded-full border border-[#ACCBCB] bg-white/90 px-5.5 py-3 font-nunito text-sm font-medium leading-6 tracking-[-0.01em] text-[#263238] backdrop-blur-xs transition-colors hover:border-[#2F7D7E] hover:bg-[#EDF6F2] sm:text-base"
-            >
-              <span>{secondaryCtaText}</span>
-            </Link>
-          </MagneticButton>
-        </div>
-
-        <div
-          ref={trustGroupRef}
-          className="mt-7 flex flex-wrap items-center justify-center gap-x-6 gap-y-3 sm:mt-9 sm:gap-x-9"
-        >
-          {trustMarks.map((label) => (
-            <div key={label} className="flex items-center gap-2 sm:flex-col sm:gap-2">
-              <span className="flex size-7 items-center justify-center rounded-full bg-[#E9F1EE] sm:size-8">
-                <span className="flex size-4.5 items-center justify-center rounded-full bg-[#82B1B2] sm:size-5">
-                  <Image src={heroAssets.badgeCheck} alt="" width={14} height={14} />
-                </span>
-              </span>
-              <span className="whitespace-nowrap font-manrope text-xs leading-5 tracking-[-0.084px] text-[#493630] sm:text-sm">
-                {label}
-              </span>
-            </div>
-          ))}
-        </div>
-      </div>
-
-      {/* Spatial Meadow Arch Portal & Floating Tactile Cards */}
-      <div className="relative z-20 mx-auto mt-8 w-full max-w-6xl px-4 sm:mt-11 sm:px-8">
-        <div className="relative mx-auto flex max-w-5xl items-end justify-center">
-          {/* Left Floating Parent Toolkit Card */}
-          <div
-            ref={toolkitParallaxRef}
-            className="hidden md:block md:absolute md:-left-2 md:bottom-14 lg:-left-8 lg:bottom-20 z-30"
-          >
-            <div ref={toolkitRef} className="rotate-[-7.5deg]">
-              <TiltCard
-                maxTilt={8}
-                scaleOnHover={1.03}
-                className="w-68 rounded-2xl border-2 border-white/75 bg-[#F9F3ED]/95 px-5.5 py-4.5 shadow-[0_14px_34px_rgba(23,74,77,0.16)] backdrop-blur-sm"
-              >
-                <div className="pointer-events-none absolute -left-8 -top-9 size-22">
-                  <Image
-                    src={heroAssets.planStars}
-                    alt=""
-                    fill
-                    sizes="88px"
-                    className="rotate-24 object-contain"
-                  />
-                </div>
-                <p className="font-manrope text-xs font-semibold uppercase leading-4.5 tracking-[0.48px] text-[#263238]">
-                  Parent Toolkit
-                </p>
-                <div className="mt-2.5 flex flex-col gap-2">
-                  {toolkitItems.map((item, index) => {
-                    const isFourth = index === 3;
-                    return (
-                      <div key={item} className="flex items-center gap-2.5">
-                        <span
-                          ref={isFourth ? fourthCheckRef : undefined}
-                          className={`flex size-4.5 shrink-0 items-center justify-center rounded-full border-2 ${
-                            isFourth ? 'border-[#D5E5E5] bg-white' : 'border-[#2F7D7E] bg-[#2F7D7E]'
-                          }`}
-                        >
-                          <Check
-                            ref={isFourth ? fourthCheckIconRef : undefined}
-                            aria-hidden="true"
-                            className={`size-2.5 text-white ${
-                              isFourth ? 'invisible scale-0 opacity-0' : ''
-                            }`}
-                            strokeWidth={3}
-                          />
-                        </span>
-                        <span
-                          ref={isFourth ? fourthLabelRef : undefined}
-                          className={`whitespace-nowrap font-nunito text-xs font-medium leading-4 ${
-                            isFourth ? 'text-[#263238]' : 'text-[#7D8488]'
-                          }`}
-                        >
-                          {item}
-                        </span>
-                      </div>
-                    );
-                  })}
-                </div>
-              </TiltCard>
-            </div>
-          </div>
-
-          {/* Sculpted Arch Window around Hero Meadow Photo */}
-          <div ref={portalParallaxRef} className="w-full max-w-4xl">
+      {/* Main Content Container */}
+      <div className="relative z-20 mx-auto flex w-full max-w-7xl flex-1 items-start px-4 sm:px-8 lg:items-center">
+        <div className="grid w-full items-center gap-8 lg:grid-cols-12">
+          {/* Left Editorial Column */}
+          <div className="relative flex flex-col items-center text-center lg:col-span-6 lg:items-start lg:text-left">
+            {/* Soft text-contrast aura so copy stays ultra-crisp over drifting particles */}
             <div
-              ref={portalRef}
-              className="relative h-64 w-full overflow-hidden rounded-t-[130px] rounded-b-3xl border-4 border-b-0 border-white/80 bg-[#EDF6F2] shadow-[0_-10px_48px_rgba(23,74,77,0.09)] sm:h-88 sm:rounded-t-[200px] lg:h-112 lg:rounded-t-[260px]"
+              aria-hidden="true"
+              className="pointer-events-none absolute -inset-8 -z-10 rounded-full bg-radial from-[#FFFDF8]/90 via-[#FFFDF8]/55 to-transparent blur-xl"
+            />
+
+            <div
+              ref={pillRef}
+              className="inline-flex items-center gap-2 rounded-full border border-[#FAE1D9] bg-[#FFFDF8]/90 px-3.5 py-1.5 font-manrope text-xs font-medium text-[#614840] shadow-2xs backdrop-blur-xs sm:text-sm"
             >
-              <Image
-                src={heroAssets.photo}
-                alt="Children celebrating in a sunny flower field"
-                fill
-                priority
-                sizes="(max-width: 640px) 100vw, (max-width: 1024px) 92vw, 960px"
-                className="object-cover object-center"
-              />
-              <div className="pointer-events-none absolute inset-x-0 bottom-0 h-28 bg-linear-to-t from-[#FDFDFC] via-[#FDFDFC]/55 to-transparent sm:h-36" />
+              <Sparkles className="size-3.5 text-[#F2985E]" />
+              <span>Pediatric OT Guidance • Ages 0–8</span>
             </div>
-          </div>
 
-          {/* Right Floating OT-Backed Guides Stamp */}
-          <div
-            ref={otBadgeParallaxRef}
-            className="hidden md:block md:absolute md:right-0 md:bottom-20 lg:-right-4 lg:bottom-28 z-30"
-          >
-            <div ref={otBadgeRef} className="rotate-14">
-              <TiltCard
-                maxTilt={10}
-                scaleOnHover={1.05}
-                className="relative flex w-26 flex-col items-center rounded-2xl border border-[#D9F99D] bg-[#F7FEE7]/95 px-3.5 py-3 shadow-[0_12px_28px_rgba(23,74,77,0.14)] backdrop-blur-sm"
+            <div className="relative mt-5 max-w-2xl">
+              <h1
+                ref={headlineRef}
+                className="font-nunito text-[clamp(34px,5.4vw,64px)] font-semibold leading-[1.1] tracking-[-0.028em] text-[#263238]"
               >
-                <div
-                  aria-hidden="true"
-                  className="pointer-events-none absolute -right-4 -top-7 size-10 rotate-[-161.55deg] -scale-y-100"
-                >
-                  <Image
-                    src={heroAssets.streakCreature}
-                    alt=""
-                    fill
-                    sizes="40px"
-                    className="object-contain"
-                  />
-                </div>
-                <span className="font-manrope text-2xl leading-8">🌱</span>
-                <span className="mt-0.5 text-center font-nunito text-xs font-bold leading-4 text-[#174A4D]">
-                  OT-backed
-                  <br />
-                  Guides
-                </span>
-              </TiltCard>
-            </div>
-          </div>
-        </div>
+                <span className="block">{headlineLineOne}</span>
+                <span className="mt-1.5 inline-block text-[#F2985E]">{headlineLineTwo}</span>
+              </h1>
 
-        {/* Compact Mobile Toolkit & OT Badge Strip (cleanly readable without overlap) */}
-        <div className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-[1fr_auto] md:hidden">
-          <div className="rounded-2xl border border-[#E9F1EE] bg-[#F9F3ED] px-4 py-3 shadow-xs">
-            <p className="font-manrope text-[11px] font-semibold uppercase tracking-[0.48px] text-[#263238]">
-              Parent Toolkit
+              {/* Animated Warm Brush Underline */}
+              <svg
+                aria-hidden="true"
+                viewBox="0 0 320 18"
+                fill="none"
+                className="mx-auto mt-1.5 h-3.5 w-52 sm:w-64 lg:mx-0"
+              >
+                <path
+                  ref={underlinePathRef}
+                  d="M4 12C76 4 198 3 316 11"
+                  stroke="#F2B59F"
+                  strokeWidth="5"
+                  strokeLinecap="round"
+                />
+              </svg>
+            </div>
+
+            <p
+              ref={subtitleRef}
+              className="mt-4 max-w-xl font-manrope text-sm leading-relaxed tracking-[-0.01em] text-[#515B60] sm:mt-5 sm:text-base sm:leading-7"
+            >
+              {subtitle}
             </p>
-            <div className="mt-2 grid grid-cols-2 gap-x-3 gap-y-1.5">
-              {toolkitItems.map((item, index) => (
-                <div key={item} className="flex items-center gap-1.5">
+
+            {/* Primary & Secondary CTAs */}
+            <div
+              ref={ctaGroupRef}
+              className="mt-7 flex flex-wrap items-center justify-center gap-3.5 sm:mt-9 lg:justify-start"
+            >
+              <MagneticButton strength={10}>
+                <Link
+                  href={primaryCtaHref}
+                  className="group relative inline-flex min-w-20 items-center justify-center gap-2 overflow-hidden rounded-full border border-[#ACCBCB] bg-linear-to-b from-[#2F7D7E]/90 to-[#2F7D7E] px-6 py-3 font-nunito text-sm font-semibold leading-6 tracking-[-0.01em] text-[#F8FAFC] shadow-[0_10px_26px_rgba(23,74,77,0.18),inset_0px_-6px_2px_rgba(255,255,255,0.08)] transition-all hover:shadow-[0_14px_32px_rgba(23,74,77,0.24)] sm:text-base"
+                >
                   <span
-                    className={`flex size-3.5 shrink-0 items-center justify-center rounded-full border ${
-                      index < 3
-                        ? 'border-[#2F7D7E] bg-[#2F7D7E]'
-                        : 'border-[#2F7D7E] bg-[#2F7D7E]/15'
-                    }`}
-                  >
-                    <Check
-                      aria-hidden="true"
-                      className={`size-2.5 ${index < 3 ? 'text-white' : 'text-[#2F7D7E]'}`}
-                      strokeWidth={3}
-                    />
+                    ref={ctaSheenRef}
+                    aria-hidden="true"
+                    className="pointer-events-none absolute inset-y-0 left-0 w-16 -skew-x-12 bg-linear-to-r from-transparent via-white/30 to-transparent"
+                  />
+                  <span className="relative z-10">{primaryCtaText}</span>
+                  <ArrowRight
+                    aria-hidden="true"
+                    className="relative z-10 size-4 transition-transform duration-200 group-hover:translate-x-0.5"
+                    strokeWidth={2}
+                  />
+                </Link>
+              </MagneticButton>
+
+              <MagneticButton strength={7}>
+                <Link
+                  href={secondaryCtaHref}
+                  className="inline-flex min-w-20 items-center justify-center rounded-full border border-[#ACCBCB] bg-white/90 px-6 py-3 font-nunito text-sm font-medium leading-6 tracking-[-0.01em] text-[#263238] shadow-2xs backdrop-blur-xs transition-colors hover:border-[#2F7D7E] hover:bg-[#EDF6F2] sm:text-base"
+                >
+                  <span>{secondaryCtaText}</span>
+                </Link>
+              </MagneticButton>
+            </div>
+
+            {/* Trust Marks */}
+            <div
+              ref={trustGroupRef}
+              className="mt-8 flex flex-wrap items-center justify-center gap-x-6 gap-y-3 sm:mt-10 sm:gap-x-8 lg:justify-start"
+            >
+              {trustMarks.map((label) => (
+                <div key={label} className="flex items-center gap-2">
+                  <span className="flex size-7 shrink-0 items-center justify-center rounded-full bg-[#E9F1EE]">
+                    <span className="flex size-4.5 items-center justify-center rounded-full bg-[#82B1B2]">
+                      <Image src={badgeCheckAsset} alt="" width={13} height={13} />
+                    </span>
                   </span>
-                  <span className="truncate font-nunito text-xs font-medium text-[#515B60]">
-                    {item}
+                  <span className="whitespace-nowrap font-manrope text-xs font-medium leading-5 tracking-[-0.084px] text-[#493630] sm:text-sm">
+                    {label}
                   </span>
                 </div>
               ))}
             </div>
           </div>
 
-          <div className="flex items-center justify-center gap-2 rounded-2xl border border-[#D9F99D] bg-[#F7FEE7] px-4 py-2.5 shadow-xs">
-            <span className="text-xl">🌱</span>
-            <span className="font-nunito text-xs font-bold text-[#174A4D]">OT-backed Guides</span>
+          {/* Right Half: Borderless Open-Air Stage Interactive Hit Area */}
+          <div className="relative h-72 sm:h-84 lg:col-span-6 lg:h-128">
+            <button
+              type="button"
+              onClick={handlePulseSculpture}
+              aria-label="Spin the interactive 3D playroom sculpture"
+              className="absolute inset-0 z-20 cursor-pointer bg-transparent focus:outline-none"
+            />
+            <div className="pointer-events-none absolute bottom-3 right-2 z-20 inline-flex items-center gap-1.5 rounded-full bg-white/75 px-3 py-1 font-nunito text-xs font-semibold text-[#174A4D] shadow-2xs backdrop-blur-xs sm:bottom-4 sm:right-4">
+              <RotateCw className="size-3 text-[#2F7D7E]" />
+              <span>Tap 3D world to spin</span>
+            </div>
           </div>
         </div>
       </div>
 
-      {/* Bottom Atmospheric Fade into Next Section */}
-      <div
-        aria-hidden="true"
-        className="pointer-events-none absolute inset-x-0 bottom-0 z-10 h-20 bg-linear-to-t from-[#FDFDFC] to-transparent"
-      />
+      {/* Bottom Atmospheric Blend & Scroll Cue */}
+      <div className="relative z-20 flex flex-col items-center pb-5 pt-2">
+        <div
+          ref={scrollCueRef}
+          aria-hidden="true"
+          className="flex flex-col items-center gap-1.5 text-[#7D8488]"
+        >
+          <span className="font-manrope text-[11px] font-medium uppercase tracking-[0.18em]">
+            Scroll
+          </span>
+          <span className="h-5 w-px bg-linear-to-b from-[#2F7D7E]/60 to-transparent" />
+        </div>
+      </div>
     </section>
   );
 }
