@@ -1,87 +1,182 @@
+'use client';
+
+import { ArrowRight } from 'lucide-react';
 import Image from 'next/image';
 import Link from 'next/link';
-import type { CSSProperties } from 'react';
+import { useRef, type CSSProperties } from 'react';
+import { MagneticButton } from '@/components/animations';
+import { HorizonPortalCanvas } from '@/components/Home/three/horizon-portal-canvas';
+import { BHC_EASE, ensureGsapRegistered, gsap, SplitText, useGSAP } from '@/lib/animations/gsap';
 
 const artworkMask: CSSProperties = {
   WebkitMaskImage: 'url(/Home/figma-home-1183-12060-img-image30.svg)',
   maskImage: 'url(/Home/figma-home-1183-12060-img-image30.svg)',
-  WebkitMaskPosition: '-108.181px 194.919px',
-  maskPosition: '-108.181px 194.919px',
+  WebkitMaskPosition: 'center',
+  maskPosition: 'center',
   WebkitMaskRepeat: 'no-repeat',
   maskRepeat: 'no-repeat',
-  WebkitMaskSize: '1330.151px 724.27px',
-  maskSize: '1330.151px 724.27px',
+  WebkitMaskSize: 'cover',
+  maskSize: 'cover',
 };
 
-function CtaCard({ compact = false }: { compact?: boolean }) {
+function StaticPortalArtwork() {
   return (
     <div
-      className={
-        compact
-          ? 'relative mx-auto flex min-h-85 max-w-290 items-center justify-center overflow-hidden rounded-3xl border-2 border-[#FAF0ED] bg-[#FFFDF8] px-5 py-12 sm:px-8 sm:py-16 md:py-20 text-center shadow-[0_2px_28px_rgba(39,69,67,0.06)]'
-          : 'relative h-106.75 w-7xl overflow-hidden rounded-3xl border-2 border-[#FAF0ED] bg-[#FFFDF8] shadow-[0_2px_28px_rgba(39,69,67,0.06)]'
-      }
+      aria-hidden="true"
+      style={artworkMask}
+      className="pointer-events-none absolute inset-0 opacity-25 sm:opacity-30"
     >
-      <div
-        aria-hidden="true"
-        style={artworkMask}
-        className={
-          compact
-            ? 'pointer-events-none absolute inset-0 opacity-20 sm:opacity-30'
-            : 'pointer-events-none absolute left-[100.71px] top-[1.61px] h-[652.83px] w-[1019.22px] opacity-30'
-        }
-      >
-        <Image
-          src="/Home/figma-home-1183-12060-img-image31.png"
-          alt=""
-          fill
-          sizes={compact ? '100vw' : '1019px'}
-          className="object-cover"
-        />
-      </div>
-      <div
-        className={
-          compact
-            ? 'relative z-10 flex max-w-2xl flex-col items-center gap-6 sm:gap-7'
-            : 'absolute left-1/2 top-1/2 z-10 flex w-170.75 -translate-x-1/2 -translate-y-1/2 flex-col items-center gap-7'
-        }
-      >
-        <div className="flex flex-col items-center gap-3 sm:gap-4">
-          <h2 className="font-nunito text-[clamp(26px,5vw,40px)] font-semibold leading-tight tracking-[-0.4px] text-[#414D60]">
-            Ready to make everyday support simpler?
-          </h2>
-          <p className="font-manrope text-sm sm:text-base leading-6 text-[#7D8488] max-w-xl">
-            Spend less time searching and more time connecting with free and purchasable parent
-            guides, curated bundles, engaging activities, and practical developmental toolkits.
-          </p>
-        </div>
-        <Link
-          href="/parent-resources"
-          className="inline-flex h-11 items-center gap-2 rounded-full bg-[#F2B59F] px-5 sm:px-6 font-nunito text-sm sm:text-base font-semibold text-[#263238] hover:bg-[#F2B59F]/85 transition-colors shadow-xs"
-        >
-          Explore Parent Resources
-          <Image
-            src="/Home/figma-home-1183-12060-img-vector.svg"
-            alt=""
-            width={16}
-            height={16}
-            aria-hidden="true"
-          />
-        </Link>
-      </div>
+      <Image
+        src="/Home/figma-home-1183-12060-img-image31.png"
+        alt=""
+        fill
+        sizes="(max-width: 1024px) 100vw, 1280px"
+        className="object-cover"
+      />
     </div>
   );
 }
 
 export function FinalCtaSection() {
+  const sectionRef = useRef<HTMLElement>(null);
+  const portalCardRef = useRef<HTMLDivElement>(null);
+  const headingRef = useRef<HTMLHeadingElement>(null);
+  const copyRef = useRef<HTMLDivElement>(null);
+
+  useGSAP(
+    () => {
+      ensureGsapRegistered();
+      const section = sectionRef.current;
+      const card = portalCardRef.current;
+      if (!section || !card) {
+        return;
+      }
+
+      const mm = gsap.matchMedia();
+
+      mm.add('(prefers-reduced-motion: no-preference)', () => {
+        gsap.fromTo(
+          card,
+          { scale: 0.93, y: 36, borderRadius: '44px' },
+          {
+            scale: 1,
+            y: 0,
+            borderRadius: '28px',
+            ease: 'none',
+            scrollTrigger: {
+              trigger: section,
+              start: 'top 88%',
+              end: 'top 35%',
+              scrub: 0.8,
+            },
+          }
+        );
+
+        let split: SplitText | null = null;
+        if (headingRef.current) {
+          try {
+            split = new SplitText(headingRef.current, { type: 'words' });
+          } catch {
+            split = null;
+          }
+        }
+
+        if (split?.words && split.words.length > 0) {
+          gsap.from(split.words, {
+            yPercent: 75,
+            autoAlpha: 0,
+            duration: 0.65,
+            stagger: 0.04,
+            ease: BHC_EASE.gentle,
+            clearProps: 'transform,opacity,visibility',
+            scrollTrigger: {
+              trigger: card,
+              start: 'top 78%',
+              once: true,
+            },
+          });
+        }
+
+        if (copyRef.current) {
+          gsap.from(copyRef.current, {
+            y: 22,
+            autoAlpha: 0,
+            duration: 0.7,
+            ease: BHC_EASE.smooth,
+            clearProps: 'transform,opacity,visibility',
+            scrollTrigger: {
+              trigger: card,
+              start: 'top 76%',
+              once: true,
+            },
+          });
+        }
+
+        return () => {
+          split?.revert();
+        };
+      });
+
+      return () => {
+        mm.revert();
+      };
+    },
+    { scope: sectionRef }
+  );
+
   return (
-    <>
-      <section className="hidden h-166.75 w-full bg-[#FDFDFC] py-30 min-[1600px]:flex min-[1600px]:justify-center">
-        <CtaCard />
-      </section>
-      <section className="bg-[#FDFDFC] px-4 py-16 min-[1600px]:hidden sm:px-8 sm:py-24">
-        <CtaCard compact />
-      </section>
-    </>
+    <section ref={sectionRef} className="bg-[#FDFDFC] px-4 py-16 sm:px-8 sm:py-24 lg:py-28">
+      <div
+        ref={portalCardRef}
+        className="relative mx-auto flex min-h-96 max-w-7xl items-center justify-center overflow-hidden rounded-[28px] border-2 border-[#FAF0ED] bg-[#FFFDF8] px-6 py-16 text-center shadow-[0_14px_48px_rgba(39,69,67,0.08)] sm:min-h-108 sm:px-10 sm:py-20"
+      >
+        {/* Subtle Static Illustration Texture Layer */}
+        <StaticPortalArtwork />
+
+        {/* Ambient 3D Horizon Portal */}
+        <HorizonPortalCanvas
+          className="pointer-events-none absolute inset-0 z-10 h-full w-full"
+          fallback={null}
+        />
+
+        {/* Frosted Radial Wash for Crisp Typography Contrast */}
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-0 z-10 bg-radial from-[#FFFDF8]/85 via-[#FFFDF8]/55 to-transparent"
+        />
+
+        <div className="relative z-20 flex max-w-2xl flex-col items-center gap-6 sm:gap-7">
+          <div className="flex flex-col items-center gap-3.5 sm:gap-4">
+            <h2
+              ref={headingRef}
+              className="font-nunito text-[clamp(26px,5vw,42px)] font-semibold leading-tight tracking-[-0.4px] text-[#414D60]"
+            >
+              Ready to make everyday support simpler?
+            </h2>
+
+            <div ref={copyRef} className="flex flex-col items-center gap-6">
+              <p className="max-w-xl font-manrope text-sm leading-6 text-[#607077] sm:text-base">
+                Spend less time searching and more time connecting with free and purchasable parent
+                guides, curated bundles, engaging activities, and practical developmental toolkits.
+              </p>
+
+              <MagneticButton strength={9}>
+                <Link
+                  href="/parent-resources"
+                  className="group inline-flex h-12 items-center gap-2 rounded-full bg-[#F2B59F] px-6 font-nunito text-sm font-semibold text-[#263238] shadow-[0_8px_22px_rgba(242,181,159,0.4)] transition-all hover:bg-[#F2B59F]/90 hover:shadow-[0_12px_28px_rgba(242,181,159,0.5)] sm:px-7 sm:text-base"
+                >
+                  <span>Explore Parent Resources</span>
+                  <ArrowRight
+                    aria-hidden="true"
+                    className="size-4 transition-transform duration-200 group-hover:translate-x-0.5"
+                    strokeWidth={2.2}
+                  />
+                </Link>
+              </MagneticButton>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
   );
 }
