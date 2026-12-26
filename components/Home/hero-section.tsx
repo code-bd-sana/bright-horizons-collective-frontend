@@ -387,7 +387,7 @@ export function HeroSection({
           </div>
 
           {/* Right Half: Borderless Open-Air Stage Interactive Hit Area */}
-          <div className="relative h-72 sm:h-84 lg:col-span-6 lg:h-128">
+          <div className="relative h-84 sm:h-96 lg:col-span-6 lg:h-128">
             <button
               type="button"
               onClick={handlePulseSculpture}

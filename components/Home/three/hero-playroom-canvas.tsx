@@ -230,9 +230,9 @@ function BorderlessPlaySculpture({ pulseTrigger }: { pulseTrigger: number }) {
     const t = clock.getElapsedTime();
     const damp = Math.min(1, delta * 3.2);
 
-    const targetPosX = isDesktopLayout ? 1.85 : 0;
-    const targetPosY = isDesktopLayout ? -0.05 : -1.18;
-    const targetScale = isDesktopLayout ? 1.0 : 0.7;
+    const targetPosX = isDesktopLayout ? 1.68 : 0;
+    const targetPosY = isDesktopLayout ? 0.05 : -1.72;
+    const targetScale = isDesktopLayout ? 0.92 : 0.44;
 
     if (rootRef.current) {
       rootRef.current.position.x = THREE.MathUtils.lerp(
@@ -287,8 +287,8 @@ function BorderlessPlaySculpture({ pulseTrigger }: { pulseTrigger: number }) {
 
       <group
         ref={rootRef}
-        position={[isDesktopLayout ? 1.85 : 0, isDesktopLayout ? -0.05 : -1.18, 0]}
-        scale={isDesktopLayout ? 1 : 0.7}
+        position={[isDesktopLayout ? 1.68 : 0, isDesktopLayout ? 0.05 : -1.72, 0]}
+        scale={isDesktopLayout ? 0.92 : 0.44}
       >
         <group ref={clusterRef}>
           {/* Luminous Floating Sun Core */}
