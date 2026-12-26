@@ -1,4 +1,3 @@
-import { Logo } from '@/components/logo';
 import { Navbar } from '@/components/navbar';
 
 export function SiteHeader({
@@ -8,28 +7,13 @@ export function SiteHeader({
   aboutLayout?: boolean;
   membershipLayout?: boolean;
 }) {
-  const backdropSrc = membershipLayout
-    ? '/Membership/hero-backdrop.svg'
-    : aboutLayout
-      ? '/About/figma-about-739-33851-union.svg'
-      : undefined;
-
-  const navbarPosition = 'top-6';
+  void aboutLayout;
+  void membershipLayout;
 
   return (
-    <header className="pointer-events-none absolute inset-x-0 top-0 z-40">
-      <Logo
-        width={123}
-        height={123}
-        // showBackdrop
-        backdropSrc={backdropSrc}
-        className="pointer-events-auto absolute left-[calc(50%-766px)] top-4 z-20 max-[1600px]:left-8 max-xl:left-4 max-lg:hidden"
-      />
-
-      <div
-        className={`pointer-events-auto absolute left-1/2 z-30 -translate-x-1/2 max-lg:top-4 max-lg:w-[min(94vw,662px)] max-sm:top-3 max-sm:w-[calc(100%-24px)] ${navbarPosition}`}
-      >
-        <Navbar />
+    <header className="pointer-events-none fixed inset-x-0 top-3 z-50 px-3 sm:top-4 sm:px-6 lg:px-8">
+      <div className="mx-auto flex max-w-7xl justify-center">
+        <Navbar className="pointer-events-auto w-full" />
       </div>
     </header>
   );

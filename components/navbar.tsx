@@ -1,15 +1,17 @@
 'use client';
 
+import { ChevronDown, Menu, ShoppingCart, User, X } from 'lucide-react';
+import Link from 'next/link';
+import { usePathname, useSearchParams } from 'next/navigation';
+import { Suspense, useCallback, useEffect, useRef, useState } from 'react';
+import { MagneticButton } from '@/components/animations';
 import { Logo } from '@/components/logo';
+import { useCartStore, useHasMounted } from '@/features/cart/store/use-cart-store';
 import {
   PARENT_RESOURCE_CATEGORY_DETAILS,
   getParentResourceCategoryHref,
 } from '@/features/parent-resources';
-import { ChevronDown, Menu, ShoppingCart, User, X } from 'lucide-react';
-import Link from 'next/link';
-import { usePathname, useSearchParams } from 'next/navigation';
-import { Suspense, useEffect, useRef, useState } from 'react';
-import { useCartStore, useHasMounted } from '@/features/cart/store/use-cart-store';
+import { BHC_EASE, ensureGsapRegistered, gsap, useGSAP } from '@/lib/animations/gsap';
 import { useSession } from '@/services/api/auth/auth.queries';
 
 export interface NavItem {
@@ -62,7 +64,14 @@ function NavbarContent({ navItems = defaultNavItems, className = '' }: NavbarPro
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [mobileResourcesOpen, setMobileResourcesOpen] = useState(false);
   const [desktopResourcesOpen, setDesktopResourcesOpen] = useState(false);
+  const [isScrolled, setIsScrolled] = useState(false);
+
+  const navRef = useRef<HTMLElement>(null);
+  const linksWrapRef = useRef<HTMLDivElement>(null);
+  const indicatorRef = useRef<HTMLSpanElement>(null);
+  const itemRefs = useRef<Record<string, HTMLElement | null>>({});
   const resourcesMenuRef = useRef<HTMLDivElement>(null);
+  const dropdownPanelRef = useRef<HTMLDivElement>(null);
 
   const { data: session } = useSession();
   const mounted = useHasMounted();
@@ -81,6 +90,123 @@ function NavbarContent({ navItems = defaultNavItems, className = '' }: NavbarPro
     pathname.startsWith('/dashboard/settings') ||
     pathname.startsWith('/dashboard/admin/settings');
   const isCartActive = pathname === '/cart';
+
+  const activeItem = navItems.find((item) => isNavItemActive(item.href, pathname, activeTab));
+
+  const moveIndicatorToLabel = useCallback((label: string | null, immediate = false) => {
+    const indicator = indicatorRef.current;
+    const container = linksWrapRef.current;
+    if (!indicator || !container) {
+      return;
+    }
+
+    if (!label) {
+      gsap.to(indicator, {
+        autoAlpha: 0,
+        duration: immediate ? 0 : 0.2,
+        overwrite: 'auto',
+      });
+      return;
+    }
+
+    const target = itemRefs.current[label];
+    if (!target) {
+      return;
+    }
+
+    const left = target.offsetLeft;
+    const width = target.offsetWidth;
+
+    if (immediate) {
+      gsap.set(indicator, { x: left, width, autoAlpha: 1 });
+    } else {
+      gsap.to(indicator, {
+        x: left,
+        width,
+        autoAlpha: 1,
+        duration: 0.34,
+        ease: BHC_EASE.smooth,
+        overwrite: 'auto',
+      });
+    }
+  }, []);
+
+  // Subtle floating entrance on mount
+  useGSAP(
+    () => {
+      ensureGsapRegistered();
+      const nav = navRef.current;
+      if (!nav) {
+        return;
+      }
+
+      const mm = gsap.matchMedia();
+
+      mm.add('(prefers-reduced-motion: no-preference)', () => {
+        gsap.from(nav, {
+          y: -16,
+          autoAlpha: 0,
+          duration: 0.6,
+          ease: BHC_EASE.smooth,
+          clearProps: 'transform,opacity,visibility',
+        });
+      });
+
+      return () => {
+        mm.revert();
+      };
+    },
+    { scope: navRef }
+  );
+
+  // Keep sliding active pill aligned with route & window resizes
+  useEffect(() => {
+    ensureGsapRegistered();
+    moveIndicatorToLabel(activeItem?.label ?? null, true);
+
+    const handleResize = () => {
+      moveIndicatorToLabel(activeItem?.label ?? null, true);
+    };
+    window.addEventListener('resize', handleResize);
+    return () => {
+      window.removeEventListener('resize', handleResize);
+    };
+  }, [activeItem?.label, moveIndicatorToLabel]);
+
+  // Subtle scroll elevation transition
+  useEffect(() => {
+    const onScroll = () => {
+      const scrolled = window.scrollY > 24;
+      setIsScrolled((prev) => (prev === scrolled ? prev : scrolled));
+    };
+    onScroll();
+    window.addEventListener('scroll', onScroll, { passive: true });
+    return () => {
+      window.removeEventListener('scroll', onScroll);
+    };
+  }, []);
+
+  // Smooth GSAP pop animation for Parent Resources dropdown
+  useEffect(() => {
+    if (!desktopResourcesOpen || !dropdownPanelRef.current) {
+      return;
+    }
+    ensureGsapRegistered();
+
+    const reducedMotion =
+      typeof window !== 'undefined' &&
+      window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+    if (reducedMotion) {
+      return;
+    }
+
+    gsap.fromTo(
+      dropdownPanelRef.current,
+      { y: -8, scale: 0.97, autoAlpha: 0 },
+      { y: 0, scale: 1, autoAlpha: 1, duration: 0.24, ease: BHC_EASE.smooth, overwrite: 'auto' }
+    );
+  }, [desktopResourcesOpen]);
 
   useEffect(() => {
     if (!desktopResourcesOpen) return;
@@ -103,138 +229,180 @@ function NavbarContent({ navItems = defaultNavItems, className = '' }: NavbarPro
   }, [desktopResourcesOpen]);
 
   return (
-    <nav className={`relative z-50 inline-flex w-fit items-center max-lg:w-full ${className}`}>
-      {/* Outer Floating Pill Card */}
-      <div className="w-fit rounded-[20px] border border-[#E8EBE8] bg-white px-4 py-3 xl:p-4 max-lg:w-full max-sm:px-3 max-sm:py-2.5 font-nunito shadow-[0_4px_14px_rgba(38,50,56,0.06)]">
-        <div className="flex items-center gap-1">
-          {/* Desktop Nav Items */}
-          <div className="hidden lg:flex w-fit items-center gap-1 xl:gap-2">
-            <div className="flex items-center gap-0.5 xl:gap-1">
-              {navItems.map((item) => {
-                const isActive = isNavItemActive(item.href, pathname, activeTab);
-                const isParentResources = item.label === 'Parent Resources';
+    <nav ref={navRef} className={`relative z-50 w-full ${className}`}>
+      {/* Frosted Floating Header Shell */}
+      <div
+        className={`w-full rounded-full border font-nunito backdrop-blur-md transition-all duration-300 ${
+          isScrolled
+            ? 'border-[#DCEAE4]/90 bg-white/88 px-3 py-2 shadow-[0_12px_34px_rgba(23,74,77,0.1)] sm:px-5'
+            : 'border-white/80 bg-[#FFFDF8]/68 px-3 py-2 shadow-[0_8px_28px_rgba(23,74,77,0.06)] sm:px-5'
+        } ${mobileMenuOpen ? 'rounded-3xl' : ''}`}
+      >
+        <div className="flex w-full items-center justify-between gap-3">
+          {/* Left Unified Logo */}
+          <div className="flex shrink-0 items-center">
+            <Logo
+              width={44}
+              height={44}
+              showBackdrop={false}
+              className="transition-transform duration-300 hover:scale-105"
+            />
+          </div>
 
-                if (isParentResources) {
-                  return (
-                    <div
-                      key={item.label}
-                      ref={resourcesMenuRef}
-                      onMouseEnter={() => setDesktopResourcesOpen(true)}
-                      onMouseLeave={() => setDesktopResourcesOpen(false)}
-                      className="relative flex items-center"
+          {/* Center Desktop Navigation Links with Sliding GSAP Pill */}
+          <div
+            ref={linksWrapRef}
+            onMouseLeave={() => moveIndicatorToLabel(activeItem?.label ?? null)}
+            className="relative hidden items-center gap-0.5 lg:flex xl:gap-1"
+          >
+            {/* Animated Sliding Pill Indicator */}
+            <span
+              ref={indicatorRef}
+              aria-hidden="true"
+              className="pointer-events-none invisible absolute bottom-0.5 top-0.5 left-0 rounded-full bg-[#E5F2F2]/85 opacity-0"
+            />
+
+            {navItems.map((item) => {
+              const isActive = isNavItemActive(item.href, pathname, activeTab);
+              const isParentResources = item.label === 'Parent Resources';
+
+              if (isParentResources) {
+                return (
+                  <div
+                    key={item.label}
+                    ref={(el) => {
+                      resourcesMenuRef.current = el;
+                      itemRefs.current[item.label] = el;
+                    }}
+                    onMouseEnter={() => {
+                      setDesktopResourcesOpen(true);
+                      moveIndicatorToLabel(item.label);
+                    }}
+                    onMouseLeave={() => setDesktopResourcesOpen(false)}
+                    className="relative z-10 flex items-center"
+                  >
+                    <button
+                      type="button"
+                      aria-expanded={desktopResourcesOpen}
+                      aria-haspopup="menu"
+                      onClick={() => setDesktopResourcesOpen((open) => !open)}
+                      className={`inline-flex shrink-0 cursor-pointer items-center gap-1 whitespace-nowrap rounded-full px-3.5 py-2 text-[14px] font-medium leading-5 tracking-[-0.01em] transition-colors xl:px-4 xl:text-[15px] ${
+                        isActive || desktopResourcesOpen
+                          ? 'text-[#174A4D] font-semibold'
+                          : 'text-[#263238] hover:text-[#174A4D]'
+                      }`}
                     >
-                      <button
-                        type="button"
-                        aria-expanded={desktopResourcesOpen}
-                        aria-haspopup="menu"
-                        onClick={() => setDesktopResourcesOpen((open) => !open)}
-                        className={`inline-flex shrink-0 items-center gap-1 whitespace-nowrap px-2 xl:px-3 py-1.5 text-[14px] xl:text-[16px] font-medium leading-6 tracking-[-0.176px] transition-colors ${
-                          isActive || desktopResourcesOpen
-                            ? 'text-[#2F7D7E]'
-                            : 'text-[#263238] hover:text-[#2F7D7E]'
+                      <span>{item.label}</span>
+                      <ChevronDown
+                        aria-hidden="true"
+                        className={`size-3.5 transition-transform duration-200 ${
+                          desktopResourcesOpen ? 'rotate-180' : ''
                         }`}
+                        strokeWidth={2}
+                      />
+                    </button>
+
+                    {desktopResourcesOpen && (
+                      <div
+                        role="menu"
+                        aria-label="Parent Resource Categories"
+                        className="absolute left-0 top-full z-50 pt-2.5"
                       >
-                        <span>{item.label}</span>
-                        <ChevronDown
-                          aria-hidden="true"
-                          className={`size-3.5 transition-transform duration-200 ${
-                            desktopResourcesOpen ? 'rotate-180' : ''
-                          }`}
-                          strokeWidth={2}
-                        />
-                      </button>
-
-                      {desktopResourcesOpen && (
                         <div
-                          role="menu"
-                          aria-label="Parent Resource Categories"
-                          className="absolute left-0 top-full z-50 pt-2"
+                          ref={dropdownPanelRef}
+                          className="w-76 rounded-2xl border border-[#DCEAE4] bg-white/95 p-2 shadow-[0_18px_44px_rgba(23,74,77,0.14)] backdrop-blur-md"
                         >
-                          <div className="w-76 rounded-2xl border border-[#E8EBE8] bg-white p-2 shadow-[0_12px_28px_rgba(38,50,56,0.12)]">
-                            <Link
-                              role="menuitem"
-                              href="/parent-resources"
-                              onClick={() => setDesktopResourcesOpen(false)}
-                              className={`flex items-center justify-between rounded-xl px-3 py-2 font-nunito text-sm font-semibold transition-colors ${
-                                pathname === '/parent-resources' && !activeCategory
-                                  ? 'bg-[#EDF6F2] text-[#2F7D7E]'
-                                  : 'text-[#263238] hover:bg-[#F4F8F6] hover:text-[#2F7D7E]'
-                              }`}
-                            >
-                              <span>All Parent Resources</span>
-                              <span className="rounded-full bg-[#FCE9E3] px-2 py-0.5 font-manrope text-[10px] font-semibold text-[#614840]">
-                                Free &amp; Paid
-                              </span>
-                            </Link>
+                          <Link
+                            role="menuitem"
+                            href="/parent-resources"
+                            onClick={() => setDesktopResourcesOpen(false)}
+                            className={`flex items-center justify-between rounded-xl px-3 py-2 font-nunito text-sm font-semibold transition-colors ${
+                              pathname === '/parent-resources' && !activeCategory
+                                ? 'bg-[#EDF6F2] text-[#2F7D7E]'
+                                : 'text-[#263238] hover:bg-[#F4F8F6] hover:text-[#2F7D7E]'
+                            }`}
+                          >
+                            <span>All Parent Resources</span>
+                            <span className="rounded-full bg-[#FCE9E3] px-2 py-0.5 font-manrope text-[10px] font-semibold text-[#614840]">
+                              Free &amp; Paid
+                            </span>
+                          </Link>
 
-                            <div className="my-1.5 h-px bg-[#E8EBE8]" />
+                          <div className="my-1.5 h-px bg-[#E8EBE8]" />
 
-                            <div className="flex flex-col gap-0.5">
-                              {PARENT_RESOURCE_CATEGORY_DETAILS.map((category) => {
-                                const isCatActive =
-                                  pathname === '/parent-resources' &&
-                                  activeCategory.toLowerCase() === category.name.toLowerCase();
+                          <div className="flex flex-col gap-0.5">
+                            {PARENT_RESOURCE_CATEGORY_DETAILS.map((category) => {
+                              const isCatActive =
+                                pathname === '/parent-resources' &&
+                                activeCategory.toLowerCase() === category.name.toLowerCase();
 
-                                return (
-                                  <Link
-                                    key={category.name}
-                                    role="menuitem"
-                                    href={getParentResourceCategoryHref(category.name)}
-                                    onClick={() => setDesktopResourcesOpen(false)}
-                                    className={`rounded-xl px-3 py-2 font-manrope text-[13px] font-medium leading-4.5 transition-colors ${
-                                      isCatActive
-                                        ? 'bg-[#EDF6F2] font-semibold text-[#2F7D7E]'
-                                        : 'text-[#263238] hover:bg-[#F4F8F6] hover:text-[#2F7D7E]'
-                                    }`}
-                                  >
-                                    {category.name}
-                                  </Link>
-                                );
-                              })}
-                            </div>
+                              return (
+                                <Link
+                                  key={category.name}
+                                  role="menuitem"
+                                  href={getParentResourceCategoryHref(category.name)}
+                                  onClick={() => setDesktopResourcesOpen(false)}
+                                  className={`rounded-xl px-3 py-2 font-manrope text-[13px] font-medium leading-4.5 transition-colors ${
+                                    isCatActive
+                                      ? 'bg-[#EDF6F2] font-semibold text-[#2F7D7E]'
+                                      : 'text-[#263238] hover:bg-[#F4F8F6] hover:text-[#2F7D7E]'
+                                  }`}
+                                >
+                                  {category.name}
+                                </Link>
+                              );
+                            })}
                           </div>
                         </div>
-                      )}
-                    </div>
-                  );
-                }
-
-                return (
-                  <Link
-                    key={item.label}
-                    href={item.href}
-                    className={`shrink-0 whitespace-nowrap px-2 xl:px-3 py-1.5 text-[14px] xl:text-[16px] font-medium leading-6 tracking-[-0.176px] transition-colors ${
-                      isActive ? 'text-[#2F7D7E]' : 'text-[#263238] hover:text-[#2F7D7E]'
-                    }`}
-                  >
-                    {item.label}
-                  </Link>
+                      </div>
+                    )}
+                  </div>
                 );
-              })}
-            </div>
+              }
 
-            <span aria-hidden="true" className="mx-1.5 xl:mx-2 h-5 w-px bg-[#E8EBE8]" />
+              return (
+                <Link
+                  key={item.label}
+                  ref={(el) => {
+                    itemRefs.current[item.label] = el;
+                  }}
+                  href={item.href}
+                  onMouseEnter={() => moveIndicatorToLabel(item.label)}
+                  className={`relative z-10 shrink-0 whitespace-nowrap rounded-full px-3.5 py-2 text-[14px] font-medium leading-5 tracking-[-0.01em] transition-colors xl:px-4 xl:text-[15px] ${
+                    isActive
+                      ? 'text-[#174A4D] font-semibold'
+                      : 'text-[#263238] hover:text-[#174A4D]'
+                  }`}
+                >
+                  {item.label}
+                </Link>
+              );
+            })}
+          </div>
 
-            {/* Right Utility Actions: Account & Cart */}
-            <div className="flex items-center gap-1 xl:gap-1.5">
+          {/* Right Utility Actions (Desktop) */}
+          <div className="hidden shrink-0 items-center gap-1.5 lg:flex">
+            <MagneticButton strength={5}>
               <Link
                 href={accountHref}
-                className={`inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full px-2.5 xl:px-3 py-1.5 text-[14px] xl:text-[15px] font-medium leading-6 tracking-[-0.176px] transition-colors ${
+                className={`inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full px-3.5 py-2 text-[14px] font-medium leading-5 transition-colors ${
                   isAccountActive
-                    ? 'bg-[#EDF6F2] text-[#2F7D7E]'
-                    : 'text-[#263238] hover:bg-[#F4F8F6] hover:text-[#2F7D7E]'
+                    ? 'bg-[#174A4D] text-white shadow-xs'
+                    : 'text-[#263238] hover:bg-[#E5F2F2]/75 hover:text-[#174A4D]'
                 }`}
               >
                 <User aria-hidden="true" className="size-4 shrink-0" strokeWidth={1.8} />
                 <span>Account</span>
               </Link>
+            </MagneticButton>
 
+            <MagneticButton strength={5}>
               <Link
                 href="/cart"
-                className={`inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full px-2.5 xl:px-3 py-1.5 text-[14px] xl:text-[15px] font-medium leading-6 tracking-[-0.176px] transition-colors ${
+                className={`inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full px-3.5 py-2 text-[14px] font-medium leading-5 transition-colors ${
                   isCartActive
-                    ? 'bg-[#EDF6F2] text-[#2F7D7E]'
-                    : 'text-[#263238] hover:bg-[#F4F8F6] hover:text-[#2F7D7E]'
+                    ? 'bg-[#174A4D] text-white shadow-xs'
+                    : 'border border-[#DCEAE4] bg-white/80 text-[#263238] hover:border-[#2F7D7E]/40 hover:bg-[#EDF6F2] hover:text-[#174A4D]'
                 }`}
               >
                 <ShoppingCart aria-hidden="true" className="size-4 shrink-0" strokeWidth={1.8} />
@@ -245,50 +413,51 @@ function NavbarContent({ navItems = defaultNavItems, className = '' }: NavbarPro
                   </span>
                 )}
               </Link>
-            </div>
+            </MagneticButton>
           </div>
 
-          {/* Mobile Header View */}
-          <div className="flex lg:hidden items-center justify-between w-full pl-1">
-            <Logo width={36} height={36} showBackdrop={false} />
-            <div className="flex items-center gap-1">
-              <Link
-                href={accountHref}
-                aria-label="Account"
-                className={`p-2 max-sm:p-1.5 rounded-lg transition-colors ${
-                  isAccountActive ? 'text-[#2F7D7E]' : 'text-[#263238] hover:text-[#2F7D7E]'
-                }`}
-              >
-                <User aria-hidden="true" className="size-5" strokeWidth={1.8} />
-              </Link>
-              <Link
-                href="/cart"
-                aria-label="Cart"
-                className={`relative p-2 max-sm:p-1.5 rounded-lg transition-colors ${
-                  isCartActive ? 'text-[#2F7D7E]' : 'text-[#263238] hover:text-[#2F7D7E]'
-                }`}
-              >
-                <ShoppingCart aria-hidden="true" className="size-5" strokeWidth={1.8} />
-                {showCartBadge && (
-                  <span className="absolute -right-0.5 -top-0.5 inline-flex size-4 items-center justify-center rounded-full bg-[#2F7D7E] font-nunito text-[10px] font-bold text-white">
-                    {cartCount}
-                  </span>
-                )}
-              </Link>
-              <button
-                onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
-                className="p-2 max-sm:p-1.5 text-[#263238] hover:text-[#2F7D7E] rounded-lg transition-colors focus:outline-hidden"
-                aria-label="Toggle menu"
-              >
-                {mobileMenuOpen ? <X className="w-6 h-6" /> : <Menu className="w-6 h-6" />}
-              </button>
-            </div>
+          {/* Mobile Utility & Menu Controls */}
+          <div className="flex items-center gap-1 lg:hidden">
+            <Link
+              href={accountHref}
+              aria-label="Account"
+              className={`rounded-full p-2 transition-colors ${
+                isAccountActive
+                  ? 'bg-[#E5F2F2] text-[#174A4D]'
+                  : 'text-[#263238] hover:text-[#2F7D7E]'
+              }`}
+            >
+              <User aria-hidden="true" className="size-5" strokeWidth={1.8} />
+            </Link>
+            <Link
+              href="/cart"
+              aria-label="Cart"
+              className={`relative rounded-full p-2 transition-colors ${
+                isCartActive ? 'bg-[#E5F2F2] text-[#174A4D]' : 'text-[#263238] hover:text-[#2F7D7E]'
+              }`}
+            >
+              <ShoppingCart aria-hidden="true" className="size-5" strokeWidth={1.8} />
+              {showCartBadge && (
+                <span className="absolute -right-0.5 -top-0.5 inline-flex size-4 items-center justify-center rounded-full bg-[#2F7D7E] font-nunito text-[10px] font-bold text-white">
+                  {cartCount}
+                </span>
+              )}
+            </Link>
+            <button
+              type="button"
+              onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
+              className="cursor-pointer rounded-full p-2 text-[#263238] transition-colors hover:bg-[#E5F2F2]/70 hover:text-[#174A4D] focus:outline-hidden"
+              aria-label="Toggle menu"
+              aria-expanded={mobileMenuOpen}
+            >
+              {mobileMenuOpen ? <X className="size-5.5" /> : <Menu className="size-5.5" />}
+            </button>
           </div>
         </div>
 
         {/* Mobile Dropdown Drawer */}
         {mobileMenuOpen && (
-          <div className="lg:hidden pt-4 mt-3 max-sm:pt-3 max-sm:mt-2 max-sm:space-y-1 max-h-[calc(100dvh-88px)] overflow-y-auto border-t border-[#e8ebe8] flex flex-col space-y-2 animate-in fade-in slide-in-from-top-2 duration-200">
+          <div className="mt-3 flex max-h-[calc(100dvh-100px)] flex-col space-y-1.5 overflow-y-auto border-t border-[#E8EBE8] pb-2 pt-3 lg:hidden">
             {navItems.map((item) => {
               const isActive = isNavItemActive(item.href, pathname, activeTab);
               if (item.label === 'Parent Resources') {
@@ -297,26 +466,26 @@ function NavbarContent({ navItems = defaultNavItems, className = '' }: NavbarPro
                     <button
                       type="button"
                       onClick={() => setMobileResourcesOpen((open) => !open)}
-                      className={`flex items-center justify-between px-4 py-2 text-[16px] font-medium rounded-md transition-colors ${
+                      className={`flex items-center justify-between rounded-xl px-4 py-2 text-[15px] font-medium transition-colors ${
                         isActive
-                          ? 'text-[#2F7D7E] bg-[#2F7D7E]/10 font-semibold'
-                          : 'text-[#263238] hover:bg-neutral-100 hover:text-[#2F7D7E]'
+                          ? 'bg-[#E5F2F2] font-semibold text-[#174A4D]'
+                          : 'text-[#263238] hover:bg-[#F4F8F6] hover:text-[#174A4D]'
                       }`}
                     >
                       <span>{item.label}</span>
                       <ChevronDown
                         aria-hidden="true"
-                        className={`size-4 transition-transform ${
+                        className={`size-4 transition-transform duration-200 ${
                           mobileResourcesOpen ? 'rotate-180' : ''
                         }`}
                       />
                     </button>
                     {mobileResourcesOpen && (
-                      <div className="ml-4 mt-1 flex flex-col gap-1 border-l border-[#E8EBE8] pl-3">
+                      <div className="ml-4 mt-1 flex flex-col gap-1 border-l border-[#DCEAE4] pl-3">
                         <Link
                           href="/parent-resources"
                           onClick={() => setMobileMenuOpen(false)}
-                          className="rounded-md px-3 py-1.5 font-nunito text-sm font-semibold text-[#2F7D7E] hover:bg-[#F4F8F6]"
+                          className="rounded-lg px-3 py-1.5 font-nunito text-sm font-semibold text-[#2F7D7E] hover:bg-[#F4F8F6]"
                         >
                           All Parent Resources
                         </Link>
@@ -325,7 +494,7 @@ function NavbarContent({ navItems = defaultNavItems, className = '' }: NavbarPro
                             key={category.name}
                             href={getParentResourceCategoryHref(category.name)}
                             onClick={() => setMobileMenuOpen(false)}
-                            className="rounded-md px-3 py-1.5 font-manrope text-[13px] text-[#515B60] hover:bg-[#F4F8F6] hover:text-[#2F7D7E]"
+                            className="rounded-lg px-3 py-1.5 font-manrope text-[13px] text-[#515B60] hover:bg-[#F4F8F6] hover:text-[#2F7D7E]"
                           >
                             {category.name}
                           </Link>
@@ -341,10 +510,10 @@ function NavbarContent({ navItems = defaultNavItems, className = '' }: NavbarPro
                   key={item.label}
                   href={item.href}
                   onClick={() => setMobileMenuOpen(false)}
-                  className={`px-4 py-2 text-[16px] font-medium rounded-md transition-colors ${
+                  className={`rounded-xl px-4 py-2 text-[15px] font-medium transition-colors ${
                     isActive
-                      ? 'text-[#2F7D7E] bg-[#2F7D7E]/10 font-semibold'
-                      : 'text-[#263238] hover:bg-neutral-100 hover:text-[#2F7D7E]'
+                      ? 'bg-[#E5F2F2] font-semibold text-[#174A4D]'
+                      : 'text-[#263238] hover:bg-[#F4F8F6] hover:text-[#174A4D]'
                   }`}
                 >
                   {item.label}
@@ -352,14 +521,14 @@ function NavbarContent({ navItems = defaultNavItems, className = '' }: NavbarPro
               );
             })}
 
-            <div className="mt-2 pt-2 border-t border-[#e8ebe8] flex items-center gap-2">
+            <div className="mt-2 flex items-center gap-2 border-t border-[#E8EBE8] pt-3">
               <Link
                 href={accountHref}
                 onClick={() => setMobileMenuOpen(false)}
-                className={`flex-1 inline-flex items-center justify-center gap-1.5 px-4 py-2 text-[15px] font-medium rounded-full border transition-colors ${
+                className={`inline-flex flex-1 items-center justify-center gap-1.5 rounded-full border px-4 py-2 text-[14px] font-medium transition-colors ${
                   isAccountActive
-                    ? 'border-[#2F7D7E] bg-[#EDF6F2] text-[#2F7D7E]'
-                    : 'border-[#E8EBE8] text-[#263238] hover:bg-[#F4F8F6]'
+                    ? 'border-[#2F7D7E] bg-[#EDF6F2] text-[#174A4D]'
+                    : 'border-[#DCEAE4] text-[#263238] hover:bg-[#F4F8F6]'
                 }`}
               >
                 <User aria-hidden="true" className="size-4" strokeWidth={1.8} />
@@ -368,10 +537,10 @@ function NavbarContent({ navItems = defaultNavItems, className = '' }: NavbarPro
               <Link
                 href="/cart"
                 onClick={() => setMobileMenuOpen(false)}
-                className={`flex-1 inline-flex items-center justify-center gap-1.5 px-4 py-2 text-[15px] font-medium rounded-full border transition-colors ${
+                className={`inline-flex flex-1 items-center justify-center gap-1.5 rounded-full border px-4 py-2 text-[14px] font-medium transition-colors ${
                   isCartActive
-                    ? 'border-[#2F7D7E] bg-[#EDF6F2] text-[#2F7D7E]'
-                    : 'border-[#E8EBE8] text-[#263238] hover:bg-[#F4F8F6]'
+                    ? 'border-[#2F7D7E] bg-[#EDF6F2] text-[#174A4D]'
+                    : 'border-[#DCEAE4] text-[#263238] hover:bg-[#F4F8F6]'
                 }`}
               >
                 <ShoppingCart aria-hidden="true" className="size-4" strokeWidth={1.8} />
