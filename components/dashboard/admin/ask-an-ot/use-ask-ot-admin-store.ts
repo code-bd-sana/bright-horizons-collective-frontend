@@ -27,6 +27,12 @@ type AskOtAdminState = {
   toggleDraftRecommendation: (questionId: string, recommendation: WebsiteRecommendation) => void;
   removeDraftRecommendation: (questionId: string, recommendationId: string) => void;
   sendQuestionReply: (orderId: string, questionId: string, senderName?: string) => void;
+  sendCaregiverReply: (
+    orderId: string,
+    questionId: string,
+    body: string,
+    caregiverName?: string
+  ) => void;
   updateOrderStatus: (orderId: string, status: AskOtOrderStatus) => void;
 };
 
@@ -104,6 +110,35 @@ export const useAskOtAdminStore = create<AskOtAdminState>((set) => ({
             ...order,
             status: 'REPLIED',
             repliedAt: now,
+            questions: order.questions.map((q) =>
+              q.id !== questionId ? q : { ...q, messages: [...q.messages, newMessage] }
+            ),
+          };
+        }),
+      };
+    }),
+
+  sendCaregiverReply: (orderId, questionId, body, caregiverName) =>
+    set((state) => {
+      const trimmed = body.trim();
+      if (!trimmed) return state;
+
+      const now = new Date().toISOString();
+
+      return {
+        orders: state.orders.map((order) => {
+          if (order.id !== orderId) return order;
+          const newMessage: AskOtThreadMessage = {
+            id: `msg-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+            senderRole: 'USER',
+            senderName: caregiverName || `${order.caregiverFirstName} (Caregiver)`,
+            body: trimmed,
+            recommendations: [],
+            createdAt: now,
+          };
+          return {
+            ...order,
+            status: 'PENDING_REPLY',
             questions: order.questions.map((q) =>
               q.id !== questionId ? q : { ...q, messages: [...q.messages, newMessage] }
             ),
