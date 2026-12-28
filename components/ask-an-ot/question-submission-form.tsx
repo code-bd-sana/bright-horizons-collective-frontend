@@ -12,6 +12,7 @@ import {
 
 type QuestionSubmissionFormProps = {
   purchasedPackage: QuestionPackage;
+  orderNumber?: string;
   caregiverFirstName: string;
   email: string;
   childAgeRange: string;
@@ -19,6 +20,7 @@ type QuestionSubmissionFormProps = {
   medicalHistory: string;
   questions: string[];
   agreedToTerms: boolean;
+  isSubmitting?: boolean;
   onCaregiverFirstNameChange: (value: string) => void;
   onEmailChange: (value: string) => void;
   onChildAgeRangeChange: (value: string) => void;
@@ -26,12 +28,12 @@ type QuestionSubmissionFormProps = {
   onMedicalHistoryChange: (value: string) => void;
   onQuestionChange: (index: number, value: string) => void;
   onAgreedToTermsChange: (checked: boolean) => void;
-  onBack: () => void;
   onSubmit: (event: FormEvent<HTMLFormElement>) => void;
 };
 
 export function QuestionSubmissionForm({
   purchasedPackage,
+  orderNumber,
   caregiverFirstName,
   email,
   childAgeRange,
@@ -39,6 +41,7 @@ export function QuestionSubmissionForm({
   medicalHistory,
   questions,
   agreedToTerms,
+  isSubmitting = false,
   onCaregiverFirstNameChange,
   onEmailChange,
   onChildAgeRangeChange,
@@ -46,7 +49,6 @@ export function QuestionSubmissionForm({
   onMedicalHistoryChange,
   onQuestionChange,
   onAgreedToTermsChange,
-  onBack,
   onSubmit,
 }: QuestionSubmissionFormProps) {
   return (
@@ -67,6 +69,12 @@ export function QuestionSubmissionForm({
         </div>
 
         <div className="inline-flex w-fit items-center gap-2 rounded-full bg-white px-4 py-1.5 font-nunito text-xs font-semibold text-[#174A4D] shadow-2xs">
+          {orderNumber && (
+            <>
+              <span>Order #{orderNumber}</span>
+              <span className="text-[#ACCBCB]">•</span>
+            </>
+          )}
           <span>{purchasedPackage.title}</span>
           <span className="text-[#ACCBCB]">•</span>
           <span>${purchasedPackage.price.toFixed(2)}</span>
@@ -153,11 +161,16 @@ export function QuestionSubmissionForm({
           </span>
           <textarea
             rows={3}
+            maxLength={2000}
             value={medicalHistory}
             onChange={(e) => onMedicalHistoryChange(e.target.value)}
             placeholder="Share any relevant developmental history, sensory preferences, diagnoses, or therapy goals..."
             className="rounded-xl border border-[#DCE8E4] bg-[#FDFDFC] p-3.5 font-manrope text-sm leading-relaxed text-[#263238] outline-none transition-colors placeholder:text-[#9AA3A6] focus:border-[#2F7D7E] focus:bg-white"
           />
+          <span className="font-manrope text-xs text-[#607077]">
+            For your family&apos;s privacy, please do not enter full names, dates of birth, SSNs,
+            insurance IDs, or home addresses.
+          </span>
         </label>
 
         <div className="mt-7 space-y-4 border-t border-[#F1F4F2] pt-6">
@@ -218,18 +231,18 @@ export function QuestionSubmissionForm({
         </label>
 
         <div className="mt-6 flex flex-col-reverse gap-3 sm:flex-row sm:items-center sm:justify-end">
-          <button
-            type="button"
-            onClick={onBack}
-            className="inline-flex h-12 items-center justify-center rounded-full border border-[#DCE8E4] bg-white px-6 font-nunito text-sm font-semibold text-[#515B60] transition-colors hover:bg-[#F4F8F6] cursor-pointer"
+          <Link
+            href="/dashboard/ask-an-ot"
+            className="inline-flex h-12 items-center justify-center rounded-full border border-[#DCE8E4] bg-white px-6 font-nunito text-sm font-semibold text-[#515B60] transition-colors hover:bg-[#F4F8F6]"
           >
-            Back
-          </button>
+            Save for Later in Dashboard
+          </Link>
           <button
             type="submit"
-            className="inline-flex h-12 items-center justify-center gap-2 rounded-full bg-[#2F7D7E] px-8 font-nunito text-sm font-semibold text-white shadow-sm transition-colors hover:bg-[#174A4D] cursor-pointer"
+            disabled={isSubmitting}
+            className="inline-flex h-12 items-center justify-center gap-2 rounded-full bg-[#2F7D7E] px-8 font-nunito text-sm font-semibold text-white shadow-sm transition-colors hover:bg-[#174A4D] disabled:cursor-not-allowed disabled:opacity-60 cursor-pointer"
           >
-            <span>Submit My Questions</span>
+            <span>{isSubmitting ? 'Submitting Questions...' : 'Submit My Questions'}</span>
             <ArrowRight aria-hidden="true" className="size-4" />
           </button>
         </div>

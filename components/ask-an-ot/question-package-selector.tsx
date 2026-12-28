@@ -7,6 +7,7 @@ import type { QuestionPackage } from '@/components/ask-an-ot/ask-an-ot-data';
 type QuestionPackageSelectorProps = {
   packages: QuestionPackage[];
   selectedPackage: QuestionPackage;
+  isSubmitting?: boolean;
   onSelectPackage: (id: string) => void;
   onBuyNow: () => void;
 };
@@ -14,6 +15,7 @@ type QuestionPackageSelectorProps = {
 export function QuestionPackageSelector({
   packages,
   selectedPackage,
+  isSubmitting = false,
   onSelectPackage,
   onBuyNow,
 }: QuestionPackageSelectorProps) {
@@ -189,10 +191,15 @@ export function QuestionPackageSelector({
         <div className="mt-5 flex flex-col gap-3">
           <button
             type="button"
+            disabled={isSubmitting || selectedPackage.eligible === false}
             onClick={onBuyNow}
-            className="inline-flex h-12 w-full items-center justify-center gap-2 rounded-full bg-[#2F7D7E] px-6 font-nunito text-sm font-semibold text-white shadow-sm transition-colors hover:bg-[#174A4D] cursor-pointer"
+            className="inline-flex h-12 w-full items-center justify-center gap-2 rounded-full bg-[#2F7D7E] px-6 font-nunito text-sm font-semibold text-white shadow-sm transition-colors hover:bg-[#174A4D] disabled:cursor-not-allowed disabled:opacity-60 cursor-pointer"
           >
-            <span>Buy Now — ${selectedPackage.price.toFixed(2)}</span>
+            <span>
+              {isSubmitting
+                ? 'Redirecting to Checkout...'
+                : `Buy Now — $${selectedPackage.price.toFixed(2)}`}
+            </span>
             <ArrowRight aria-hidden="true" className="size-4" />
           </button>
         </div>

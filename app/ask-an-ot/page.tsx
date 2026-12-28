@@ -1,4 +1,5 @@
 import type { Metadata } from 'next';
+import { Suspense } from 'react';
 
 import { AskAnOtPage } from '@/components/ask-an-ot/ask-an-ot-page';
 
@@ -9,5 +10,15 @@ export const metadata: Metadata = {
 };
 
 export default function AskAnOtRoute() {
-  return <AskAnOtPage />;
+  return (
+    <Suspense
+      fallback={
+        <div className="flex min-h-[60vh] items-center justify-center bg-[#FDFDFC] px-4 font-manrope text-sm text-[#607077]">
+          Loading Ask an OT...
+        </div>
+      }
+    >
+      <AskAnOtPage />
+    </Suspense>
+  );
 }

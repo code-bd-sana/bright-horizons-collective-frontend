@@ -1,10 +1,13 @@
 'use client';
 
-import { CheckCircle2 } from 'lucide-react';
+import { ArrowRight, CheckCircle2 } from 'lucide-react';
+import Link from 'next/link';
 
 import type { QuestionPackage } from '@/components/ask-an-ot/ask-an-ot-data';
 
 type QuestionSubmittedCardProps = {
+  orderId?: string;
+  orderNumber?: string;
   caregiverFirstName: string;
   email: string;
   childAgeRange: string;
@@ -15,6 +18,8 @@ type QuestionSubmittedCardProps = {
 };
 
 export function QuestionSubmittedCard({
+  orderId,
+  orderNumber,
   caregiverFirstName,
   email,
   childAgeRange,
@@ -23,6 +28,8 @@ export function QuestionSubmittedCard({
   questions,
   onStartOver,
 }: QuestionSubmittedCardProps) {
+  const conversationHref = orderId ? `/dashboard/ask-an-ot/${orderId}` : '/dashboard/ask-an-ot';
+
   return (
     <div className="mx-auto max-w-2xl rounded-3xl border border-[#CFE3DC] bg-white p-6 text-center shadow-[0_8px_28px_rgba(23,74,77,0.08)] sm:p-10">
       <div className="mx-auto flex size-16 items-center justify-center rounded-2xl bg-[#E3F7EC] text-[#16643B]">
@@ -32,11 +39,17 @@ export function QuestionSubmittedCard({
       <h3 className="mt-5 font-nunito text-2xl font-bold text-[#263238]">
         Your questions have been submitted!
       </h3>
+      {orderNumber && (
+        <p className="mt-1 font-nunito text-xs font-bold uppercase tracking-wider text-[#2F7D7E]">
+          Order #{orderNumber}
+        </p>
+      )}
       <p className="mt-2 font-manrope text-sm leading-relaxed text-[#607077] sm:text-base">
         Thank you, <span className="font-semibold text-[#263238]">{caregiverFirstName}</span>. A
         pediatric occupational therapist will review your {purchasedPackage.questionCount}{' '}
-        {purchasedPackage.questionCount === 1 ? 'question' : 'questions'} and send your educational
-        response to <span className="font-semibold text-[#263238]">{email}</span>.
+        {purchasedPackage.questionCount === 1 ? 'question' : 'questions'}. We will email a secure
+        notification link to <span className="font-semibold text-[#263238]">{email}</span> when your
+        response is ready.
       </p>
 
       <div className="mt-6 rounded-2xl border border-[#E8EBE8] bg-[#F8FAF9] p-4 text-left sm:p-5">
@@ -60,13 +73,22 @@ export function QuestionSubmittedCard({
         </ul>
       </div>
 
-      <button
-        type="button"
-        onClick={onStartOver}
-        className="mt-7 inline-flex h-11 items-center justify-center rounded-full bg-[#2F7D7E] px-7 font-nunito text-sm font-semibold text-white transition-colors hover:bg-[#174A4D] cursor-pointer"
-      >
-        Back to Question Packages
-      </button>
+      <div className="mt-7 flex flex-col justify-center gap-3 sm:flex-row">
+        <Link
+          href={conversationHref}
+          className="inline-flex h-11 items-center justify-center gap-2 rounded-full bg-[#2F7D7E] px-7 font-nunito text-sm font-semibold text-white transition-colors hover:bg-[#174A4D]"
+        >
+          <span>View My Conversation in Dashboard</span>
+          <ArrowRight aria-hidden="true" className="size-4" />
+        </Link>
+        <button
+          type="button"
+          onClick={onStartOver}
+          className="inline-flex h-11 items-center justify-center rounded-full border border-[#DCE8E4] bg-white px-6 font-nunito text-sm font-semibold text-[#515B60] transition-colors hover:bg-[#F4F8F6] cursor-pointer"
+        >
+          Back to Question Packages
+        </button>
+      </div>
     </div>
   );
 }
