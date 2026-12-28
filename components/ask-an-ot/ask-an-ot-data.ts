@@ -1,7 +1,10 @@
 import { CheckCircle2, ClipboardList, MessageCircleQuestion, type LucideIcon } from 'lucide-react';
 
+export type AskOtPackageCode = 'INTRO_2' | 'SINGLE_1' | 'BUNDLE_3' | 'BUNDLE_5';
+
 export type QuestionPackage = {
   id: string;
+  code: AskOtPackageCode;
   title: string;
   subtitle: string;
   questionCount: number;
@@ -9,6 +12,8 @@ export type QuestionPackage = {
   perQuestionText: string;
   badge?: string;
   badgeTone?: 'intro' | 'popular';
+  introOnlyOncePerCustomer?: boolean;
+  eligible?: boolean;
   highlights: string[];
 };
 
@@ -27,6 +32,7 @@ export type HowItWorksStep = {
 export const QUESTION_PACKAGES: QuestionPackage[] = [
   {
     id: 'intro-2',
+    code: 'INTRO_2',
     title: 'First 2 questions',
     subtitle: 'Introductory offer - once per customer',
     questionCount: 2,
@@ -34,6 +40,8 @@ export const QUESTION_PACKAGES: QuestionPackage[] = [
     perQuestionText: '$1.00 per question',
     badge: 'Introductory Offer',
     badgeTone: 'intro',
+    introOnlyOncePerCustomer: true,
+    eligible: true,
     highlights: [
       'Great way to try Ask an OT for the first time',
       'Ask up to 2 child development questions',
@@ -42,11 +50,14 @@ export const QUESTION_PACKAGES: QuestionPackage[] = [
   },
   {
     id: 'single-1',
+    code: 'SINGLE_1',
     title: '1 question',
     subtitle: 'Individual question',
     questionCount: 1,
     price: 4.99,
     perQuestionText: '$4.99 per question',
+    introOnlyOncePerCustomer: false,
+    eligible: true,
     highlights: [
       'Focused guidance for one specific concern',
       'Practical strategies tailored to your child’s age',
@@ -55,6 +66,7 @@ export const QUESTION_PACKAGES: QuestionPackage[] = [
   },
   {
     id: 'bundle-3',
+    code: 'BUNDLE_3',
     title: '3 questions',
     subtitle: 'Multiple parenting concerns',
     questionCount: 3,
@@ -62,6 +74,8 @@ export const QUESTION_PACKAGES: QuestionPackage[] = [
     perQuestionText: '$3.33 per question',
     badge: 'Most Popular',
     badgeTone: 'popular',
+    introOnlyOncePerCustomer: false,
+    eligible: true,
     highlights: [
       'Ideal for connecting routines, sensory & play goals',
       'Save 33% compared to individual questions',
@@ -70,11 +84,14 @@ export const QUESTION_PACKAGES: QuestionPackage[] = [
   },
   {
     id: 'bundle-5',
+    code: 'BUNDLE_5',
     title: '5 questions',
     subtitle: 'Additional support',
     questionCount: 5,
     price: 14.99,
     perQuestionText: '$3.00 per question',
+    introOnlyOncePerCustomer: false,
+    eligible: true,
     highlights: [
       'Best option for comprehensive home support',
       'Save 40% compared to individual questions',

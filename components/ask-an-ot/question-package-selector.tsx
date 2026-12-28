@@ -27,15 +27,18 @@ export function QuestionPackageSelector({
       >
         {packages.map((pkg) => {
           const isSelected = pkg.id === selectedPackage.id;
+          const isIneligible = pkg.eligible === false;
 
           return (
             <label
               key={pkg.id}
               htmlFor={`package-${pkg.id}`}
-              className={`group relative flex cursor-pointer flex-col justify-between rounded-3xl border bg-white p-5 transition-all duration-200 sm:p-6 ${
-                isSelected
-                  ? 'border-[#2F7D7E] ring-2 ring-[#2F7D7E]/25 shadow-[0_10px_28px_rgba(47,125,126,0.12)]'
-                  : 'border-[#E8EBE8] shadow-[0_2px_12px_rgba(23,74,77,0.04)] hover:-translate-y-0.5 hover:border-[#ACCBCB] hover:shadow-[0_8px_22px_rgba(23,74,77,0.08)]'
+              className={`group relative flex flex-col justify-between rounded-3xl border bg-white p-5 transition-all duration-200 sm:p-6 ${
+                isIneligible
+                  ? 'cursor-not-allowed border-[#E8EBE8] opacity-60'
+                  : isSelected
+                    ? 'cursor-pointer border-[#2F7D7E] ring-2 ring-[#2F7D7E]/25 shadow-[0_10px_28px_rgba(47,125,126,0.12)]'
+                    : 'cursor-pointer border-[#E8EBE8] shadow-[0_2px_12px_rgba(23,74,77,0.04)] hover:-translate-y-0.5 hover:border-[#ACCBCB] hover:shadow-[0_8px_22px_rgba(23,74,77,0.08)]'
               }`}
             >
               <input
@@ -44,7 +47,10 @@ export function QuestionPackageSelector({
                 name="ask-ot-question-package"
                 value={pkg.id}
                 checked={isSelected}
-                onChange={() => onSelectPackage(pkg.id)}
+                disabled={isIneligible}
+                onChange={() => {
+                  if (!isIneligible) onSelectPackage(pkg.id);
+                }}
                 className="sr-only"
               />
 
@@ -117,12 +123,18 @@ export function QuestionPackageSelector({
 
               <div
                 className={`mt-5 rounded-xl px-3 py-2 text-center font-nunito text-xs font-semibold transition-colors ${
-                  isSelected
-                    ? 'bg-[#EDF6F2] text-[#174A4D]'
-                    : 'bg-[#F8FAF9] text-[#607077] group-hover:bg-[#EDF6F2]/60 group-hover:text-[#174A4D]'
+                  isIneligible
+                    ? 'bg-[#F4F5F4] text-[#8A9499]'
+                    : isSelected
+                      ? 'bg-[#EDF6F2] text-[#174A4D]'
+                      : 'bg-[#F8FAF9] text-[#607077] group-hover:bg-[#EDF6F2]/60 group-hover:text-[#174A4D]'
                 }`}
               >
-                {isSelected ? 'Selected Package' : 'Select This Package'}
+                {isIneligible
+                  ? 'Intro Offer Already Used'
+                  : isSelected
+                    ? 'Selected Package'
+                    : 'Select This Package'}
               </div>
             </label>
           );

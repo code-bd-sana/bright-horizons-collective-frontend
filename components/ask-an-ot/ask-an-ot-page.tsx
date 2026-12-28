@@ -1,11 +1,13 @@
 'use client';
 
+import { useQuery } from '@tanstack/react-query';
 import { ArrowLeft, Check } from 'lucide-react';
-import { type FormEvent, useRef, useState } from 'react';
+import { type FormEvent, useMemo, useRef, useState } from 'react';
 import { toast } from 'sonner';
 
 import {
   QUESTION_PACKAGES,
+  type AskOtPackageCode,
   type FlowStep,
   type QuestionPackage,
 } from '@/components/ask-an-ot/ask-an-ot-data';
@@ -14,9 +16,61 @@ import { AskAnOtHowItWorks } from '@/components/ask-an-ot/ask-an-ot-how-it-works
 import { QuestionPackageSelector } from '@/components/ask-an-ot/question-package-selector';
 import { QuestionSubmissionForm } from '@/components/ask-an-ot/question-submission-form';
 import { QuestionSubmittedCard } from '@/components/ask-an-ot/question-submitted-card';
+import { browserApi } from '@/services/api/client/browser-client';
+
+type BackendPackage = {
+  code: AskOtPackageCode;
+  title: string;
+  subtitle: string;
+  questionCount: number;
+  priceUsd: number;
+  perQuestionText: string;
+  badge?: string;
+  badgeTone?: 'intro' | 'popular';
+  introOnlyOncePerCustomer?: boolean;
+  eligible?: boolean;
+  highlights: string[];
+};
+
+const CODE_TO_UI_ID: Record<AskOtPackageCode, string> = {
+  INTRO_2: 'intro-2',
+  SINGLE_1: 'single-1',
+  BUNDLE_3: 'bundle-3',
+  BUNDLE_5: 'bundle-5',
+};
 
 export function AskAnOtPage() {
   const stepSectionRef = useRef<HTMLElement>(null);
+
+  const catalogQuery = useQuery({
+    queryKey: ['ask-an-ot', 'packages'],
+    queryFn: async () => {
+      const response = await browserApi.get('/ask-an-ot/packages');
+      const payload = response.data?.data ?? response.data;
+      const list = Array.isArray(payload?.packages) ? (payload.packages as BackendPackage[]) : [];
+      return list.map<QuestionPackage>((pkg) => ({
+        id: CODE_TO_UI_ID[pkg.code] ?? pkg.code.toLowerCase(),
+        code: pkg.code,
+        title: pkg.title,
+        subtitle: pkg.subtitle,
+        questionCount: pkg.questionCount,
+        price: Number(pkg.priceUsd),
+        perQuestionText: pkg.perQuestionText,
+        badge: pkg.badge,
+        badgeTone: pkg.badgeTone,
+        introOnlyOncePerCustomer: pkg.introOnlyOncePerCustomer,
+        eligible: pkg.eligible ?? true,
+        highlights: pkg.highlights ?? [],
+      }));
+    },
+    retry: 1,
+  });
+
+  const packages = useMemo(
+    () =>
+      catalogQuery.data && catalogQuery.data.length > 0 ? catalogQuery.data : QUESTION_PACKAGES,
+    [catalogQuery.data]
+  );
 
   const [flowStep, setFlowStep] = useState<FlowStep>('select');
   const [selectedId, setSelectedId] = useState<string>(QUESTION_PACKAGES[0].id);
@@ -30,8 +84,11 @@ export function AskAnOtPage() {
   const [questions, setQuestions] = useState<string[]>(['', '']);
   const [agreedToTerms, setAgreedToTerms] = useState(false);
 
-  const selectedPackage =
-    QUESTION_PACKAGES.find((pkg) => pkg.id === selectedId) ?? QUESTION_PACKAGES[0];
+  const selectedPackage = useMemo(() => {
+    const matched = packages.find((pkg) => pkg.id === selectedId);
+    if (matched && matched.eligible !== false) return matched;
+    return packages.find((pkg) => pkg.eligible !== false) ?? packages[0];
+  }, [packages, selectedId]);
 
   const scrollToStepSection = () => {
     stepSectionRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
@@ -150,7 +207,7 @@ export function AskAnOtPage() {
 
           {flowStep === 'select' && (
             <QuestionPackageSelector
-              packages={QUESTION_PACKAGES}
+              packages={packages}
               selectedPackage={selectedPackage}
               onSelectPackage={setSelectedId}
               onBuyNow={handleBuyNow}
