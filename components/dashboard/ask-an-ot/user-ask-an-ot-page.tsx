@@ -1,10 +1,12 @@
 'use client';
 
 import {
+  AlertCircle,
   ArrowRight,
   ArrowUpRight,
   CheckCircle2,
   Clock,
+  Loader2,
   MessageCircleQuestion,
   Plus,
   Search,
@@ -14,80 +16,58 @@ import {
 import Link from 'next/link';
 import { useMemo, useState } from 'react';
 
-import type { AskOtOrderSubmission } from '@/components/dashboard/admin/ask-an-ot/ask-an-ot-admin-data';
-import { useAskOtAdminStore } from '@/components/dashboard/admin/ask-an-ot/use-ask-ot-admin-store';
+import {
+  ASK_OT_ORDER_STATUS_META,
+  formatAskOtDate,
+} from '@/components/dashboard/admin/ask-an-ot/ask-an-ot-ui';
+import { useMyAskOtOrders } from '@/features/ask-an-ot';
 
-type StatusFilter = 'ALL' | 'REPLIED' | 'WAITING';
-
-function formatPurchaseDate(dateStr: string): string {
-  const date = new Date(dateStr);
-  if (Number.isNaN(date.getTime())) return dateStr;
-  return date.toLocaleDateString('en-US', {
-    month: 'short',
-    day: 'numeric',
-    year: 'numeric',
-  });
-}
-
-function getOrderThreadSummary(order: AskOtOrderSubmission) {
-  let adminReplies = 0;
-  let userFollowUps = 0;
-  let recommendations = 0;
-  let answeredQuestions = 0;
-
-  for (const q of order.questions) {
-    const qAdminReplies = q.messages.filter((m) => m.senderRole === 'ADMIN');
-    const qUserReplies = q.messages.filter((m) => m.senderRole === 'USER');
-    adminReplies += qAdminReplies.length;
-    userFollowUps += qUserReplies.length;
-    if (qAdminReplies.length > 0) answeredQuestions += 1;
-    for (const msg of q.messages) {
-      recommendations += msg.recommendations.length;
-    }
-  }
-
-  return {
-    adminReplies,
-    userFollowUps,
-    recommendations,
-    answeredQuestions,
-    hasOtReply: adminReplies > 0,
-  };
-}
+type StatusFilter = 'ALL' | 'REPLIED' | 'WAITING' | 'CLOSED';
 
 export function UserAskAnOtPage() {
-  const orders = useAskOtAdminStore((state) => state.orders);
+  const ordersQuery = useMyAskOtOrders();
   const [statusFilter, setStatusFilter] = useState<StatusFilter>('ALL');
   const [searchQuery, setSearchQuery] = useState('');
+
+  const orders = useMemo(() => ordersQuery.data ?? [], [ordersQuery.data]);
 
   const metrics = useMemo(() => {
     const totalOrders = orders.length;
     let repliedOrders = 0;
     let awaitingOrders = 0;
-    let totalRecommendations = 0;
+    let remainingSlots = 0;
 
     for (const order of orders) {
-      const summary = getOrderThreadSummary(order);
-      if (summary.hasOtReply && order.status === 'REPLIED') repliedOrders += 1;
-      else awaitingOrders += 1;
-      totalRecommendations += summary.recommendations;
+      if (order.status === 'REPLIED' || order.status === 'CLOSED') {
+        repliedOrders += 1;
+      } else {
+        awaitingOrders += 1;
+      }
+      remainingSlots += order.quotaSummary.remainingCount;
     }
 
-    return { totalOrders, repliedOrders, awaitingOrders, totalRecommendations };
+    return { totalOrders, repliedOrders, awaitingOrders, remainingSlots };
   }, [orders]);
 
   const filteredOrders = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
     return orders.filter((order) => {
-      const summary = getOrderThreadSummary(order);
-      if (statusFilter === 'REPLIED' && !summary.hasOtReply) return false;
-      if (statusFilter === 'WAITING' && order.status === 'REPLIED') return false;
+      if (statusFilter === 'REPLIED' && order.status !== 'REPLIED') return false;
+      if (
+        statusFilter === 'WAITING' &&
+        order.status !== 'AWAITING_SUBMISSION' &&
+        order.status !== 'PENDING_REPLY' &&
+        order.status !== 'IN_REVIEW'
+      ) {
+        return false;
+      }
+      if (statusFilter === 'CLOSED' && order.status !== 'CLOSED') return false;
 
       if (!q) return true;
       const haystack = [
         order.orderNumber,
         order.packageTitle,
-        order.childAgeRange,
+        order.childAgeRange ?? '',
         ...order.questions.map((item) => item.questionText),
         ...order.questions.flatMap((item) => item.messages.map((m) => m.body)),
       ]
@@ -142,18 +122,18 @@ export function UserAskAnOtPage() {
         </div>
 
         <div className="rounded-2xl border border-[#E8EBE8] bg-white p-4 shadow-[0_1px_4px_rgba(23,74,77,0.03)] sm:p-5">
-          <span className="font-manrope text-xs font-medium text-[#7D8488]">Awaiting Reply</span>
+          <span className="font-manrope text-xs font-medium text-[#7D8488]">
+            Pending / In Review
+          </span>
           <p className="mt-1.5 font-nunito text-2xl font-bold text-[#EA7B33]">
             {metrics.awaitingOrders}
           </p>
         </div>
 
         <div className="rounded-2xl border border-[#E8EBE8] bg-white p-4 shadow-[0_1px_4px_rgba(23,74,77,0.03)] sm:p-5">
-          <span className="font-manrope text-xs font-medium text-[#7D8488]">
-            OT Recommendations
-          </span>
+          <span className="font-manrope text-xs font-medium text-[#7D8488]">Remaining Slots</span>
           <p className="mt-1.5 font-nunito text-2xl font-bold text-[#2F7D7E]">
-            {metrics.totalRecommendations}
+            {metrics.remainingSlots}
           </p>
         </div>
       </div>
@@ -164,8 +144,9 @@ export function UserAskAnOtPage() {
           {(
             [
               { value: 'ALL', label: 'All Threads' },
-              { value: 'REPLIED', label: 'Has OT Reply' },
+              { value: 'REPLIED', label: 'OT Replied' },
               { value: 'WAITING', label: 'Awaiting OT' },
+              { value: 'CLOSED', label: 'Closed' },
             ] as const
           ).map((item) => {
             const active = statusFilter === item.value;
@@ -199,8 +180,25 @@ export function UserAskAnOtPage() {
         </div>
       </div>
 
-      {/* Threads List */}
-      {filteredOrders.length === 0 ? (
+      {/* Loading / Error / Empty / List */}
+      {ordersQuery.isLoading ? (
+        <div className="flex flex-col items-center justify-center rounded-3xl border border-[#E8EBE8] bg-white px-6 py-16 text-center">
+          <Loader2 className="size-8 animate-spin text-[#2F7D7E]" />
+          <p className="mt-3 font-manrope text-sm text-[#607077]">
+            Loading your Ask an OT history...
+          </p>
+        </div>
+      ) : ordersQuery.isError ? (
+        <div className="flex flex-col items-center justify-center rounded-3xl border border-[#F5C2C0] bg-white px-6 py-14 text-center">
+          <AlertCircle className="size-8 text-[#B24B4B]" />
+          <h2 className="mt-3 font-nunito text-lg font-semibold text-[#263238]">
+            Unable to load Ask an OT history
+          </h2>
+          <p className="mt-1 font-manrope text-sm text-[#607077]">
+            Please try refreshing this page in a moment.
+          </p>
+        </div>
+      ) : filteredOrders.length === 0 ? (
         <div className="flex flex-col items-center justify-center rounded-3xl border border-dashed border-[#ACCBCB] bg-white px-6 py-16 text-center">
           <div className="flex size-16 items-center justify-center rounded-2xl bg-[#EDF6F2] text-[#2F7D7E]">
             <MessageCircleQuestion className="size-8" />
@@ -223,8 +221,9 @@ export function UserAskAnOtPage() {
       ) : (
         <div className="grid grid-cols-1 gap-5 lg:grid-cols-2">
           {filteredOrders.map((order) => {
-            const summary = getOrderThreadSummary(order);
-            const isComplete = order.status === 'REPLIED';
+            const { quotaSummary } = order;
+            const statusMeta = ASK_OT_ORDER_STATUS_META[order.status];
+            const needsIntake = order.status === 'AWAITING_SUBMISSION';
 
             return (
               <article
@@ -239,26 +238,20 @@ export function UserAskAnOtPage() {
                         Order #{order.orderNumber}
                       </span>
                       <span className="font-manrope text-xs text-[#7D8488]">
-                        {formatPurchaseDate(order.purchasedAt)}
+                        {formatAskOtDate(order.createdAt)}
                       </span>
                     </div>
 
-                    {isComplete ? (
-                      <span className="inline-flex items-center gap-1 rounded-full bg-[#E3F7EC] px-3 py-1 font-manrope text-xs font-semibold text-[#16643B]">
+                    <span
+                      className={`inline-flex items-center gap-1 rounded-full px-3 py-1 font-manrope text-xs font-semibold ${statusMeta.badgeClass}`}
+                    >
+                      {order.status === 'REPLIED' ? (
                         <CheckCircle2 className="size-3.5" />
-                        OT Replied
-                      </span>
-                    ) : summary.hasOtReply ? (
-                      <span className="inline-flex items-center gap-1 rounded-full bg-[#EFF6FF] px-3 py-1 font-manrope text-xs font-semibold text-[#2563EB]">
+                      ) : (
                         <Clock className="size-3.5" />
-                        Follow-up Sent
-                      </span>
-                    ) : (
-                      <span className="inline-flex items-center gap-1 rounded-full bg-[#FFF7ED] px-3 py-1 font-manrope text-xs font-semibold text-[#EA7B33]">
-                        <Clock className="size-3.5" />
-                        Awaiting OT Reply
-                      </span>
-                    )}
+                      )}
+                      {statusMeta.label}
+                    </span>
                   </div>
 
                   {/* Package & Child Details */}
@@ -267,24 +260,41 @@ export function UserAskAnOtPage() {
                       {order.packageTitle}
                     </h2>
                     <span className="font-nunito text-base font-bold text-[#2F7D7E]">
-                      ${order.amountPaid.toFixed(2)}
+                      ${Number(order.amountPaid).toFixed(2)}
                     </span>
                   </div>
 
-                  <div className="mt-2 flex flex-wrap gap-1.5">
-                    <span className="rounded-full bg-[#F4F8F6] px-2.5 py-0.5 font-nunito text-[11px] font-medium text-[#515B60]">
-                      Child: {order.childAgeRange}
+                  {/* Quota Pills */}
+                  <div className="mt-2.5 flex flex-wrap gap-1.5">
+                    <span className="rounded-full bg-[#F4F8F6] px-2.5 py-0.5 font-nunito text-[11px] font-semibold text-[#174A4D]">
+                      Purchased: {quotaSummary.purchasedCount}
                     </span>
-                    <span className="rounded-full bg-[#F4F8F6] px-2.5 py-0.5 font-nunito text-[11px] font-medium text-[#515B60]">
-                      {order.stateOfResidence}
+                    <span className="rounded-full bg-[#F4F8F6] px-2.5 py-0.5 font-nunito text-[11px] font-semibold text-[#515B60]">
+                      Submitted: {quotaSummary.submittedCount}
                     </span>
+                    <span className="rounded-full bg-[#E3F7EC] px-2.5 py-0.5 font-nunito text-[11px] font-semibold text-[#16643B]">
+                      Answered: {quotaSummary.answeredCount}
+                    </span>
+                    <span className="rounded-full bg-[#FFF7ED] px-2.5 py-0.5 font-nunito text-[11px] font-semibold text-[#EA7B33]">
+                      Remaining: {quotaSummary.remainingCount}
+                    </span>
+                    {order.childAgeRange && (
+                      <span className="rounded-full bg-[#F4F8F6] px-2.5 py-0.5 font-nunito text-[11px] font-medium text-[#515B60]">
+                        Child: {order.childAgeRange}
+                      </span>
+                    )}
                   </div>
 
-                  {/* Question Snippets */}
-                  <div className="mt-4 space-y-2 border-t border-[#F1F4F2] pt-4">
-                    {order.questions.slice(0, 2).map((q) => {
-                      const hasReply = q.messages.some((m) => m.senderRole === 'ADMIN');
-                      return (
+                  {/* Question Snippets or Pending Intake Note */}
+                  {needsIntake ? (
+                    <div className="mt-4 rounded-2xl border border-dashed border-[#F3D999] bg-[#FFFBEB] p-3.5 font-manrope text-xs leading-relaxed text-[#92400E]">
+                      Payment complete! Finish submitting your {quotaSummary.purchasedCount}{' '}
+                      {quotaSummary.purchasedCount === 1 ? 'question' : 'questions'} so our
+                      pediatric OT can review your request.
+                    </div>
+                  ) : (
+                    <div className="mt-4 space-y-2 border-t border-[#F1F4F2] pt-4">
+                      {order.questions.slice(0, 2).map((q) => (
                         <div key={q.id} className="rounded-2xl bg-[#F9FBF9] px-3.5 py-2.5">
                           <div className="flex items-center justify-between gap-2">
                             <span className="font-nunito text-[11px] font-bold text-[#174A4D]">
@@ -292,50 +302,62 @@ export function UserAskAnOtPage() {
                             </span>
                             <span
                               className={`font-manrope text-[10px] font-semibold ${
-                                hasReply ? 'text-[#2E7D32]' : 'text-[#EA7B33]'
+                                q.isAnswered ? 'text-[#2E7D32]' : 'text-[#EA7B33]'
                               }`}
                             >
-                              {hasReply ? 'Replied' : 'Pending'}
+                              {q.isAnswered ? 'Replied' : 'Pending'}
                             </span>
                           </div>
                           <p className="mt-0.5 line-clamp-2 font-manrope text-xs leading-4.5 text-[#515B60]">
                             {q.questionText}
                           </p>
                         </div>
-                      );
-                    })}
-                    {order.questions.length > 2 && (
-                      <p className="px-1 font-manrope text-xs text-[#7D8488]">
-                        +{order.questions.length - 2} more{' '}
-                        {order.questions.length - 2 === 1 ? 'question' : 'questions'} in this
-                        package
-                      </p>
-                    )}
-                  </div>
+                      ))}
+                      {order.questions.length > 2 && (
+                        <p className="px-1 font-manrope text-xs text-[#7D8488]">
+                          +{order.questions.length - 2} more{' '}
+                          {order.questions.length - 2 === 1 ? 'question' : 'questions'} in this
+                          package
+                        </p>
+                      )}
+                    </div>
+                  )}
                 </div>
 
                 {/* Footer */}
                 <div className="mt-5 flex flex-wrap items-center justify-between gap-3 border-t border-[#F1F4F2] pt-4">
                   <div className="flex flex-wrap items-center gap-2 font-manrope text-xs text-[#607077]">
                     <span>
-                      {summary.answeredQuestions}/{order.questionCount} answered
+                      {quotaSummary.answeredCount}/{quotaSummary.purchasedCount} answered
                     </span>
-                    {summary.recommendations > 0 && (
+                    {quotaSummary.totalRecommendations > 0 && (
                       <span className="inline-flex items-center gap-1 rounded-full bg-[#FCE9E3] px-2.5 py-0.5 font-semibold text-[#614840]">
                         <Sparkles className="size-3" />
-                        {summary.recommendations}{' '}
-                        {summary.recommendations === 1 ? 'recommendation' : 'recommendations'}
+                        {quotaSummary.totalRecommendations}{' '}
+                        {quotaSummary.totalRecommendations === 1
+                          ? 'recommendation'
+                          : 'recommendations'}
                       </span>
                     )}
                   </div>
 
-                  <Link
-                    href={`/dashboard/ask-an-ot/${order.id}`}
-                    className="inline-flex items-center gap-1.5 rounded-full bg-[#EDF6F2] px-4 py-2 font-nunito text-xs font-semibold text-[#174A4D] transition-colors hover:bg-[#2F7D7E] hover:text-white"
-                  >
-                    <span>Open Conversation</span>
-                    <ArrowRight className="size-3.5" />
-                  </Link>
+                  {needsIntake ? (
+                    <Link
+                      href={`/ask-an-ot?orderId=${order.id}`}
+                      className="inline-flex items-center gap-1.5 rounded-full bg-[#2F7D7E] px-4 py-2 font-nunito text-xs font-semibold text-white transition-colors hover:bg-[#174A4D]"
+                    >
+                      <span>Complete Question Form</span>
+                      <ArrowRight className="size-3.5" />
+                    </Link>
+                  ) : (
+                    <Link
+                      href={`/dashboard/ask-an-ot/${order.id}`}
+                      className="inline-flex items-center gap-1.5 rounded-full bg-[#EDF6F2] px-4 py-2 font-nunito text-xs font-semibold text-[#174A4D] transition-colors hover:bg-[#2F7D7E] hover:text-white"
+                    >
+                      <span>Open Conversation</span>
+                      <ArrowRight className="size-3.5" />
+                    </Link>
+                  )}
                 </div>
               </article>
             );

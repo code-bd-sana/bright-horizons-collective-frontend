@@ -1,29 +1,44 @@
 'use client';
 
-import { ArrowLeft, Calendar, CheckCircle2, Clock, Info, Plus, ReceiptText } from 'lucide-react';
+import {
+  ArrowLeft,
+  Calendar,
+  CheckCircle2,
+  Clock,
+  Info,
+  Loader2,
+  Plus,
+  ReceiptText,
+} from 'lucide-react';
 import Link from 'next/link';
+import { useState } from 'react';
 import { toast } from 'sonner';
 
-import { useAskOtAdminStore } from '@/components/dashboard/admin/ask-an-ot/use-ask-ot-admin-store';
+import {
+  ASK_OT_ORDER_STATUS_META,
+  formatAskOtDateTime,
+} from '@/components/dashboard/admin/ask-an-ot/ask-an-ot-ui';
 import { UserAskOtQuestionCard } from '@/components/dashboard/ask-an-ot/user-ask-an-ot-question-card';
-
-function formatDateTime(value: string): string {
-  const date = new Date(value);
-  if (Number.isNaN(date.getTime())) return value;
-  return date.toLocaleString('en-US', {
-    month: 'short',
-    day: 'numeric',
-    year: 'numeric',
-    hour: 'numeric',
-    minute: '2-digit',
-  });
-}
+import { useMyAskOtOrder, useSendCaregiverFollowUp } from '@/features/ask-an-ot';
+import { ApiError } from '@/services/api/client/api-error';
 
 export function UserAskAnOtDetailPage({ orderId }: { orderId: string }) {
-  const order = useAskOtAdminStore((state) => state.orders.find((o) => o.id === orderId));
-  const sendCaregiverReply = useAskOtAdminStore((state) => state.sendCaregiverReply);
+  const orderQuery = useMyAskOtOrder(orderId);
+  const sendFollowUpMutation = useSendCaregiverFollowUp();
+  const [sendingQuestionId, setSendingQuestionId] = useState<string | null>(null);
 
-  if (!order) {
+  if (orderQuery.isLoading) {
+    return (
+      <section className="mx-auto flex max-w-4xl flex-col items-center justify-center py-20 text-center text-[#263238]">
+        <Loader2 className="size-8 animate-spin text-[#2F7D7E]" />
+        <p className="mt-3 font-manrope text-sm text-[#607077]">Loading your conversation...</p>
+      </section>
+    );
+  }
+
+  const order = orderQuery.data;
+
+  if (orderQuery.isError || !order) {
     return (
       <section className="mx-auto max-w-4xl space-y-4 pb-10 text-[#263238]">
         <Link
@@ -37,7 +52,9 @@ export function UserAskAnOtDetailPage({ orderId }: { orderId: string }) {
         <div className="rounded-3xl border border-[#E8EBE8] bg-white p-12 text-center shadow-xs">
           <h1 className="font-nunito text-xl font-bold text-[#263238]">Thread Not Found</h1>
           <p className="mt-2 font-manrope text-sm text-[#607077]">
-            We couldn&apos;t find this Ask an OT order in your history.
+            {orderQuery.error instanceof ApiError
+              ? orderQuery.error.message
+              : "We couldn't find this Ask an OT order in your history."}
           </p>
           <Link
             href="/dashboard/ask-an-ot"
@@ -50,9 +67,28 @@ export function UserAskAnOtDetailPage({ orderId }: { orderId: string }) {
     );
   }
 
-  const hasAnyOtReply = order.questions.some((q) =>
-    q.messages.some((m) => m.senderRole === 'ADMIN')
-  );
+  const statusMeta = ASK_OT_ORDER_STATUS_META[order.status];
+  const { quotaSummary } = order;
+  const caregiverName = order.caregiverFirstName || 'Caregiver';
+
+  const handleFollowUp = async (questionId: string, questionNumber: number, body: string) => {
+    setSendingQuestionId(questionId);
+    try {
+      await sendFollowUpMutation.mutateAsync({
+        orderId: order.id,
+        questionId,
+        body,
+      });
+      toast.success(`Follow-up reply sent on Question ${questionNumber}.`);
+    } catch (error) {
+      toast.error(
+        error instanceof ApiError ? error.message : 'Unable to send your follow-up reply.'
+      );
+      throw error;
+    } finally {
+      setSendingQuestionId(null);
+    }
+  };
 
   return (
     <div className="min-w-0 space-y-6 bg-(--explore-background) pb-12 2xl:px-2">
@@ -72,22 +108,16 @@ export function UserAskAnOtDetailPage({ orderId }: { orderId: string }) {
               Order #{order.orderNumber} — {order.packageTitle}
             </h1>
 
-            {order.status === 'REPLIED' ? (
-              <span className="inline-flex items-center gap-1 rounded-full bg-[#E3F7EC] px-3 py-1 font-manrope text-xs font-semibold text-[#16643B]">
+            <span
+              className={`inline-flex items-center gap-1 rounded-full px-3 py-1 font-manrope text-xs font-semibold ${statusMeta.badgeClass}`}
+            >
+              {order.status === 'REPLIED' ? (
                 <CheckCircle2 className="size-3.5" />
-                OT Replied
-              </span>
-            ) : hasAnyOtReply ? (
-              <span className="inline-flex items-center gap-1 rounded-full bg-[#EFF6FF] px-3 py-1 font-manrope text-xs font-semibold text-[#2563EB]">
+              ) : (
                 <Clock className="size-3.5" />
-                Follow-up Sent
-              </span>
-            ) : (
-              <span className="inline-flex items-center gap-1 rounded-full bg-[#FFF7ED] px-3 py-1 font-manrope text-xs font-semibold text-[#EA7B33]">
-                <Clock className="size-3.5" />
-                Awaiting OT Reply
-              </span>
-            )}
+              )}
+              {statusMeta.label}
+            </span>
           </div>
         </div>
 
@@ -100,7 +130,7 @@ export function UserAskAnOtDetailPage({ orderId }: { orderId: string }) {
         </Link>
       </div>
 
-      {/* Order & Child Info Summary */}
+      {/* Order, Quota & Child Info Summary */}
       <section className="rounded-3xl border border-[#E8EBE8] bg-white p-5 shadow-[0_2px_10px_rgba(23,74,77,0.04)] sm:p-6">
         <div className="grid grid-cols-2 gap-4 sm:grid-cols-4">
           <div>
@@ -109,17 +139,17 @@ export function UserAskAnOtDetailPage({ orderId }: { orderId: string }) {
               Package
             </span>
             <p className="mt-1 font-nunito text-sm font-bold text-[#263238]">
-              {order.packageTitle} (${order.amountPaid.toFixed(2)})
+              {order.packageTitle} (${Number(order.amountPaid).toFixed(2)})
             </p>
           </div>
 
           <div>
             <span className="inline-flex items-center gap-1 font-manrope text-[11px] font-semibold uppercase tracking-wide text-[#7D8488]">
               <Calendar className="size-3.5 text-[#2F7D7E]" />
-              Purchased
+              Submitted
             </span>
             <p className="mt-1 font-manrope text-sm font-medium text-[#263238]">
-              {formatDateTime(order.purchasedAt)}
+              {formatAskOtDateTime(order.submittedAt || order.createdAt)}
             </p>
           </div>
 
@@ -128,7 +158,7 @@ export function UserAskAnOtDetailPage({ orderId }: { orderId: string }) {
               Child Age Range
             </span>
             <p className="mt-1 font-nunito text-sm font-semibold text-[#263238]">
-              {order.childAgeRange}
+              {order.childAgeRange || 'N/A'}
             </p>
           </div>
 
@@ -137,9 +167,25 @@ export function UserAskAnOtDetailPage({ orderId }: { orderId: string }) {
               State
             </span>
             <p className="mt-1 font-nunito text-sm font-semibold text-[#263238]">
-              {order.stateOfResidence}
+              {order.stateOfResidence || 'N/A'}
             </p>
           </div>
+        </div>
+
+        {/* Quota Pills */}
+        <div className="mt-4 flex flex-wrap gap-2 border-t border-[#F1F4F2] pt-4">
+          <span className="rounded-full bg-[#EDF6F2] px-3 py-1 font-nunito text-xs font-semibold text-[#174A4D]">
+            Purchased: {quotaSummary.purchasedCount}
+          </span>
+          <span className="rounded-full bg-[#F4F8F6] px-3 py-1 font-nunito text-xs font-semibold text-[#515B60]">
+            Submitted: {quotaSummary.submittedCount}
+          </span>
+          <span className="rounded-full bg-[#E3F7EC] px-3 py-1 font-nunito text-xs font-semibold text-[#16643B]">
+            Answered: {quotaSummary.answeredCount}
+          </span>
+          <span className="rounded-full bg-[#FFF7ED] px-3 py-1 font-nunito text-xs font-semibold text-[#EA7B33]">
+            Remaining: {quotaSummary.remainingCount}
+          </span>
         </div>
 
         {order.medicalHistory?.trim() && (
@@ -152,20 +198,36 @@ export function UserAskAnOtDetailPage({ orderId }: { orderId: string }) {
         )}
       </section>
 
-      {/* Threaded Question Cards */}
-      <div className="space-y-5">
-        {order.questions.map((question) => (
-          <UserAskOtQuestionCard
-            key={question.id}
-            question={question}
-            caregiverFirstName={order.caregiverFirstName}
-            onSendFollowUp={(body) => {
-              sendCaregiverReply(order.id, question.id, body);
-              toast.success(`Follow-up reply sent on Question ${question.questionNumber}.`);
-            }}
-          />
-        ))}
-      </div>
+      {order.status === 'AWAITING_SUBMISSION' ? (
+        <div className="rounded-3xl border border-dashed border-[#F3D999] bg-[#FFFBEB] p-6 text-center">
+          <h2 className="font-nunito text-lg font-bold text-[#92400E]">
+            Your question package is ready to submit
+          </h2>
+          <p className="mt-1 font-manrope text-sm text-[#78350F]">
+            Complete the short intake form to submit your {quotaSummary.purchasedCount}{' '}
+            {quotaSummary.purchasedCount === 1 ? 'question' : 'questions'}.
+          </p>
+          <Link
+            href={`/ask-an-ot?orderId=${order.id}`}
+            className="mt-4 inline-flex h-11 items-center rounded-full bg-[#2F7D7E] px-6 font-nunito text-sm font-semibold text-white hover:bg-[#174A4D]"
+          >
+            Complete Question Form
+          </Link>
+        </div>
+      ) : (
+        <div className="space-y-5">
+          {order.questions.map((question) => (
+            <UserAskOtQuestionCard
+              key={question.id}
+              question={question}
+              caregiverFirstName={caregiverName}
+              isClosed={order.status === 'CLOSED'}
+              isSubmitting={sendingQuestionId === question.id}
+              onSendFollowUp={(body) => handleFollowUp(question.id, question.questionNumber, body)}
+            />
+          ))}
+        </div>
+      )}
 
       {/* Educational Disclaimer */}
       <div className="flex items-start gap-3 rounded-2xl border border-[#E8EBE8] bg-white p-4">

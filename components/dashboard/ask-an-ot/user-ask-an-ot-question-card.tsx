@@ -1,33 +1,24 @@
 'use client';
 
-import { ArrowUpRight, Clock, Send, Sparkles, Stethoscope, User } from 'lucide-react';
+import { ArrowUpRight, Clock, Lock, Send, Sparkles, Stethoscope, User } from 'lucide-react';
 import Link from 'next/link';
 import { useState, type FormEvent } from 'react';
 
 import {
   RECOMMENDATION_TYPE_META,
-  type AskOtQuestionItem,
-  type WebsiteRecommendation,
-} from '@/components/dashboard/admin/ask-an-ot/ask-an-ot-admin-data';
+  formatAskOtDateTime,
+} from '@/components/dashboard/admin/ask-an-ot/ask-an-ot-ui';
+import type { AskOtQuestionItem, AskOtRecommendationItem } from '@/features/ask-an-ot';
 
 type UserAskOtQuestionCardProps = {
   question: AskOtQuestionItem;
   caregiverFirstName: string;
-  onSendFollowUp: (body: string) => void;
+  isClosed?: boolean;
+  isSubmitting?: boolean;
+  onSendFollowUp: (body: string) => Promise<void>;
 };
 
-function formatMessageTime(value: string): string {
-  const date = new Date(value);
-  if (Number.isNaN(date.getTime())) return value;
-  return date.toLocaleString('en-US', {
-    month: 'short',
-    day: 'numeric',
-    hour: 'numeric',
-    minute: '2-digit',
-  });
-}
-
-function RecommendationCards({ recommendations }: { recommendations: WebsiteRecommendation[] }) {
+function RecommendationCards({ recommendations }: { recommendations: AskOtRecommendationItem[] }) {
   if (recommendations.length === 0) return null;
 
   return (
@@ -62,7 +53,9 @@ function RecommendationCards({ recommendations }: { recommendations: WebsiteReco
                 <p className="mt-1 truncate font-nunito text-xs font-semibold text-[#263238] group-hover:text-[#2F7D7E]">
                   {rec.title}
                 </p>
-                <p className="truncate font-manrope text-[11px] text-[#7D8488]">{rec.subtitle}</p>
+                {rec.subtitle && (
+                  <p className="truncate font-manrope text-[11px] text-[#7D8488]">{rec.subtitle}</p>
+                )}
               </div>
 
               <span className="flex size-7 shrink-0 items-center justify-center rounded-full bg-white text-[#2F7D7E] shadow-2xs transition-colors group-hover:bg-[#2F7D7E] group-hover:text-white">
@@ -79,6 +72,8 @@ function RecommendationCards({ recommendations }: { recommendations: WebsiteReco
 export function UserAskOtQuestionCard({
   question,
   caregiverFirstName,
+  isClosed = false,
+  isSubmitting = false,
   onSendFollowUp,
 }: UserAskOtQuestionCardProps) {
   const [followUpText, setFollowUpText] = useState('');
@@ -87,11 +82,17 @@ export function UserAskOtQuestionCard({
   const lastMessage = question.messages[question.messages.length - 1];
   const isWaitingForOt = question.messages.length === 0 || lastMessage?.senderRole === 'USER';
 
-  const handleSubmit = (event: FormEvent<HTMLFormElement>) => {
+  const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
-    if (!followUpText.trim()) return;
-    onSendFollowUp(followUpText);
-    setFollowUpText('');
+    const trimmed = followUpText.trim();
+    if (!trimmed || isSubmitting || isClosed) return;
+
+    try {
+      await onSendFollowUp(trimmed);
+      setFollowUpText('');
+    } catch {
+      // Preserve draft text when mutation rejects
+    }
   };
 
   return (
@@ -122,7 +123,6 @@ export function UserAskOtQuestionCard({
 
       {/* Conversation Thread */}
       <div className="mt-4 space-y-3">
-        {/* Initial Submitted Question */}
         <div className="rounded-2xl border border-[#EEF2F0] bg-[#FFFDF8] p-4">
           <span className="inline-flex items-center gap-1.5 font-nunito text-xs font-bold text-[#614840]">
             <User className="size-3.5 text-[#F2985E]" />
@@ -133,7 +133,6 @@ export function UserAskOtQuestionCard({
           </p>
         </div>
 
-        {/* Chronological OT Replies + Caregiver Follow-ups */}
         {question.messages.length === 0 ? (
           <div className="flex items-center gap-2.5 rounded-2xl border border-dashed border-[#DCE8E4] bg-[#F9FBF9] p-4 font-manrope text-xs text-[#607077] sm:text-sm">
             <Clock className="size-4 shrink-0 text-[#EA7B33]" />
@@ -168,7 +167,7 @@ export function UserAskOtQuestionCard({
                     <span>{isAdmin ? msg.senderName : `${caregiverFirstName} (You)`}</span>
                   </span>
                   <span className="font-manrope text-[11px] text-[#7D8488]">
-                    {formatMessageTime(msg.createdAt)}
+                    {formatAskOtDateTime(msg.publishedAt || msg.createdAt)}
                   </span>
                 </div>
 
@@ -185,33 +184,52 @@ export function UserAskOtQuestionCard({
         )}
       </div>
 
-      {/* Caregiver Follow-up Reply Form (Two-way unlimited replies) */}
-      <form onSubmit={handleSubmit} className="mt-5 border-t border-[#F1F4F2] pt-4">
-        <label
-          htmlFor={`user-reply-${question.id}`}
-          className="block font-nunito text-xs font-bold uppercase tracking-wide text-[#7D8488]"
-        >
-          Send a Follow-up Reply
-        </label>
-        <div className="mt-2 flex flex-col gap-2.5 sm:flex-row sm:items-end">
-          <textarea
-            id={`user-reply-${question.id}`}
-            rows={2}
-            value={followUpText}
-            onChange={(e) => setFollowUpText(e.target.value)}
-            placeholder={`Ask a follow-up or share an update for Question ${question.questionNumber}...`}
-            className="min-w-0 flex-1 rounded-2xl border border-[#DCE8E4] bg-[#FDFDFC] p-3 font-manrope text-sm text-[#263238] outline-none transition-colors placeholder:text-[#9AA3A6] focus:border-[#2F7D7E] focus:bg-white"
-          />
-          <button
-            type="submit"
-            disabled={!followUpText.trim()}
-            className="inline-flex h-10 shrink-0 items-center justify-center gap-1.5 rounded-full bg-[#2F7D7E] px-5 font-nunito text-xs font-semibold text-white transition-colors hover:bg-[#174A4D] disabled:cursor-not-allowed disabled:opacity-50 sm:text-sm cursor-pointer"
-          >
-            <Send className="size-3.5" />
-            <span>Reply</span>
-          </button>
+      {/* Caregiver Follow-up Reply Form or Closed Notice */}
+      {isClosed ? (
+        <div className="mt-5 flex items-center gap-2.5 rounded-2xl border border-[#E8EBE8] bg-[#F9FBF9] p-3.5 font-manrope text-xs text-[#607077]">
+          <Lock className="size-4 shrink-0 text-[#7D8488]" />
+          <span>
+            This conversation has been marked closed. Need support with new concerns?{' '}
+            <Link href="/ask-an-ot" className="font-semibold text-[#2F7D7E] underline">
+              Choose a new question package
+            </Link>
+            .
+          </span>
         </div>
-      </form>
+      ) : (
+        <form onSubmit={handleSubmit} className="mt-5 border-t border-[#F1F4F2] pt-4">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <label
+              htmlFor={`user-reply-${question.id}`}
+              className="block font-nunito text-xs font-bold uppercase tracking-wide text-[#7D8488]"
+            >
+              Send a Follow-up Reply
+            </label>
+            <span className="font-manrope text-[11px] text-[#7D8488]">
+              Follow-ups on this topic stay within your package
+            </span>
+          </div>
+          <div className="mt-2 flex flex-col gap-2.5 sm:flex-row sm:items-end">
+            <textarea
+              id={`user-reply-${question.id}`}
+              rows={2}
+              maxLength={2000}
+              value={followUpText}
+              onChange={(e) => setFollowUpText(e.target.value)}
+              placeholder={`Ask a follow-up or share an update for Question ${question.questionNumber}...`}
+              className="min-w-0 flex-1 rounded-2xl border border-[#DCE8E4] bg-[#FDFDFC] p-3 font-manrope text-sm text-[#263238] outline-none transition-colors placeholder:text-[#9AA3A6] focus:border-[#2F7D7E] focus:bg-white"
+            />
+            <button
+              type="submit"
+              disabled={!followUpText.trim() || isSubmitting}
+              className="inline-flex h-10 shrink-0 items-center justify-center gap-1.5 rounded-full bg-[#2F7D7E] px-5 font-nunito text-xs font-semibold text-white transition-colors hover:bg-[#174A4D] disabled:cursor-not-allowed disabled:opacity-50 sm:text-sm cursor-pointer"
+            >
+              <Send className="size-3.5" />
+              <span>{isSubmitting ? 'Sending...' : 'Reply'}</span>
+            </button>
+          </div>
+        </form>
+      )}
     </article>
   );
 }

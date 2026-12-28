@@ -1,42 +1,45 @@
 'use client';
 
-import { ArrowUpRight, MessageSquareText, Plus, Send, Stethoscope, User, X } from 'lucide-react';
+import {
+  ArrowUpRight,
+  BookmarkCheck,
+  MessageSquareText,
+  Plus,
+  Send,
+  Stethoscope,
+  User,
+  X,
+} from 'lucide-react';
 import Link from 'next/link';
 
 import {
   RECOMMENDATION_TYPE_META,
-  type AskOtQuestionItem,
-  type WebsiteRecommendation,
-} from '@/components/dashboard/admin/ask-an-ot/ask-an-ot-admin-data';
-import type { QuestionReplyDraft } from '@/components/dashboard/admin/ask-an-ot/use-ask-ot-admin-store';
+  formatAskOtDateTime,
+  type DraftRecommendationItem,
+  type QuestionReplyDraftState,
+} from '@/components/dashboard/admin/ask-an-ot/ask-an-ot-ui';
+import type { AskOtQuestionItem, AskOtRecommendationItem } from '@/features/ask-an-ot';
 
 type AskOtQuestionCardProps = {
   question: AskOtQuestionItem;
   caregiverFirstName: string;
-  draft: QuestionReplyDraft;
+  draft: QuestionReplyDraftState;
+  hasServerDraft?: boolean;
+  isSavingDraft?: boolean;
+  isPublishing?: boolean;
   onDraftBodyChange: (body: string) => void;
   onOpenRecommendationPicker: () => void;
-  onRemoveDraftRecommendation: (recommendationId: string) => void;
+  onRemoveDraftRecommendation: (targetId: string, type: DraftRecommendationItem['type']) => void;
+  onSaveDraft: () => void;
   onSendReply: () => void;
 };
-
-function formatMessageTime(value: string): string {
-  const date = new Date(value);
-  if (Number.isNaN(date.getTime())) return value;
-  return date.toLocaleString('en-US', {
-    month: 'short',
-    day: 'numeric',
-    hour: 'numeric',
-    minute: '2-digit',
-  });
-}
 
 function RecommendationChips({
   recommendations,
   onRemove,
 }: {
-  recommendations: WebsiteRecommendation[];
-  onRemove?: (id: string) => void;
+  recommendations: Array<AskOtRecommendationItem | DraftRecommendationItem>;
+  onRemove?: (targetId: string, type: DraftRecommendationItem['type']) => void;
 }) {
   if (recommendations.length === 0) return null;
 
@@ -44,9 +47,10 @@ function RecommendationChips({
     <div className="mt-3 grid grid-cols-1 gap-2 sm:grid-cols-2">
       {recommendations.map((rec) => {
         const meta = RECOMMENDATION_TYPE_META[rec.type];
+        const chipKey = 'id' in rec ? rec.id : `${rec.type}:${rec.targetId}`;
         return (
           <div
-            key={rec.id}
+            key={chipKey}
             className="flex items-start justify-between gap-2 rounded-xl border border-[#E8EBE8] bg-white p-2.5 shadow-2xs"
           >
             <div className="min-w-0 flex-1">
@@ -70,14 +74,16 @@ function RecommendationChips({
                 <span className="truncate">{rec.title}</span>
                 <ArrowUpRight className="size-3 shrink-0" />
               </Link>
-              <p className="truncate font-manrope text-[11px] text-[#7D8488]">{rec.subtitle}</p>
+              {rec.subtitle && (
+                <p className="truncate font-manrope text-[11px] text-[#7D8488]">{rec.subtitle}</p>
+              )}
             </div>
 
             {onRemove && (
               <button
                 type="button"
                 aria-label={`Remove ${rec.title}`}
-                onClick={() => onRemove(rec.id)}
+                onClick={() => onRemove(rec.targetId, rec.type)}
                 className="flex size-6 shrink-0 items-center justify-center rounded-full text-[#7D8488] transition-colors hover:bg-[#FEE2E2] hover:text-[#DC2626]"
               >
                 <X className="size-3.5" />
@@ -94,15 +100,21 @@ export function AskOtQuestionCard({
   question,
   caregiverFirstName,
   draft,
+  hasServerDraft = false,
+  isSavingDraft = false,
+  isPublishing = false,
   onDraftBodyChange,
   onOpenRecommendationPicker,
   onRemoveDraftRecommendation,
+  onSaveDraft,
   onSendReply,
 }: AskOtQuestionCardProps) {
-  const adminReplyCount = question.messages.filter((m) => m.senderRole === 'ADMIN').length;
+  const adminReplyCount = question.adminReplyCount;
   const lastMessage = question.messages[question.messages.length - 1];
   const needsAdminFollowUp = question.messages.length === 0 || lastMessage?.senderRole === 'USER';
-  const canSend = Boolean(draft.body.trim()) || draft.recommendations.length > 0;
+  const isBusy = isSavingDraft || isPublishing;
+  const canPublish = Boolean(draft.body.trim()) && !isBusy;
+  const canSaveDraft = (Boolean(draft.body.trim()) || draft.recommendations.length > 0) && !isBusy;
 
   return (
     <article className="rounded-2xl border border-[#E8EBE8] bg-white p-5 shadow-[0_1px_4px_rgba(23,74,77,0.04)] sm:p-6">
@@ -119,6 +131,12 @@ export function AskOtQuestionCard({
             <span className="rounded-full bg-[#F4F8F6] px-2.5 py-0.5 font-manrope text-[11px] font-medium text-[#607077]">
               {question.messages.length} {question.messages.length === 1 ? 'reply' : 'replies'} in
               thread
+            </span>
+          )}
+          {hasServerDraft && (
+            <span className="inline-flex items-center gap-1 rounded-full bg-[#EFF6FF] px-2.5 py-0.5 font-manrope text-[11px] font-semibold text-[#2563EB]">
+              <BookmarkCheck className="size-3" />
+              Draft saved
             </span>
           )}
         </div>
@@ -138,20 +156,16 @@ export function AskOtQuestionCard({
 
       {/* Thread Timeline */}
       <div className="mt-4 space-y-3">
-        {/* Initial Question from Caregiver */}
         <div className="rounded-2xl border border-[#EEF2F0] bg-[#F9FBF9] p-4">
-          <div className="flex items-center justify-between gap-2">
-            <span className="inline-flex items-center gap-1.5 font-nunito text-xs font-bold text-[#263238]">
-              <User className="size-3.5 text-[#7D8488]" />
-              {caregiverFirstName} · Original Question
-            </span>
-          </div>
+          <span className="inline-flex items-center gap-1.5 font-nunito text-xs font-bold text-[#263238]">
+            <User className="size-3.5 text-[#7D8488]" />
+            {caregiverFirstName} · Original Question
+          </span>
           <p className="mt-1.5 font-manrope text-sm leading-relaxed text-[#263238]">
             {question.questionText}
           </p>
         </div>
 
-        {/* All Replies in Conversation (Admin + User follow-ups, unlimited) */}
         {question.messages.map((msg) => {
           const isAdmin = msg.senderRole === 'ADMIN';
           return (
@@ -177,7 +191,7 @@ export function AskOtQuestionCard({
                   <span>{msg.senderName}</span>
                 </span>
                 <span className="font-manrope text-[11px] text-[#7D8488]">
-                  {formatMessageTime(msg.createdAt)}
+                  {formatAskOtDateTime(msg.publishedAt || msg.createdAt)}
                 </span>
               </div>
 
@@ -193,7 +207,7 @@ export function AskOtQuestionCard({
         })}
       </div>
 
-      {/* New Reply Composer (Admin can send unlimited replies) */}
+      {/* New Reply / Draft Composer */}
       <div className="mt-5 border-t border-[#F1F4F2] pt-5">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <label
@@ -219,6 +233,7 @@ export function AskOtQuestionCard({
         <textarea
           id={`reply-${question.id}`}
           rows={3}
+          maxLength={5000}
           value={draft.body}
           onChange={(e) => onDraftBodyChange(e.target.value)}
           placeholder={`Write practical OT educational guidance for Question ${question.questionNumber}...`}
@@ -237,15 +252,25 @@ export function AskOtQuestionCard({
           </div>
         )}
 
-        <div className="mt-3 flex items-center justify-end">
+        <div className="mt-3 flex flex-wrap items-center justify-end gap-2.5">
           <button
             type="button"
-            disabled={!canSend}
+            disabled={!canSaveDraft}
+            onClick={onSaveDraft}
+            className="inline-flex h-10 items-center gap-1.5 rounded-full border border-[#DCE4E2] bg-white px-4 font-nunito text-xs font-semibold text-[#174A4D] transition-colors hover:border-[#2F7D7E] hover:bg-[#EDF6F2] disabled:cursor-not-allowed disabled:opacity-50 sm:text-sm cursor-pointer"
+          >
+            <BookmarkCheck className="size-3.5" />
+            <span>{isSavingDraft ? 'Saving Draft...' : 'Save Draft'}</span>
+          </button>
+
+          <button
+            type="button"
+            disabled={!canPublish}
             onClick={onSendReply}
             className="inline-flex h-10 items-center gap-2 rounded-full bg-[#2F7D7E] px-5 font-nunito text-xs font-semibold text-white shadow-xs transition-colors hover:bg-[#174A4D] disabled:cursor-not-allowed disabled:opacity-50 sm:text-sm cursor-pointer"
           >
             <Send className="size-3.5" />
-            <span>Send Reply</span>
+            <span>{isPublishing ? 'Sending Reply...' : 'Send Reply'}</span>
           </button>
         </div>
       </div>

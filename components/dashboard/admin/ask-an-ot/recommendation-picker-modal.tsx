@@ -1,27 +1,26 @@
 'use client';
 
-import { BookOpen, Check, Puzzle, Search, Sparkles, X } from 'lucide-react';
+import { BookOpen, Check, Loader2, Puzzle, Search, Sparkles, X } from 'lucide-react';
 import { useEffect, useMemo, useState } from 'react';
 
 import {
-  DEMO_WEBSITE_RECOMMENDATIONS,
   RECOMMENDATION_TYPE_META,
-  type RecommendationType,
-  type WebsiteRecommendation,
-} from '@/components/dashboard/admin/ask-an-ot/ask-an-ot-admin-data';
+  type DraftRecommendationItem,
+} from '@/components/dashboard/admin/ask-an-ot/ask-an-ot-ui';
 import { useActivities } from '@/features/activities/hooks/activities.queries';
+import type { AskOtRecommendationType } from '@/features/ask-an-ot';
 import { BACKEND_TO_UI_RESOURCE_TYPE, useParentResources } from '@/features/parent-resources';
 import { useTherapyToys } from '@/features/therapy-toys/hooks/therapy-toys.queries';
 
 type RecommendationPickerModalProps = {
   open: boolean;
   questionNumber: number;
-  selectedRecommendations: WebsiteRecommendation[];
-  onToggleRecommendation: (recommendation: WebsiteRecommendation) => void;
+  selectedRecommendations: DraftRecommendationItem[];
+  onToggleRecommendation: (recommendation: DraftRecommendationItem) => void;
   onClose: () => void;
 };
 
-const TABS: Array<{ type: RecommendationType; label: string; icon: typeof BookOpen }> = [
+const TABS: Array<{ type: AskOtRecommendationType; label: string; icon: typeof BookOpen }> = [
   { type: 'PARENT_RESOURCE', label: 'Parent Resource', icon: BookOpen },
   { type: 'FREE_ACTIVITY', label: 'Free Activity', icon: Sparkles },
   { type: 'TOY_SPOTLIGHT', label: 'Toy Spotlight', icon: Puzzle },
@@ -34,7 +33,7 @@ export function RecommendationPickerModal({
   onToggleRecommendation,
   onClose,
 }: RecommendationPickerModalProps) {
-  const [activeTab, setActiveTab] = useState<RecommendationType>('PARENT_RESOURCE');
+  const [activeTab, setActiveTab] = useState<AskOtRecommendationType>('PARENT_RESOURCE');
   const [searchQuery, setSearchQuery] = useState('');
 
   const parentResourcesQuery = useParentResources(
@@ -53,11 +52,11 @@ export function RecommendationPickerModal({
     return () => document.removeEventListener('keydown', handleKeyDown);
   }, [open, onClose]);
 
-  const catalogByTab = useMemo<Record<RecommendationType, WebsiteRecommendation[]>>(() => {
-    const liveResources: WebsiteRecommendation[] = (parentResourcesQuery.data?.data ?? [])
+  const catalogByTab = useMemo<Record<AskOtRecommendationType, DraftRecommendationItem[]>>(() => {
+    const liveResources: DraftRecommendationItem[] = (parentResourcesQuery.data?.data ?? [])
       .filter((r) => r.status === 'PUBLISHED')
       .map((r) => ({
-        id: `pr-${r.id}`,
+        targetId: r.id,
         type: 'PARENT_RESOURCE',
         title: r.title,
         subtitle: `${r.category} · ${BACKEND_TO_UI_RESOURCE_TYPE[r.resourceType] || r.resourceType}`,
@@ -65,10 +64,10 @@ export function RecommendationPickerModal({
         badge: r.isFree || !r.price || r.price === 0 ? 'Free' : `$${Number(r.price).toFixed(2)}`,
       }));
 
-    const liveActivities: WebsiteRecommendation[] = (activitiesQuery.data?.data ?? [])
+    const liveActivities: DraftRecommendationItem[] = (activitiesQuery.data?.data ?? [])
       .filter((a) => a.status === 'PUBLISHED')
       .map((a) => ({
-        id: `act-${a.id}`,
+        targetId: a.id,
         type: 'FREE_ACTIVITY',
         title: a.title,
         subtitle: `${a.developmentCategory} · ${a.estimatedDuration || '15 min'}`,
@@ -76,40 +75,40 @@ export function RecommendationPickerModal({
         badge: 'Free',
       }));
 
-    const liveToys: WebsiteRecommendation[] = (therapyToysQuery.data?.items ?? []).map((t) => ({
-      id: `toy-${t.id}`,
-      type: 'TOY_SPOTLIGHT',
-      title: t.name,
-      subtitle: `${t.minAgeMonths}–${t.maxAgeMonths} mo · ${t.developmentArea}`,
-      href: '/explore?tab=therapy-toys',
-      badge: t.price ? `$${Number(t.price).toFixed(2)}` : 'OT Favorite',
-    }));
+    const liveToys: DraftRecommendationItem[] = (therapyToysQuery.data?.items ?? [])
+      .filter((t) => t.status === 'PUBLISHED')
+      .map((t) => ({
+        targetId: t.id,
+        type: 'TOY_SPOTLIGHT',
+        title: t.name,
+        subtitle: `${t.minAgeMonths}–${t.maxAgeMonths} mo · ${t.developmentArea}`,
+        href: '/explore?tab=therapy-toys',
+        badge: t.price ? `$${Number(t.price).toFixed(2)}` : 'OT Favorite',
+      }));
 
     return {
-      PARENT_RESOURCE:
-        liveResources.length > 0
-          ? liveResources
-          : DEMO_WEBSITE_RECOMMENDATIONS.filter((i) => i.type === 'PARENT_RESOURCE'),
-      FREE_ACTIVITY:
-        liveActivities.length > 0
-          ? liveActivities
-          : DEMO_WEBSITE_RECOMMENDATIONS.filter((i) => i.type === 'FREE_ACTIVITY'),
-      TOY_SPOTLIGHT:
-        liveToys.length > 0
-          ? liveToys
-          : DEMO_WEBSITE_RECOMMENDATIONS.filter((i) => i.type === 'TOY_SPOTLIGHT'),
+      PARENT_RESOURCE: liveResources,
+      FREE_ACTIVITY: liveActivities,
+      TOY_SPOTLIGHT: liveToys,
     };
   }, [activitiesQuery.data, parentResourcesQuery.data, therapyToysQuery.data]);
 
   if (!open) return null;
 
-  const selectedIds = new Set(selectedRecommendations.map((item) => item.id));
+  const isLoadingTab =
+    (activeTab === 'PARENT_RESOURCE' && parentResourcesQuery.isLoading) ||
+    (activeTab === 'FREE_ACTIVITY' && activitiesQuery.isLoading) ||
+    (activeTab === 'TOY_SPOTLIGHT' && therapyToysQuery.isLoading);
+
+  const selectedKeys = new Set(
+    selectedRecommendations.map((item) => `${item.type}:${item.targetId}`)
+  );
   const query = searchQuery.trim().toLowerCase();
   const visibleItems = catalogByTab[activeTab].filter(
     (item) =>
       !query ||
       item.title.toLowerCase().includes(query) ||
-      item.subtitle.toLowerCase().includes(query)
+      (item.subtitle ?? '').toLowerCase().includes(query)
   );
 
   return (
@@ -134,7 +133,7 @@ export function RecommendationPickerModal({
               Insert recommendation from website
             </h3>
             <p className="mt-0.5 font-manrope text-xs text-[#607077]">
-              Select Parent Resources, Free Activities, or Toy Spotlights to link inside your reply.
+              Select published Parent Resources, Free Activities, or Toy Spotlights to attach.
             </p>
           </div>
           <button
@@ -195,10 +194,15 @@ export function RecommendationPickerModal({
 
         {/* Items List */}
         <div className="min-h-0 flex-1 overflow-y-auto p-5 sm:p-6">
-          {visibleItems.length === 0 ? (
+          {isLoadingTab ? (
+            <div className="flex flex-col items-center justify-center py-12 text-center">
+              <Loader2 className="size-7 animate-spin text-[#2F7D7E]" />
+              <p className="mt-2 font-manrope text-xs text-[#607077]">Loading website content...</p>
+            </div>
+          ) : visibleItems.length === 0 ? (
             <div className="flex flex-col items-center justify-center rounded-2xl border border-dashed border-[#ACCBCB] py-12 text-center">
               <p className="font-nunito text-base font-semibold text-[#263238]">
-                No matching items found
+                No matching published items found
               </p>
               <p className="mt-1 font-manrope text-xs text-[#607077]">
                 Try a different keyword or switch content type above.
@@ -207,12 +211,12 @@ export function RecommendationPickerModal({
           ) : (
             <div className="flex flex-col gap-2.5">
               {visibleItems.map((item) => {
-                const isSelected = selectedIds.has(item.id);
+                const isSelected = selectedKeys.has(`${item.type}:${item.targetId}`);
                 const meta = RECOMMENDATION_TYPE_META[item.type];
 
                 return (
                   <button
-                    key={item.id}
+                    key={`${item.type}:${item.targetId}`}
                     type="button"
                     onClick={() => onToggleRecommendation(item)}
                     className={`flex w-full items-center justify-between gap-3 rounded-2xl border p-3.5 text-left transition-all ${
@@ -237,9 +241,11 @@ export function RecommendationPickerModal({
                       <p className="mt-1 truncate font-nunito text-sm font-semibold text-[#263238]">
                         {item.title}
                       </p>
-                      <p className="truncate font-manrope text-xs text-[#607077]">
-                        {item.subtitle}
-                      </p>
+                      {item.subtitle && (
+                        <p className="truncate font-manrope text-xs text-[#607077]">
+                          {item.subtitle}
+                        </p>
+                      )}
                     </div>
 
                     <span
