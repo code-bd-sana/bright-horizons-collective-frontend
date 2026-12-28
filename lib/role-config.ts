@@ -57,6 +57,12 @@ export const roleConfigs: Record<AuthRole, RoleConfig> = {
         match: 'prefix',
       },
       {
+        name: 'Ask an OT',
+        href: '/dashboard/ask-an-ot',
+        icon: '/Home/figma-dashboard-nav-messages.svg',
+        match: 'prefix',
+      },
+      {
         name: 'Messages',
         href: '/dashboard/messages',
         icon: '/Home/figma-dashboard-nav-messages.svg',
