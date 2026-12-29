@@ -3,6 +3,7 @@
 import {
   Archive,
   ArchiveRestore,
+  CalendarClock,
   ChevronLeft,
   ChevronRight,
   Copy,
@@ -12,6 +13,7 @@ import {
   Trash2,
 } from 'lucide-react';
 import Link from 'next/link';
+import { formatScheduledDateTime } from '@/components/dashboard/admin/scheduling/schedule-utils';
 
 import type { TherapyToy, TherapyToyPage } from '@/features/therapy-toys/model/therapy-toy.types';
 
@@ -23,6 +25,7 @@ type Props = {
   onSelectionChange: (ids: string[]) => void;
   onPreview: (toy: TherapyToy) => void;
   onArchive: (toy: TherapyToy) => void;
+  onSchedule: (toy: TherapyToy) => void;
   onDelete: (toy: TherapyToy) => void;
   onDuplicate: (toy: TherapyToy) => void;
   duplicatingId?: string | null;
@@ -38,12 +41,19 @@ const date = (value: string) =>
 
 const statusBadge = (status: TherapyToy['status']) => {
   if (status === 'PUBLISHED') return 'bg-[#edf6f2] text-[#2f7d7e]';
+  if (status === 'SCHEDULED') return 'bg-[#eef2ff] text-[#3730a3]';
   if (status === 'ARCHIVED') return 'bg-[#fce9e3] text-[#8b4b3e]';
   return 'bg-[#fff8e1] text-[#b8860b]';
 };
 
 const statusLabel = (status: TherapyToy['status']) =>
-  status === 'PUBLISHED' ? 'Published' : status === 'ARCHIVED' ? 'Archived' : 'Draft';
+  status === 'PUBLISHED'
+    ? 'Published'
+    : status === 'SCHEDULED'
+      ? 'Scheduled'
+      : status === 'ARCHIVED'
+        ? 'Archived'
+        : 'Draft';
 
 export function TherapyToysTable({
   page,
@@ -53,6 +63,7 @@ export function TherapyToysTable({
   onSelectionChange,
   onPreview,
   onArchive,
+  onSchedule,
   onDelete,
   onDuplicate,
   duplicatingId,
@@ -104,7 +115,10 @@ export function TherapyToysTable({
               <div className="min-w-0 flex-1">
                 <h2 className="font-manrope text-sm font-semibold text-[#263238]">{toy.name}</h2>
                 <p className="mt-1 font-manrope text-xs text-[#607d8b]">
-                  {categoriesText(toy)} · {age(toy)} · {date(toy.toyDate || toy.createdAt)}
+                  {categoriesText(toy)} · {age(toy)} ·{' '}
+                  {toy.status === 'SCHEDULED' && toy.scheduledPublishAt
+                    ? formatScheduledDateTime(toy.scheduledPublishAt)
+                    : date(toy.toyDate || toy.createdAt)}
                 </p>
               </div>
               <span
@@ -127,6 +141,15 @@ export function TherapyToysTable({
               >
                 Edit
               </Link>
+              {(toy.status === 'DRAFT' || toy.status === 'SCHEDULED') && (
+                <button
+                  type="button"
+                  onClick={() => onSchedule(toy)}
+                  className="rounded-lg border border-[#c7d2fe] bg-[#eef2ff] px-3 py-2 text-xs text-[#3730a3]"
+                >
+                  {toy.status === 'SCHEDULED' ? 'Reschedule' : 'Schedule'}
+                </button>
+              )}
               <button
                 type="button"
                 disabled={duplicatingId === toy.id}
@@ -195,11 +218,18 @@ export function TherapyToysTable({
                 </td>
                 <td>{age(toy)}</td>
                 <td>
-                  <span
-                    className={`rounded-full px-2.5 py-0.5 text-xs font-semibold ${statusBadge(toy.status)}`}
-                  >
-                    {statusLabel(toy.status)}
-                  </span>
+                  <div className="flex flex-col items-start gap-0.5">
+                    <span
+                      className={`rounded-full px-2.5 py-0.5 text-xs font-semibold ${statusBadge(toy.status)}`}
+                    >
+                      {statusLabel(toy.status)}
+                    </span>
+                    {toy.status === 'SCHEDULED' && toy.scheduledPublishAt && (
+                      <span className="font-manrope text-[11px] text-[#3730a3]">
+                        {formatScheduledDateTime(toy.scheduledPublishAt)}
+                      </span>
+                    )}
+                  </div>
                 </td>
                 <td>{date(toy.toyDate || toy.createdAt)}</td>
                 <td>
@@ -218,6 +248,18 @@ export function TherapyToysTable({
                     >
                       <Pencil size={14} />
                     </Link>
+                    {(toy.status === 'DRAFT' || toy.status === 'SCHEDULED') && (
+                      <button
+                        aria-label={`Schedule ${toy.name}`}
+                        title={
+                          toy.status === 'SCHEDULED' ? 'Reschedule or cancel' : 'Schedule publish'
+                        }
+                        onClick={() => onSchedule(toy)}
+                        className="p-2 text-[#3730a3]"
+                      >
+                        <CalendarClock size={14} />
+                      </button>
+                    )}
                     <button
                       aria-label={`Duplicate ${toy.name}`}
                       disabled={duplicatingId === toy.id}

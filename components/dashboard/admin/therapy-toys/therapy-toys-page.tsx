@@ -22,6 +22,10 @@ import { TherapyToyFilters } from './therapy-toy-filters';
 import { TherapyToyPreviewModal } from './therapy-toy-preview-modal';
 import { TherapyToysSummary } from './therapy-toys-summary';
 import { TherapyToysTable } from './therapy-toys-table';
+import {
+  ScheduleContentModal,
+  type ScheduleContentTarget,
+} from '@/components/dashboard/admin/scheduling/schedule-content-modal';
 
 function useDebouncedValue(value: string, delay = 350) {
   const [result, setResult] = useState(value);
@@ -31,7 +35,12 @@ function useDebouncedValue(value: string, delay = 350) {
   }, [delay, value]);
   return result;
 }
-const status = { Published: 'PUBLISHED', Draft: 'DRAFT', Archived: 'ARCHIVED' } as const;
+const status = {
+  Published: 'PUBLISHED',
+  Scheduled: 'SCHEDULED',
+  Draft: 'DRAFT',
+  Archived: 'ARCHIVED',
+} as const;
 const ageRange = (value: string) =>
   value === '0–12 months'
     ? [0, 12]
@@ -69,6 +78,7 @@ export function TherapyToysPage() {
   const [preview, setPreview] = useState<TherapyToy | null>(null);
   const [deleteTarget, setDeleteTarget] = useState<TherapyToy | null>(null);
   const [statusTarget, setStatusTarget] = useState<TherapyToy | null>(null);
+  const [scheduleTarget, setScheduleTarget] = useState<ScheduleContentTarget | null>(null);
   const [duplicatingId, setDuplicatingId] = useState<string | null>(null);
   const [minAgeMonths, maxAgeMonths] = ageRange(filterValues.age);
   const filters = useMemo(
@@ -226,6 +236,14 @@ export function TherapyToysPage() {
               onSelectionChange={setSelectedIds}
               onPreview={setPreview}
               onArchive={setStatusTarget}
+              onSchedule={(item) =>
+                setScheduleTarget({
+                  id: item.id,
+                  title: item.name,
+                  status: item.status,
+                  scheduledPublishAt: item.scheduledPublishAt,
+                })
+              }
               onDelete={setDeleteTarget}
               onDuplicate={duplicate}
               duplicatingId={duplicatingId}
@@ -235,6 +253,49 @@ export function TherapyToysPage() {
         </div>
       </div>
       <TherapyToyPreviewModal toy={preview} onClose={(open) => !open && setPreview(null)} />
+      <ScheduleContentModal
+        key={scheduleTarget?.id ?? 'none'}
+        target={scheduleTarget}
+        itemLabel="Therapy Toy"
+        isPending={updateToy.isPending}
+        onClose={() => setScheduleTarget(null)}
+        onSchedule={async (id, scheduledPublishAt) => {
+          try {
+            await updateToy.mutateAsync({
+              id,
+              input: { status: 'SCHEDULED', scheduledPublishAt },
+            });
+            toast.success('Therapy toy scheduled for publication.');
+            setScheduleTarget(null);
+          } catch (error) {
+            toast.error(error instanceof Error ? error.message : 'Failed to schedule therapy toy.');
+          }
+        }}
+        onCancelSchedule={async (id) => {
+          try {
+            await updateToy.mutateAsync({
+              id,
+              input: { status: 'DRAFT', scheduledPublishAt: null },
+            });
+            toast.success('Schedule cancelled and moved back to Draft.');
+            setScheduleTarget(null);
+          } catch (error) {
+            toast.error(error instanceof Error ? error.message : 'Failed to cancel schedule.');
+          }
+        }}
+        onPublishNow={async (id) => {
+          try {
+            await updateToy.mutateAsync({
+              id,
+              input: { status: 'PUBLISHED', scheduledPublishAt: null },
+            });
+            toast.success('Therapy toy published now.');
+            setScheduleTarget(null);
+          } catch (error) {
+            toast.error(error instanceof Error ? error.message : 'Failed to publish therapy toy.');
+          }
+        }}
+      />
       <Dialog open={Boolean(statusTarget)} onOpenChange={(open) => !open && setStatusTarget(null)}>
         <DialogContent className="w-md max-w-[calc(100%-2rem)] rounded-2xl p-6">
           <DialogTitle>

@@ -1,7 +1,7 @@
 import { z } from 'zod';
 
 export const activityDifficultySchema = z.enum(['EASY', 'MODERATE', 'CHALLENGING']);
-export const activityStatusSchema = z.enum(['DRAFT', 'PUBLISHED', 'ARCHIVED']);
+export const activityStatusSchema = z.enum(['DRAFT', 'SCHEDULED', 'PUBLISHED', 'ARCHIVED']);
 
 export const materialItemSchema = z.object({
   name: z.string().trim().min(1, 'Material name cannot be empty.'),
@@ -36,6 +36,11 @@ export const backendActivitySchema = z.object({
   safetyNotes: z.string().nullable().optional(),
   accessLevel: z.array(z.string()).default([]),
   status: activityStatusSchema,
+  scheduledPublishAt: z
+    .string()
+    .or(z.date().transform((d) => d.toISOString()))
+    .nullable()
+    .optional(),
   isFavorited: z.boolean().optional(),
   isCompleted: z.boolean().optional(),
   activityDate: z
@@ -81,6 +86,7 @@ export const backendActivitiesListEnvelopeSchema = z.object({
 export const activityAdminSummarySchema = z.object({
   total: z.number(),
   published: z.number(),
+  scheduled: z.number().default(0),
   draft: z.number(),
   archived: z.number(),
   categories: z.number(),
@@ -136,6 +142,7 @@ export const updateActivitySchema = z
     safetyNotes: z.string().nullable().optional(),
     accessLevel: z.array(z.string()).optional(),
     status: activityStatusSchema.optional(),
+    scheduledPublishAt: z.string().nullable().optional(),
     activityDate: z.string().nullable().optional(),
   })
   .strict();

@@ -6,6 +6,7 @@ import Link from 'next/link';
 import Image from 'next/image';
 import { useAdminActivities } from '@/features/activities/hooks/activities.queries';
 import { useParentResources } from '@/features/parent-resources';
+import { formatScheduledDateTime } from '@/components/dashboard/admin/scheduling/schedule-utils';
 import type { TherapyToy } from '@/features/therapy-toys/model/therapy-toy.types';
 
 type TherapyToyPreviewModalProps = {
@@ -84,8 +85,16 @@ export function TherapyToyPreviewModal({ toy, onClose }: TherapyToyPreviewModalP
               <div className="flex flex-col gap-5">
                 <div className="flex items-start justify-between gap-3">
                   <div className="flex min-w-0 flex-col gap-3">
-                    <span className="w-fit rounded-full bg-[#dceeee] px-2.5 py-0.5 font-nunito text-xs font-medium leading-4 text-[#174a4d]">
-                      {toy.status}
+                    <span
+                      className={`w-fit rounded-full px-2.5 py-0.5 font-nunito text-xs font-medium leading-4 ${
+                        toy.status === 'SCHEDULED'
+                          ? 'bg-[#eef2ff] text-[#3730a3]'
+                          : 'bg-[#dceeee] text-[#174a4d]'
+                      }`}
+                    >
+                      {toy.status === 'SCHEDULED' && toy.scheduledPublishAt
+                        ? `Scheduled · ${formatScheduledDateTime(toy.scheduledPublishAt)}`
+                        : toy.status}
                     </span>
                     <h2 className="font-nunito text-xl font-bold leading-6 text-[#263238]">
                       {toy.name}
