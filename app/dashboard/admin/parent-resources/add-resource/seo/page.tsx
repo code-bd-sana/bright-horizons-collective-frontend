@@ -1,5 +1,5 @@
-import { AddResourceSeo } from '@/components/dashboard/admin/parent-resources/add-resource-seo';
+import { redirect } from 'next/navigation';
 
-export default function AddResourceSeoPage() {
-  return <AddResourceSeo />;
+export default function AddResourceSeoRedirectPage() {
+  redirect('/dashboard/admin/parent-resources/add-resource');
 }

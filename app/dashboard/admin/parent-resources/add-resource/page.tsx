@@ -1,5 +1,5 @@
-import { AddResourceBasicInfo } from '@/components/dashboard/admin/parent-resources/add-resource-basic-info';
+import { SingleResourceForm } from '@/components/dashboard/admin/parent-resources/single-resource-form';
 
 export default function AddResourcePage() {
-  return <AddResourceBasicInfo />;
+  return <SingleResourceForm />;
 }

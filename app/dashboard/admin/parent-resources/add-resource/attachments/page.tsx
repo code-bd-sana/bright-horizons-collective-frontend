@@ -1,5 +1,5 @@
-import { AddResourceAttachments } from '@/components/dashboard/admin/parent-resources/add-resource-attachments';
+import { redirect } from 'next/navigation';
 
-export default function AddResourceAttachmentsPage() {
-  return <AddResourceAttachments />;
+export default function AddResourceAttachmentsRedirectPage() {
+  redirect('/dashboard/admin/parent-resources/add-resource');
 }

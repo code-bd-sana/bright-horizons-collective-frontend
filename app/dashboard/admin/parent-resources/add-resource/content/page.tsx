@@ -1,5 +1,5 @@
-import { AddResourceContent } from '@/components/dashboard/admin/parent-resources/add-resource-content';
+import { redirect } from 'next/navigation';
 
-export default function AddResourceContentPage() {
-  return <AddResourceContent />;
+export default function AddResourceContentRedirectPage() {
+  redirect('/dashboard/admin/parent-resources/add-resource');
 }
