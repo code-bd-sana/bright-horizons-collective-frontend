@@ -22,6 +22,7 @@ import { toast } from 'sonner';
 import { z } from 'zod';
 
 import { DynamicForm } from '@/components/ui/dynamic-form';
+import { ScheduleActionBar } from '@/components/dashboard/admin/scheduling/schedule-action-controls';
 import {
   PARENT_RESOURCE_CATEGORIES,
   UI_TO_BACKEND_RESOURCE_TYPE,
@@ -288,6 +289,8 @@ export function SingleResourceForm() {
     relatedResourcesIds,
     seoTitle,
     seoDescription,
+    status: storeStatus,
+    scheduledPublishAt: storeScheduledPublishAt,
     editingResourceId,
     resetForm,
   } = useResourceFormStore();
@@ -320,6 +323,10 @@ export function SingleResourceForm() {
   );
   const availableTypeOptions =
     resourceType === 'PDF' ? [...RESOURCE_TYPES, 'PDF' as UiResourceType] : RESOURCE_TYPES;
+
+  const [activeAction, setActiveAction] = useState<
+    'draft' | 'schedule' | 'publish' | 'cancel-schedule' | null
+  >(null);
 
   const uploadCoverMutation = useUploadParentResourceFile();
   const uploadAttachmentMutation = useUploadResourceAttachment();
@@ -410,7 +417,8 @@ export function SingleResourceForm() {
 
   function buildPayload(
     values: Partial<SingleResourceValues>,
-    status: 'PUBLISHED' | 'DRAFT'
+    status: 'PUBLISHED' | 'DRAFT' | 'SCHEDULED',
+    scheduledPublishAt?: string | null
   ): CreateParentResourceInput {
     const nextIsFree = values.pricingMode !== 'paid';
     const parsedPrice = Number.parseFloat(values.price ?? '');
@@ -452,10 +460,15 @@ export function SingleResourceForm() {
       seoTitle: values.seoTitle?.trim() || undefined,
       seoDescription: values.seoDescription?.trim() || undefined,
       status,
+      scheduledPublishAt: status === 'SCHEDULED' ? (scheduledPublishAt ?? null) : null,
     };
   }
 
-  async function handlePublishSubmit(values: SingleResourceValues) {
+  async function saveWithStatus(
+    values: SingleResourceValues,
+    targetStatus: 'PUBLISHED' | 'SCHEDULED',
+    scheduledIso?: string
+  ) {
     let hasCustomError = false;
     if (selectedCategories.length === 0) {
       setCategoryError('Please select at least one category.');
@@ -476,11 +489,12 @@ export function SingleResourceForm() {
     }
 
     if (hasCustomError) {
-      toast.error('Please complete the highlighted fields before publishing.');
+      toast.error('Please complete the highlighted fields before continuing.');
       return;
     }
 
-    const payload = buildPayload(values, 'PUBLISHED');
+    setActiveAction(targetStatus === 'SCHEDULED' ? 'schedule' : 'publish');
+    const payload = buildPayload(values, targetStatus, scheduledIso);
 
     try {
       if (editingResourceId) {
@@ -488,17 +502,31 @@ export function SingleResourceForm() {
           id: editingResourceId,
           input: payload,
         });
-        toast.success(`“${payload.title}” updated successfully!`);
+        toast.success(
+          targetStatus === 'SCHEDULED'
+            ? `“${payload.title}” scheduled for publication!`
+            : `“${payload.title}” updated successfully!`
+        );
       } else {
         await createResourceMutation.mutateAsync(payload);
-        toast.success(`“${payload.title}” published successfully!`);
+        toast.success(
+          targetStatus === 'SCHEDULED'
+            ? `“${payload.title}” scheduled for publication!`
+            : `“${payload.title}” published successfully!`
+        );
       }
       resetForm();
       router.push('/dashboard/admin/parent-resources');
     } catch (err: unknown) {
       const message = err instanceof Error ? err.message : 'Failed to save resource.';
       toast.error(message);
+    } finally {
+      setActiveAction(null);
     }
+  }
+
+  async function handlePublishSubmit(values: SingleResourceValues) {
+    await saveWithStatus(values, 'PUBLISHED');
   }
 
   return (
@@ -1049,42 +1077,49 @@ export function SingleResourceForm() {
                 )}
               </section>
 
-              {/* Action Bar */}
-              <div className="flex flex-col-reverse gap-3 rounded-2xl border border-[#e7eceb] bg-white p-4 shadow-[0_4px_6px_rgba(0,0,0,0.04)] sm:flex-row sm:items-center sm:justify-between sm:p-5">
-                <Link
-                  href="/dashboard/admin/parent-resources"
-                  className="inline-flex h-10 items-center justify-center rounded-full border border-[#dce4e2] bg-white px-5 font-nunito text-sm font-semibold text-[#515b60] hover:bg-[#f4f8f6]"
-                >
-                  Cancel
-                </Link>
-
-                <div className="flex flex-col-reverse gap-2.5 sm:flex-row sm:items-center">
-                  <button
-                    type="button"
-                    disabled={isBusy}
-                    onClick={async () => {
-                      const values = form.getValues();
-                      const payload = buildPayload(values, 'DRAFT');
-                      await saveDraft(payload);
-                    }}
-                    className="inline-flex h-10 cursor-pointer items-center justify-center rounded-full border border-[#accbcb] bg-white px-5 font-nunito text-sm font-semibold text-[#174a4d] transition-colors hover:bg-[#edf6f2] disabled:cursor-not-allowed disabled:opacity-60"
-                  >
-                    {isSavingDraft ? 'Saving Draft...' : 'Save as Draft'}
-                  </button>
-
-                  <button
-                    type="submit"
-                    disabled={isBusy}
-                    className="inline-flex h-10 cursor-pointer items-center justify-center rounded-full bg-[#2f7d7e] px-6 font-nunito text-sm font-semibold text-white shadow-xs transition-colors hover:bg-[#174a4d] disabled:cursor-not-allowed disabled:opacity-60"
-                  >
-                    {createResourceMutation.isPending || updateResourceMutation.isPending
-                      ? 'Saving...'
-                      : editingResourceId
-                        ? 'Save Changes'
-                        : 'Publish Resource'}
-                  </button>
-                </div>
-              </div>
+              <ScheduleActionBar
+                backHref="/dashboard/admin/parent-resources"
+                currentStatus={storeStatus}
+                currentScheduledAt={storeScheduledPublishAt}
+                isEditMode={Boolean(editingResourceId)}
+                isBusy={isBusy}
+                activeAction={activeAction}
+                onSaveDraft={async () => {
+                  setActiveAction('draft');
+                  try {
+                    const values = form.getValues();
+                    const payload = buildPayload(values, 'DRAFT', null);
+                    await saveDraft(payload);
+                  } finally {
+                    setActiveAction(null);
+                  }
+                }}
+                onSchedule={(scheduledIso) => {
+                  void form.handleSubmit((values) =>
+                    saveWithStatus(values, 'SCHEDULED', scheduledIso)
+                  )();
+                }}
+                onCancelSchedule={async () => {
+                  if (!editingResourceId) return;
+                  setActiveAction('cancel-schedule');
+                  try {
+                    await updateResourceMutation.mutateAsync({
+                      id: editingResourceId,
+                      input: { status: 'DRAFT', scheduledPublishAt: null },
+                    });
+                    toast.success('Schedule cancelled and moved back to Draft.');
+                    resetForm();
+                    router.push('/dashboard/admin/parent-resources');
+                  } catch (err: unknown) {
+                    toast.error(err instanceof Error ? err.message : 'Failed to cancel schedule.');
+                  } finally {
+                    setActiveAction(null);
+                  }
+                }}
+                onPublishNow={() => {
+                  void form.handleSubmit((values) => saveWithStatus(values, 'PUBLISHED'))();
+                }}
+              />
             </div>
           );
         }}

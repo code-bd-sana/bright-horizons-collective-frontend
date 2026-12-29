@@ -1,7 +1,7 @@
 'use client';
 
 import { zodResolver } from '@hookform/resolvers/zod';
-import { Check, ChevronDown, Link2, Loader2, Plus, Search, Upload, X } from 'lucide-react';
+import { Check, ChevronDown, Link2, Plus, Search, Sparkles, Upload, X } from 'lucide-react';
 import Image from 'next/image';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
@@ -10,6 +10,7 @@ import { FormProvider, useForm, useFormContext, useWatch } from 'react-hook-form
 import { toast } from 'sonner';
 import { z } from 'zod';
 
+import { ScheduleActionBar } from '@/components/dashboard/admin/scheduling/schedule-action-controls';
 import { useAdminActivities } from '@/features/activities/hooks/activities.queries';
 import { useParentResources } from '@/features/parent-resources';
 import {
@@ -34,41 +35,94 @@ const PRESET_CATEGORIES = [
 
 const ALWAYS_FREE_ACCESS = ['LITTLE_STEPS', 'GROW_TOGETHER', 'PERSONALIZED_PATHWAYS'] as const;
 
-const ageYearOptions = Array.from({ length: 18 }, (_, i) => ({
-  label: `${i} ${i === 1 ? 'year' : 'years'}`,
-  value: String(i),
-}));
+function parseAgeToken(
+  token: string,
+  fallbackUnit?: 'years' | 'months'
+): { months: number; unit: 'years' | 'months' } | null {
+  const cleaned = token.toLowerCase().replace(/\+/g, '').trim();
+  if (!cleaned) return null;
 
-const ageMonthOptions = Array.from({ length: 13 }, (_, i) => ({
-  label: `${i} ${i === 1 ? 'month' : 'months'}`,
-  value: String(i),
-}));
+  const yearMatch = cleaned.match(/(\d+(?:\.\d+)?)\s*(?:years?|yrs?|y)\b/);
+  const monthMatch = cleaned.match(/(\d+)\s*(?:months?|mos?|mo|m)\b/);
 
-function decomposeAgeMonths(
-  totalMonths?: number | null,
-  fallbackYears = 0,
-  fallbackMonths = 0
-): { years: string; months: string } {
-  if (totalMonths === undefined || totalMonths === null || isNaN(totalMonths)) {
-    return { years: String(fallbackYears), months: String(fallbackMonths) };
+  if (yearMatch || monthMatch) {
+    const years = yearMatch ? Number.parseFloat(yearMatch[1]) : 0;
+    const months = monthMatch ? Number.parseInt(monthMatch[1], 10) : 0;
+    const total = Math.round(years * 12) + months;
+    return {
+      months: Math.max(0, Math.min(2160, total)),
+      unit: yearMatch ? 'years' : 'months',
+    };
   }
-  const safeMonths = Math.max(0, Math.min(216, totalMonths));
-  if (safeMonths > 204) {
-    return { years: '17', months: String(safeMonths - 17 * 12) };
+
+  const bareNumberMatch = cleaned.match(/^(\d+(?:\.\d+)?)$/);
+  if (bareNumberMatch) {
+    const value = Number.parseFloat(bareNumberMatch[1]);
+    const unit = fallbackUnit ?? 'years';
+    const total = unit === 'years' ? Math.round(value * 12) : Math.round(value);
+    return {
+      months: Math.max(0, Math.min(2160, total)),
+      unit,
+    };
   }
-  const y = Math.floor(safeMonths / 12);
-  const m = safeMonths % 12;
-  return { years: String(y), months: String(m) };
+
+  return null;
 }
 
-function formatAgePart(yearsStr: string, monthsStr: string): string {
-  const y = Number(yearsStr) || 0;
-  const m = Number(monthsStr) || 0;
-  if (y === 0 && m === 0) return '0 months';
+function parseAgeRangeText(raw: string): { minAgeMonths: number; maxAgeMonths: number } | null {
+  const normalized = raw.trim();
+  if (!normalized) return null;
+
+  const hasPlus = normalized.includes('+');
+  const rangeParts = normalized
+    .split(/\s*(?:–|—|-|\bto\b|~)\s*/i)
+    .map((part) => part.trim())
+    .filter(Boolean);
+
+  if (rangeParts.length === 1) {
+    const single = parseAgeToken(rangeParts[0]);
+    if (!single) return null;
+    return {
+      minAgeMonths: single.months,
+      maxAgeMonths: hasPlus ? 2160 : single.months,
+    };
+  }
+
+  if (rangeParts.length === 2) {
+    const rightParsed = parseAgeToken(rangeParts[1]);
+    if (!rightParsed) return null;
+    const leftParsed = parseAgeToken(rangeParts[0], rightParsed.unit);
+    if (!leftParsed) return null;
+
+    const minAgeMonths = leftParsed.months;
+    const maxAgeMonths = hasPlus ? 2160 : rightParsed.months;
+    if (maxAgeMonths < minAgeMonths) return null;
+
+    return { minAgeMonths, maxAgeMonths };
+  }
+
+  return null;
+}
+
+function formatMonthsHuman(totalMonths: number): string {
+  if (totalMonths >= 2160) return '18+ years';
+  if (totalMonths === 0) return '0 months';
+  const years = Math.floor(totalMonths / 12);
+  const months = totalMonths % 12;
   const parts: string[] = [];
-  if (y > 0) parts.push(`${y} ${y === 1 ? 'year' : 'years'}`);
-  if (m > 0) parts.push(`${m} ${m === 1 ? 'month' : 'months'}`);
+  if (years > 0) parts.push(`${years} ${years === 1 ? 'year' : 'years'}`);
+  if (months > 0) parts.push(`${months} ${months === 1 ? 'month' : 'months'}`);
   return parts.join(' ');
+}
+
+function formatAgeRangeInput(minMonths?: number | null, maxMonths?: number | null): string {
+  if (minMonths === undefined || minMonths === null) return '';
+  const safeMin = Math.max(0, minMonths);
+  const safeMax =
+    maxMonths !== undefined && maxMonths !== null ? Math.max(safeMin, maxMonths) : safeMin;
+  if (safeMax >= 2160) return `${formatMonthsHuman(safeMin)}+`;
+  if (safeMin === safeMax) return formatMonthsHuman(safeMin);
+  return `${formatMonthsHuman(safeMin)} - ${formatMonthsHuman(safeMax)}`;
 }
 
 const formSchema = z
@@ -78,6 +132,7 @@ const formSchema = z
     developmentAreas: z
       .array(z.string().trim().min(1).max(100))
       .min(1, 'Please select at least one category.'),
+    ageRangeText: z.string().trim().min(1, 'Please enter the recommended age range.'),
     price: z
       .string()
       .trim()
@@ -87,10 +142,6 @@ const formSchema = z
         const number = Number(cleaned);
         return Number.isFinite(number) && number >= 0 && /^\d+(?:\.\d{1,2})?$/.test(cleaned);
       }, 'Enter a valid US dollar amount or leave blank.'),
-    startAgeYears: z.string().min(1),
-    startAgeMonths: z.string().min(1),
-    endAgeYears: z.string().min(1),
-    endAgeMonths: z.string().min(1),
     affiliateLink: z
       .string()
       .trim()
@@ -108,20 +159,13 @@ const formSchema = z
     relatedResourcesIds: z.array(z.string()),
     imageUrl: z.string().url().nullable(),
   })
-  .refine(
-    (value) => {
-      const startTotal = Number(value.startAgeYears) * 12 + Number(value.startAgeMonths);
-      const endTotal = Number(value.endAgeYears) * 12 + Number(value.endAgeMonths);
-      return endTotal >= startTotal;
-    },
-    {
-      message: 'Ending age must be greater than or equal to starting age.',
-      path: ['endAgeYears'],
-    }
-  );
+  .refine((value) => Boolean(parseAgeRangeText(value.ageRangeText)), {
+    message:
+      'Enter a valid age range like "6 years 2 months" or "1 year 6 months - 6 years 2 months".',
+    path: ['ageRangeText'],
+  });
 
 type FormValues = z.infer<typeof formSchema>;
-type SubmitStatus = TherapyToyStatus;
 
 const fieldLabelClassName =
   'block min-h-6.5 pb-1.5 font-nunito text-sm font-medium leading-5 tracking-[-0.084px] text-[#263238]';
@@ -464,13 +508,10 @@ function RelatedItemsPicker() {
 
       {expanded && (
         <div className="grid gap-4 border-t border-[#ece8e2] p-4 md:grid-cols-2">
-          {/* Related Activities */}
           <div className="space-y-2 rounded-2xl border border-[#e7eceb] bg-white p-3">
-            <div className="flex items-center justify-between">
-              <span className="font-nunito text-xs font-bold uppercase tracking-wide text-[#174a4d]">
-                Related Activities ({selectedActivities.length})
-              </span>
-            </div>
+            <span className="block font-nunito text-xs font-bold uppercase tracking-wide text-[#174a4d]">
+              Related Activities ({selectedActivities.length})
+            </span>
             <input
               type="text"
               value={activitySearch}
@@ -514,13 +555,10 @@ function RelatedItemsPicker() {
             </div>
           </div>
 
-          {/* Related Parent Resources */}
           <div className="space-y-2 rounded-2xl border border-[#e7eceb] bg-white p-3">
-            <div className="flex items-center justify-between">
-              <span className="font-nunito text-xs font-bold uppercase tracking-wide text-[#174a4d]">
-                Related Parent Resources ({selectedResources.length})
-              </span>
-            </div>
+            <span className="block font-nunito text-xs font-bold uppercase tracking-wide text-[#174a4d]">
+              Related Parent Resources ({selectedResources.length})
+            </span>
             <input
               type="text"
               value={resourceSearch}
@@ -588,19 +626,23 @@ function ToyFields({
   } = useFormContext<FormValues>();
 
   const selectedAreas = useWatch({ control, name: 'developmentAreas' }) ?? [];
-  const startAgeYears = useWatch({ control, name: 'startAgeYears' }) ?? '0';
-  const startAgeMonths = useWatch({ control, name: 'startAgeMonths' }) ?? '0';
-  const endAgeYears = useWatch({ control, name: 'endAgeYears' }) ?? '3';
-  const endAgeMonths = useWatch({ control, name: 'endAgeMonths' }) ?? '0';
+  const ageRangeText = useWatch({ control, name: 'ageRangeText' }) ?? '';
   const affiliateLink = useWatch({ control, name: 'affiliateLink' }) ?? '';
 
-  const formattedAgeRange = `${formatAgePart(startAgeYears, startAgeMonths)} – ${formatAgePart(
-    endAgeYears,
-    endAgeMonths
-  )}`;
+  const parsedAge = parseAgeRangeText(ageRangeText);
+  const parsedAgeBadge = parsedAge
+    ? formatAgeRangeInput(parsedAge.minAgeMonths, parsedAge.maxAgeMonths)
+    : null;
 
   return (
     <div className="p-4 sm:p-6 2xl:p-6">
+      <div className="mb-4 flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-[#dceeee] bg-[#f2f9f7] px-3.5 py-2.5 text-xs text-[#174a4d]">
+        <span className="flex items-center gap-1.5 font-manrope font-semibold">
+          <Sparkles className="size-3.5 text-[#2f7d7e]" />
+          No membership tiers required — publication date is auto-set on release.
+        </span>
+      </div>
+
       <label className="block">
         <span className={fieldLabelClassName}>Toy Name *</span>
         <input
@@ -632,117 +674,33 @@ function ToyFields({
         />
       </div>
 
-      {/* Unified Age Range Control */}
+      {/* Typeable Recommended Age Range */}
       <div className="mt-4">
         <div className="flex flex-wrap items-baseline justify-between gap-2 pb-1.5">
-          <span className="font-nunito text-sm font-medium leading-5 tracking-[-0.084px] text-[#263238]">
+          <label
+            htmlFor="therapy-toy-age-range"
+            className="font-nunito text-sm font-medium leading-5 tracking-[-0.084px] text-[#263238]"
+          >
             Recommended Age Range *
-          </span>
-          <span className="rounded-full bg-[#edf6f2] px-2.5 py-0.5 font-manrope text-xs font-semibold text-[#174a4d]">
-            {formattedAgeRange}
-          </span>
-        </div>
-
-        <div className="rounded-[20px] border border-[#ece8e2] bg-[#fcfaf7] p-3">
-          <div className="flex flex-col gap-3 md:flex-row md:items-center">
-            <div className="flex flex-1 items-center gap-2">
-              <span className="w-10 shrink-0 font-manrope text-xs font-semibold text-[#607d8b]">
-                From
-              </span>
-              <div className="relative flex-1">
-                <select
-                  aria-label="Minimum age years"
-                  {...register('startAgeYears')}
-                  className="h-9.5 w-full appearance-none rounded-xl border border-[#ece8e2] bg-white px-2.5 pr-7 font-nunito text-xs font-medium text-[#171e22] outline-none focus:border-[#2f7d7e]"
-                >
-                  {ageYearOptions.map((opt) => (
-                    <option key={opt.value} value={opt.value}>
-                      {opt.label}
-                    </option>
-                  ))}
-                </select>
-                <ChevronDown
-                  aria-hidden="true"
-                  className="pointer-events-none absolute right-2.5 top-1/2 size-3.5 -translate-y-1/2 text-[#607d8b]"
-                />
-              </div>
-              <div className="relative flex-1">
-                <select
-                  aria-label="Minimum age months"
-                  {...register('startAgeMonths')}
-                  className="h-9.5 w-full appearance-none rounded-xl border border-[#ece8e2] bg-white px-2.5 pr-7 font-nunito text-xs font-medium text-[#171e22] outline-none focus:border-[#2f7d7e]"
-                >
-                  {ageMonthOptions.map((opt) => (
-                    <option key={opt.value} value={opt.value}>
-                      {opt.label}
-                    </option>
-                  ))}
-                </select>
-                <ChevronDown
-                  aria-hidden="true"
-                  className="pointer-events-none absolute right-2.5 top-1/2 size-3.5 -translate-y-1/2 text-[#607d8b]"
-                />
-              </div>
-            </div>
-
-            <span className="hidden font-manrope text-xs font-semibold text-[#8b9598] md:inline">
-              to
+          </label>
+          {parsedAgeBadge && (
+            <span className="rounded-full bg-[#edf6f2] px-2.5 py-0.5 font-manrope text-xs font-semibold text-[#174a4d]">
+              {parsedAgeBadge}
             </span>
-
-            <div className="flex flex-1 items-center gap-2">
-              <span className="w-10 shrink-0 font-manrope text-xs font-semibold text-[#607d8b]">
-                To
-              </span>
-              <div className="relative flex-1">
-                <select
-                  aria-label="Maximum age years"
-                  {...register('endAgeYears')}
-                  className="h-9.5 w-full appearance-none rounded-xl border border-[#ece8e2] bg-white px-2.5 pr-7 font-nunito text-xs font-medium text-[#171e22] outline-none focus:border-[#2f7d7e]"
-                >
-                  {ageYearOptions.map((opt) => (
-                    <option key={opt.value} value={opt.value}>
-                      {opt.label}
-                    </option>
-                  ))}
-                </select>
-                <ChevronDown
-                  aria-hidden="true"
-                  className="pointer-events-none absolute right-2.5 top-1/2 size-3.5 -translate-y-1/2 text-[#607d8b]"
-                />
-              </div>
-              <div className="relative flex-1">
-                <select
-                  aria-label="Maximum age months"
-                  {...register('endAgeMonths')}
-                  className="h-9.5 w-full appearance-none rounded-xl border border-[#ece8e2] bg-white px-2.5 pr-7 font-nunito text-xs font-medium text-[#171e22] outline-none focus:border-[#2f7d7e]"
-                >
-                  {ageMonthOptions.map((opt) => (
-                    <option key={opt.value} value={opt.value}>
-                      {opt.label}
-                    </option>
-                  ))}
-                </select>
-                <ChevronDown
-                  aria-hidden="true"
-                  className="pointer-events-none absolute right-2.5 top-1/2 size-3.5 -translate-y-1/2 text-[#607d8b]"
-                />
-              </div>
-            </div>
-          </div>
+          )}
         </div>
-        {(errors.endAgeYears ||
-          errors.endAgeMonths ||
-          errors.startAgeYears ||
-          errors.startAgeMonths) && (
-          <FieldError
-            message={
-              errors.endAgeYears?.message ||
-              errors.endAgeMonths?.message ||
-              errors.startAgeYears?.message ||
-              errors.startAgeMonths?.message
-            }
-          />
-        )}
+        <input
+          id="therapy-toy-age-range"
+          type="text"
+          {...register('ageRangeText')}
+          placeholder="e.g. 6 years 2 months, 1 year 6 months - 6 years 2 months, or 18-36 months"
+          className={inputClassName}
+        />
+        <FieldError message={errors.ageRangeText?.message} />
+        <p className="mt-1 font-manrope text-xs text-[#607d8b]">
+          Type an age or range like &ldquo;6 years 2 months&rdquo;, &ldquo;1-3 years&rdquo;, or
+          &ldquo;0-12 months&rdquo;.
+        </p>
       </div>
 
       {/* Optional Price & Product / Affiliate Link */}
@@ -805,7 +763,9 @@ type TherapyToyFormProps = { toy?: TherapyToy; isLoading?: boolean };
 
 export function TherapyToyForm({ toy, isLoading = false }: TherapyToyFormProps) {
   const router = useRouter();
-  const [activeSubmitStatus, setActiveSubmitStatus] = useState<SubmitStatus | null>(null);
+  const [activeAction, setActiveAction] = useState<
+    'draft' | 'schedule' | 'publish' | 'cancel-schedule' | null
+  >(null);
   const [imageRemoved, setImageRemoved] = useState(false);
   const [selectedImage, setSelectedImage] = useState<File | null>(null);
   const createToy = useCreateTherapyToy();
@@ -818,9 +778,6 @@ export function TherapyToyForm({ toy, isLoading = false }: TherapyToyFormProps) 
     updateToy.isPending ||
     uploadImage.isPending ||
     deleteImage.isPending;
-
-  const startAge = decomposeAgeMonths(toy?.minAgeMonths, 0, 0);
-  const endAge = decomposeAgeMonths(toy?.maxAgeMonths, 3, 0);
 
   const initialAreas = toy?.developmentAreas?.length
     ? toy.developmentAreas
@@ -835,11 +792,10 @@ export function TherapyToyForm({ toy, isLoading = false }: TherapyToyFormProps) 
       name: toy?.name ?? '',
       description: toy?.description ?? '',
       developmentAreas: initialAreas,
+      ageRangeText: toy
+        ? formatAgeRangeInput(toy.minAgeMonths, toy.maxAgeMonths)
+        : '0 months - 3 years',
       price: toy?.price !== null && toy?.price !== undefined ? toy.price.toFixed(2) : '',
-      startAgeYears: startAge.years,
-      startAgeMonths: startAge.months,
-      endAgeYears: endAge.years,
-      endAgeMonths: endAge.months,
       affiliateLink: toy?.affiliateLink ?? '',
       showAffiliateDisclosure: toy?.showAffiliateDisclosure ?? true,
       relatedActivitiesIds: toy?.relatedActivitiesIds ?? [],
@@ -853,8 +809,13 @@ export function TherapyToyForm({ toy, isLoading = false }: TherapyToyFormProps) 
     form.setValue('imageUrl', null, { shouldDirty: true });
   };
 
-  const submit = async (values: FormValues, status: SubmitStatus) => {
+  const submit = async (
+    values: FormValues,
+    status: TherapyToyStatus,
+    scheduledPublishAt?: string | null
+  ) => {
     if (busy) return;
+    setActiveAction(status === 'DRAFT' ? 'draft' : status === 'SCHEDULED' ? 'schedule' : 'publish');
     const uploadedUrls: string[] = [];
     try {
       let imageUrl = imageRemoved ? null : (values.imageUrl ?? null);
@@ -872,8 +833,11 @@ export function TherapyToyForm({ toy, isLoading = false }: TherapyToyFormProps) 
         throw new Error('Please upload one image before creating the therapy toy.');
       }
 
-      const minAgeMonths = Number(values.startAgeYears) * 12 + Number(values.startAgeMonths);
-      const maxAgeMonths = Number(values.endAgeYears) * 12 + Number(values.endAgeMonths);
+      const parsedAge = parseAgeRangeText(values.ageRangeText);
+      if (!parsedAge) {
+        throw new Error('Please enter a valid recommended age range.');
+      }
+
       const cleanedPriceStr = values.price.replace(/^\$/, '').trim();
       const parsedPrice = cleanedPriceStr ? Number(cleanedPriceStr) : null;
       const cleanedAffiliateLink = values.affiliateLink.trim() || null;
@@ -890,8 +854,8 @@ export function TherapyToyForm({ toy, isLoading = false }: TherapyToyFormProps) 
         developmentArea: values.developmentAreas[0] ?? '',
         developmentAreas: values.developmentAreas,
         price: parsedPrice,
-        minAgeMonths,
-        maxAgeMonths,
+        minAgeMonths: parsedAge.minAgeMonths,
+        maxAgeMonths: parsedAge.maxAgeMonths,
         ...(autoToyDate ? { toyDate: autoToyDate } : {}),
         affiliateLink: cleanedAffiliateLink,
         showAffiliateDisclosure: values.showAffiliateDisclosure,
@@ -900,6 +864,7 @@ export function TherapyToyForm({ toy, isLoading = false }: TherapyToyFormProps) 
         accessLevel: [...ALWAYS_FREE_ACCESS],
         imageUrl: imageUrl ?? undefined,
         status,
+        scheduledPublishAt: status === 'SCHEDULED' ? (scheduledPublishAt ?? null) : null,
       };
 
       if (toy) {
@@ -909,28 +874,26 @@ export function TherapyToyForm({ toy, isLoading = false }: TherapyToyFormProps) 
       }
 
       toast.success(
-        toy
-          ? 'Therapy toy updated.'
-          : status === 'DRAFT'
-            ? 'Therapy toy saved as a draft.'
-            : 'Therapy toy published.'
+        status === 'SCHEDULED'
+          ? 'Therapy toy scheduled for publication.'
+          : toy
+            ? 'Therapy toy updated.'
+            : status === 'DRAFT'
+              ? 'Therapy toy saved as a draft.'
+              : 'Therapy toy published.'
       );
       router.push('/dashboard/admin/therapy-toys');
     } catch (error) {
       await Promise.allSettled(uploadedUrls.map((url) => deleteImage.mutateAsync({ url })));
       toast.error(error instanceof Error ? error.message : 'Unable to save the therapy toy.');
+    } finally {
+      setActiveAction(null);
     }
   };
 
-  const handleFormSubmit = (event: FormEvent<HTMLFormElement>) => {
-    const submitter = (event.nativeEvent as SubmitEvent).submitter;
-    const status =
-      submitter instanceof HTMLButtonElement && submitter.dataset.status === 'draft'
-        ? 'DRAFT'
-        : (toy?.status ?? 'PUBLISHED');
-    setActiveSubmitStatus(status);
+  const triggerValidatedSubmit = (status: TherapyToyStatus, scheduledIso?: string | null) => {
     void form.handleSubmit(
-      (values) => submit(values, status),
+      (values) => submit(values, status, scheduledIso),
       (errors) => {
         const firstError = Object.values(errors)[0];
         toast.error(
@@ -939,7 +902,29 @@ export function TherapyToyForm({ toy, isLoading = false }: TherapyToyFormProps) 
             : 'Please complete the required fields.'
         );
       }
-    )(event);
+    )();
+  };
+
+  const handleCancelSchedule = async () => {
+    if (!toy) return;
+    setActiveAction('cancel-schedule');
+    try {
+      await updateToy.mutateAsync({
+        id: toy.id,
+        input: { status: 'DRAFT', scheduledPublishAt: null },
+      });
+      toast.success('Schedule cancelled and toy moved back to Draft.');
+      router.push('/dashboard/admin/therapy-toys');
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : 'Unable to cancel schedule.');
+    } finally {
+      setActiveAction(null);
+    }
+  };
+
+  const handleFormSubmit = (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    triggerValidatedSubmit('PUBLISHED');
   };
 
   return (
@@ -975,35 +960,28 @@ export function TherapyToyForm({ toy, isLoading = false }: TherapyToyFormProps) 
           </Link>
         </header>
         <FormProvider {...form}>
-          <form onSubmit={handleFormSubmit}>
-            <ToyFields
-              initialUrl={toy?.imageUrl ?? null}
-              selectedImage={selectedImage}
-              onImageChange={setSelectedImage}
-              onRemoveExisting={removeExistingImage}
-            />
-            <div className="flex flex-wrap gap-3 p-4 pt-0 sm:p-6 sm:pt-0 2xl:p-6 2xl:pt-0">
-              <button
-                type="submit"
-                data-status={toy?.status ?? 'PUBLISHED'}
-                disabled={busy}
-                className="flex h-10.5 cursor-pointer items-center justify-center gap-2 rounded-[20px] bg-[#2f7d7e] px-4 font-nunito text-sm font-semibold text-white disabled:opacity-50"
-              >
-                {busy && activeSubmitStatus !== 'DRAFT' ? (
-                  <Loader2 className="animate-spin" size={14} />
-                ) : null}
-                {toy ? 'Save Changes' : 'Add Toy'}
-              </button>
-              {!toy ? (
-                <button
-                  type="submit"
-                  data-status="draft"
-                  disabled={busy}
-                  className="h-10.5 cursor-pointer rounded-[20px] border border-[#ece8e2] bg-white px-4 font-nunito text-sm font-medium disabled:opacity-50"
-                >
-                  Save as Draft
-                </button>
-              ) : null}
+          <form onSubmit={handleFormSubmit} className="space-y-4 p-4 sm:p-6">
+            <div className="-m-4 sm:-m-6">
+              <ToyFields
+                initialUrl={toy?.imageUrl ?? null}
+                selectedImage={selectedImage}
+                onImageChange={setSelectedImage}
+                onRemoveExisting={removeExistingImage}
+              />
+            </div>
+            <div className="pt-2">
+              <ScheduleActionBar
+                backHref="/dashboard/admin/therapy-toys"
+                currentStatus={toy?.status}
+                currentScheduledAt={toy?.scheduledPublishAt}
+                isEditMode={Boolean(toy)}
+                isBusy={busy}
+                activeAction={activeAction}
+                onSaveDraft={() => triggerValidatedSubmit('DRAFT', null)}
+                onSchedule={(scheduledIso) => triggerValidatedSubmit('SCHEDULED', scheduledIso)}
+                onCancelSchedule={toy ? () => void handleCancelSchedule() : undefined}
+                onPublishNow={() => triggerValidatedSubmit('PUBLISHED', null)}
+              />
             </div>
           </form>
         </FormProvider>
