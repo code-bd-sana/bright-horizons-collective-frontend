@@ -7,6 +7,7 @@ import {
   CheckCircle2,
   Clock3,
   Download,
+  Eye,
   FileDown,
   Gift,
   Loader2,
@@ -326,6 +327,12 @@ export function ParentResourceDetail({ resourceId, dashboard = false }: ParentRe
     const coverSrc = resource.coverImageUrl || '/figma/explore/resource-parent.png';
     const isUnoptimized = Boolean(coverSrc.startsWith('http') || coverSrc.startsWith('/uploads'));
     const attachments = (resource.attachments as ResourceAttachment[] | null) ?? [];
+    const previews = (resource.previews as ResourceAttachment[] | null) ?? [];
+    const resourceCategories = resource.categories?.length
+      ? resource.categories
+      : resource.category
+        ? [resource.category]
+        : [];
     const typeLabel = BACKEND_TO_UI_RESOURCE_TYPE[resource.resourceType] || resource.resourceType;
 
     const isFreeResource = resource.isFree || resource.price === 0;
@@ -495,11 +502,14 @@ export function ParentResourceDetail({ resourceId, dashboard = false }: ParentRe
                 >
                   {priceLabel}
                 </span>
-                {resource.category && (
-                  <span className="rounded-full bg-[#E0F0E9] px-3 py-1 font-nunito text-xs font-semibold text-[#16643B]">
-                    {resource.category}
+                {resourceCategories.map((cat) => (
+                  <span
+                    key={cat}
+                    className="rounded-full bg-[#E0F0E9] px-3 py-1 font-nunito text-xs font-semibold text-[#16643B]"
+                  >
+                    {cat}
                   </span>
-                )}
+                ))}
                 <span className="rounded-full bg-[#DCEEEE] px-3 py-1 font-nunito text-xs font-semibold text-[#174A4D]">
                   {typeLabel}
                 </span>
@@ -652,6 +662,90 @@ export function ParentResourceDetail({ resourceId, dashboard = false }: ParentRe
               </div>
             )}
           </section>
+
+          {/* Optional Public Previews (Visible before purchase/claim) */}
+          {previews.length > 0 && (
+            <section className="flex min-w-0 flex-col gap-4 rounded-2xl border border-[#E6ECEA] bg-[#FBFDFC] p-5 sm:p-7">
+              <div>
+                <h2 className="font-nunito text-xl font-bold leading-7 text-[#174A4D]">
+                  Resource Previews ({previews.length})
+                </h2>
+                <p className="mt-1 font-manrope text-xs text-[#607077] sm:text-sm">
+                  Sample pages and preview snapshots you can view before unlocking the full
+                  resource.
+                </p>
+              </div>
+              <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                {previews.map((preview, idx) => {
+                  const isImagePreview =
+                    Boolean(preview.type?.startsWith('image/')) ||
+                    /\.(png|jpe?g|webp|gif)$/i.test(preview.name || preview.url);
+
+                  if (isImagePreview && preview.url) {
+                    return (
+                      <a
+                        key={`${preview.url}-${idx}`}
+                        href={preview.url}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="group overflow-hidden rounded-xl border border-[#D8DDD9] bg-white transition-shadow hover:shadow-md"
+                      >
+                        <div className="relative h-48 w-full bg-[#F4F8F6]">
+                          {/* eslint-disable-next-line @next/next/no-img-element */}
+                          <img
+                            src={preview.url}
+                            alt={preview.name}
+                            className="size-full object-cover transition-transform duration-200 group-hover:scale-[1.02]"
+                          />
+                        </div>
+                        <div className="flex items-center justify-between gap-2 px-3.5 py-2.5">
+                          <span className="min-w-0 truncate font-manrope text-xs font-semibold text-[#263238]">
+                            {preview.name}
+                          </span>
+                          <span className="inline-flex shrink-0 items-center gap-1 font-manrope text-xs font-semibold text-[#2F7D7E]">
+                            <Eye aria-hidden="true" className="size-3.5" />
+                            View
+                          </span>
+                        </div>
+                      </a>
+                    );
+                  }
+
+                  return (
+                    <div
+                      key={`${preview.url}-${idx}`}
+                      className="flex items-center justify-between gap-3 rounded-xl border border-[#D8DDD9] bg-white p-4"
+                    >
+                      <div className="flex min-w-0 items-center gap-3">
+                        <span className="flex size-10 shrink-0 items-center justify-center rounded-lg bg-[#FEF3C7] text-[#92400E]">
+                          <Eye aria-hidden="true" size={18} strokeWidth={1.8} />
+                        </span>
+                        <div className="min-w-0">
+                          <p className="truncate font-manrope text-sm font-semibold text-[#263238]">
+                            {preview.name}
+                          </p>
+                          <p className="font-manrope text-xs text-[#607d8b]">
+                            {formatFileSize(preview.size)}
+                          </p>
+                        </div>
+                      </div>
+                      {preview.url && (
+                        <a
+                          href={preview.url}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="inline-flex shrink-0 items-center gap-1.5 rounded-full border border-[#ACCBCB] bg-[#EDF6F2] px-3.5 py-1.5 font-manrope text-xs font-semibold text-[#174A4D] transition-colors hover:bg-[#dceee6]"
+                        >
+                          <Eye aria-hidden="true" size={13} strokeWidth={1.7} />
+                          Preview
+                        </a>
+                      )}
+                    </div>
+                  );
+                })}
+              </div>
+            </section>
+          )}
 
           {/* Formatted Content (Hidden until Free Claim or Stripe Buy) */}
           {isOwned && resource.content && (

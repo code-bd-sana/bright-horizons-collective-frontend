@@ -1,22 +1,30 @@
-export type ResourceType = 'ARTICLE' | 'PDF' | 'PRINTABLE' | 'CHECKLIST' | 'GUIDE';
+export type ResourceType =
+  'ARTICLE' | 'WORKSHEET' | 'CHECKLIST' | 'PRINTABLE' | 'GUIDE' | 'TOOLKIT' | 'BUNDLE' | 'PDF';
 export type ContentStatus = 'DRAFT' | 'PUBLISHED' | 'ARCHIVED';
 
-export type UiResourceType = 'Article' | 'PDF' | 'Printable' | 'Checklist' | 'Guide';
+export type UiResourceType =
+  'Article' | 'Worksheet' | 'Checklist' | 'Printable' | 'Guide' | 'Toolkit' | 'Bundle' | 'PDF';
 
 export const UI_TO_BACKEND_RESOURCE_TYPE: Record<UiResourceType, ResourceType> = {
   Article: 'ARTICLE',
-  PDF: 'PDF',
-  Printable: 'PRINTABLE',
+  Worksheet: 'WORKSHEET',
   Checklist: 'CHECKLIST',
+  Printable: 'PRINTABLE',
   Guide: 'GUIDE',
+  Toolkit: 'TOOLKIT',
+  Bundle: 'BUNDLE',
+  PDF: 'PDF',
 };
 
 export const BACKEND_TO_UI_RESOURCE_TYPE: Record<ResourceType, UiResourceType> = {
   ARTICLE: 'Article',
-  PDF: 'PDF',
-  PRINTABLE: 'Printable',
+  WORKSHEET: 'Worksheet',
   CHECKLIST: 'Checklist',
+  PRINTABLE: 'Printable',
   GUIDE: 'Guide',
+  TOOLKIT: 'Toolkit',
+  BUNDLE: 'Bundle',
+  PDF: 'PDF',
 };
 
 export type ResourceAttachment = {
@@ -32,12 +40,14 @@ export type ParentResource = {
   title: string;
   summary: string;
   category: string;
+  categories?: string[];
   resourceType: ResourceType;
   author?: string | null;
   estimatedReadTime?: string | null;
   coverImageUrl?: string | null;
   content?: string | null;
   attachments?: ResourceAttachment[] | null;
+  previews?: ResourceAttachment[] | null;
   relatedActivitiesIds?: string[];
   relatedResourcesIds?: string[];
   isFree: boolean;
@@ -61,13 +71,15 @@ export type ParentResource = {
 export type CreateParentResourceInput = {
   title: string;
   summary: string;
-  category: string;
+  category?: string;
+  categories?: string[];
   resourceType: ResourceType;
   author?: string;
   estimatedReadTime?: string;
   coverImageUrl?: string;
   content?: string;
   attachments?: ResourceAttachment[];
+  previews?: ResourceAttachment[];
   relatedActivitiesIds?: string[];
   relatedResourcesIds?: string[];
   isFree?: boolean;

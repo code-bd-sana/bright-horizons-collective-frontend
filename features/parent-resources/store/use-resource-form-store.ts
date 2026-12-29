@@ -25,6 +25,7 @@ export interface ResourceFormState {
   title: string;
   summary: string;
   category: string;
+  categories: string[];
   resourceType: UiResourceType;
   author: string;
   readingTime: string;
@@ -40,6 +41,7 @@ export interface ResourceFormState {
 
   // Step 3: Attachments
   attachments: ResourceAttachment[];
+  previews: ResourceAttachment[];
 
   // Related Items
   relatedActivitiesIds: string[];
@@ -63,6 +65,7 @@ export interface ResourceFormState {
       title: string;
       summary: string;
       category: string;
+      categories: string[];
       resourceType: UiResourceType;
       author: string;
       readingTime: string;
@@ -78,6 +81,9 @@ export interface ResourceFormState {
   setAttachments: (attachments: ResourceAttachment[]) => void;
   addAttachment: (attachment: ResourceAttachment) => void;
   removeAttachment: (index: number) => void;
+  setPreviews: (previews: ResourceAttachment[]) => void;
+  addPreview: (preview: ResourceAttachment) => void;
+  removePreview: (index: number) => void;
   setRelated: (related: {
     relatedActivitiesIds?: string[];
     relatedResourcesIds?: string[];
@@ -94,6 +100,7 @@ const initialState = {
   title: '',
   summary: '',
   category: '',
+  categories: [] as string[],
   resourceType: 'Article' as UiResourceType,
   author: 'Sarah K.',
   readingTime: '',
@@ -105,6 +112,7 @@ const initialState = {
   coverImageName: '',
   content: '',
   attachments: [],
+  previews: [],
   relatedActivitiesIds: [],
   relatedResourcesIds: [],
   seoTitle: '',
@@ -134,6 +142,18 @@ export const useResourceFormStore = create<ResourceFormState>((set, get) => ({
       attachments: state.attachments.filter((_, i) => i !== index),
     })),
 
+  setPreviews: (previews) => set({ previews }),
+
+  addPreview: (preview) =>
+    set((state) => ({
+      previews: [...state.previews, preview],
+    })),
+
+  removePreview: (index) =>
+    set((state) => ({
+      previews: state.previews.filter((_, i) => i !== index),
+    })),
+
   setRelated: (related) =>
     set((state) => ({
       ...state,
@@ -153,12 +173,18 @@ export const useResourceFormStore = create<ResourceFormState>((set, get) => ({
       !isFree && typeof resource.price === 'number' && !Number.isNaN(resource.price)
         ? String(resource.price)
         : '';
+    const categories = resource.categories?.length
+      ? resource.categories
+      : resource.category
+        ? [resource.category]
+        : [];
 
     set({
       editingResourceId: resource.id,
       title: resource.title || '',
       summary: resource.summary || '',
-      category: resource.category || '',
+      category: categories[0] || resource.category || '',
+      categories,
       resourceType: BACKEND_TO_UI_RESOURCE_TYPE[resource.resourceType] || 'Article',
       author: resource.author || 'Sarah K.',
       readingTime: resource.estimatedReadTime || '',
@@ -170,6 +196,7 @@ export const useResourceFormStore = create<ResourceFormState>((set, get) => ({
       coverImageName: resource.coverImageUrl ? resource.coverImageUrl.split('/').pop() || '' : '',
       content: resource.content || '',
       attachments: (resource.attachments as ResourceAttachment[]) || [],
+      previews: (resource.previews as ResourceAttachment[]) || [],
       relatedActivitiesIds: resource.relatedActivitiesIds || [],
       relatedResourcesIds: resource.relatedResourcesIds || [],
       seoTitle: resource.seoTitle || '',
@@ -188,10 +215,18 @@ export const useResourceFormStore = create<ResourceFormState>((set, get) => ({
         ? parsedPrice
         : 0;
 
+    const normalizedCategories =
+      state.categories.length > 0
+        ? state.categories
+        : state.category.trim()
+          ? [state.category.trim()]
+          : [];
+
     return {
       title: state.title.trim(),
       summary: state.summary.trim(),
-      category: state.category.trim(),
+      category: normalizedCategories[0] || '',
+      categories: normalizedCategories,
       resourceType: UI_TO_BACKEND_RESOURCE_TYPE[state.resourceType] || 'ARTICLE',
       author: state.author.trim() || undefined,
       estimatedReadTime: state.readingTime.trim() || undefined,
@@ -201,6 +236,12 @@ export const useResourceFormStore = create<ResourceFormState>((set, get) => ({
       coverImageUrl: state.coverImageUrl.trim() || undefined,
       content: state.content.trim() || undefined,
       attachments: state.attachments.map(({ name, url, size, type }) => ({
+        name,
+        url,
+        size,
+        type,
+      })),
+      previews: state.previews.map(({ name, url, size, type }) => ({
         name,
         url,
         size,

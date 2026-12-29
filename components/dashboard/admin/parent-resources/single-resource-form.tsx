@@ -1,13 +1,18 @@
 'use client';
 
 import {
+  Check,
   ChevronDown,
   DollarSign,
   Download,
+  Eye,
   FileText,
   Gift,
   ImageUp,
   Loader2,
+  Lock,
+  Settings2,
+  Upload,
   X,
 } from 'lucide-react';
 import Link from 'next/link';
@@ -29,34 +34,55 @@ import {
   useUploadResourceAttachment,
   type CreateParentResourceInput,
   type ResourceAttachment,
+  type UiResourceType,
 } from '@/features/parent-resources';
 
-const resourceTypes = ['Article', 'PDF', 'Printable', 'Checklist', 'Guide'] as const;
-const acceptedFileTypes = [
+const RESOURCE_TYPES: UiResourceType[] = [
+  'Article',
+  'Worksheet',
+  'Checklist',
+  'Printable',
+  'Guide',
+  'Toolkit',
+  'Bundle',
+];
+
+const ACCEPTED_COVER_TYPES = ['image/png', 'image/jpeg', 'image/webp', 'image/gif'] as const;
+const ACCEPTED_FILE_TYPES = [
   'application/pdf',
-  'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
-  'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
   'image/png',
   'image/jpeg',
   'image/webp',
+  'image/gif',
 ] as const;
-const maximumFileSize = 10 * 1024 * 1024;
+const MAX_UPLOAD_SIZE = 5 * 1024 * 1024; // 5 MB backend limit
 
-function isAcceptedFile(file: File) {
+function isAcceptedCoverImage(file: File): boolean {
   const lower = file.name.toLowerCase();
   return (
-    acceptedFileTypes.includes(file.type as (typeof acceptedFileTypes)[number]) ||
-    lower.endsWith('.pdf') ||
-    lower.endsWith('.docx') ||
-    lower.endsWith('.xlsx') ||
+    ACCEPTED_COVER_TYPES.includes(file.type as (typeof ACCEPTED_COVER_TYPES)[number]) ||
     lower.endsWith('.png') ||
     lower.endsWith('.jpg') ||
     lower.endsWith('.jpeg') ||
-    lower.endsWith('.webp')
+    lower.endsWith('.webp') ||
+    lower.endsWith('.gif')
   );
 }
 
-function formatFileSize(bytes: number) {
+function isAcceptedResourceFile(file: File): boolean {
+  const lower = file.name.toLowerCase();
+  return (
+    ACCEPTED_FILE_TYPES.includes(file.type as (typeof ACCEPTED_FILE_TYPES)[number]) ||
+    lower.endsWith('.pdf') ||
+    lower.endsWith('.png') ||
+    lower.endsWith('.jpg') ||
+    lower.endsWith('.jpeg') ||
+    lower.endsWith('.webp') ||
+    lower.endsWith('.gif')
+  );
+}
+
+function formatFileSize(bytes: number): string {
   if (!bytes) return '0 KB';
   if (bytes < 1024 * 1024) return `${Math.max(1, Math.round(bytes / 1024))} KB`;
   return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
@@ -65,15 +91,14 @@ function formatFileSize(bytes: number) {
 const singleResourceSchema = z
   .object({
     title: z.string().trim().min(1, 'Please enter a resource title.'),
-    summary: z.string().trim().min(1, 'Please enter a summary.'),
-    category: z.string().min(1, 'Please select a category.'),
-    resourceType: z.enum(resourceTypes, { message: 'Please select a resource type.' }),
+    summary: z.string().trim().min(1, 'Please enter a brief summary.'),
+    resourceType: z.string().min(1, 'Please select a resource type.'),
     pricingMode: z.enum(['free', 'paid']),
     price: z.string().optional(),
-    author: z.string().trim().min(1, 'Please enter an author.'),
-    readingTime: z.string().trim().min(1, 'Please enter an estimated reading time.'),
-    resourceDate: z.string().min(1, 'Please select a resource date.'),
-    content: z.string().trim().min(1, 'Please add the resource content.'),
+    author: z.string().optional(),
+    readingTime: z.string().optional(),
+    resourceDate: z.string().optional(),
+    content: z.string().optional(),
     seoTitle: z.string().optional(),
     seoDescription: z
       .string()
@@ -99,14 +124,155 @@ type SingleResourceValues = z.infer<typeof singleResourceSchema>;
 const inputClassName =
   'h-10.75 w-full rounded-[14px] border border-[#d9e1e0] bg-white px-3.75 font-manrope text-sm leading-5.25 text-[#263238] shadow-[0_1px_2px_rgba(16,24,40,0.05)] outline-none placeholder:text-[#9aa8ae] focus:border-[#2f7d7e]';
 
+type FileDropzoneProps = {
+  title: string;
+  description: string;
+  badgeText?: string;
+  badgeTone?: 'lock' | 'public';
+  accept: string;
+  helperText: string;
+  files: ResourceAttachment[];
+  isUploading: boolean;
+  emptyLabel?: string;
+  onAddFiles: (files: FileList | File[]) => void;
+  onRemoveFile: (index: number) => void;
+};
+
+function ResourceFileDropzone({
+  title,
+  description,
+  badgeText,
+  badgeTone = 'lock',
+  accept,
+  helperText,
+  files,
+  isUploading,
+  onAddFiles,
+  onRemoveFile,
+}: FileDropzoneProps) {
+  const inputRef = useRef<HTMLInputElement>(null);
+  const [isDragging, setIsDragging] = useState(false);
+
+  return (
+    <div className="space-y-3">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <div>
+          <h3 className="font-nunito text-base font-bold text-[#174a4d]">{title}</h3>
+          <p className="font-manrope text-xs text-[#607d8b] sm:text-sm">{description}</p>
+        </div>
+        {badgeText && (
+          <span
+            className={`inline-flex items-center gap-1 rounded-full px-2.5 py-1 font-manrope text-xs font-semibold ${
+              badgeTone === 'lock' ? 'bg-[#edf6f2] text-[#174a4d]' : 'bg-[#fef3c7] text-[#92400e]'
+            }`}
+          >
+            {badgeTone === 'lock' ? (
+              <Lock aria-hidden="true" className="size-3" />
+            ) : (
+              <Eye aria-hidden="true" className="size-3" />
+            )}
+            {badgeText}
+          </span>
+        )}
+      </div>
+
+      <div
+        className={`rounded-[14px] border-2 border-dashed px-4 py-6 text-center transition-colors sm:px-6 ${
+          isDragging ? 'border-[#2f7d7e] bg-[#edf6f2]' : 'border-[#d9e1e0] bg-[#fbfdfc]'
+        }`}
+        onDragEnter={(event) => {
+          event.preventDefault();
+          setIsDragging(true);
+        }}
+        onDragOver={(event) => event.preventDefault()}
+        onDragLeave={(event) => {
+          event.preventDefault();
+          setIsDragging(false);
+        }}
+        onDrop={(event) => {
+          event.preventDefault();
+          setIsDragging(false);
+          if (event.dataTransfer.files.length) {
+            onAddFiles(event.dataTransfer.files);
+          }
+        }}
+      >
+        {isUploading ? (
+          <Loader2 className="mx-auto size-6 animate-spin text-[#2f7d7e]" />
+        ) : (
+          <Download
+            aria-hidden="true"
+            className="mx-auto size-6 text-[#9aa8ae]"
+            strokeWidth={1.7}
+          />
+        )}
+        <p className="mt-2 font-manrope text-sm text-[#607d8b]">
+          {isUploading ? (
+            'Uploading file...'
+          ) : (
+            <>
+              Drag &amp; drop files here, or{' '}
+              <button
+                type="button"
+                onClick={() => inputRef.current?.click()}
+                className="cursor-pointer font-semibold text-[#2f7d7e] underline-offset-2 hover:underline"
+              >
+                browse to upload
+              </button>
+            </>
+          )}
+        </p>
+        <p className="mt-1 font-manrope text-xs text-[#9aa8ae]">{helperText}</p>
+        <input
+          ref={inputRef}
+          accept={accept}
+          className="sr-only"
+          multiple
+          disabled={isUploading}
+          type="file"
+          onChange={(event) => {
+            if (event.target.files?.length) onAddFiles(event.target.files);
+            event.target.value = '';
+          }}
+        />
+      </div>
+
+      {files.length > 0 && (
+        <ul className="divide-y divide-[#e7eceb] overflow-hidden rounded-[14px] border border-[#e7eceb] bg-white">
+          {files.map((file, index) => (
+            <li key={`${file.url}-${index}`} className="flex items-center gap-3 p-3">
+              <FileText aria-hidden="true" className="size-4 shrink-0 text-[#2f7d7e]" />
+              <span className="min-w-0 flex-1 truncate font-manrope text-sm text-[#263238]">
+                {file.name}
+              </span>
+              <span className="shrink-0 font-manrope text-xs text-[#607d8b]">
+                {formatFileSize(file.size)}
+              </span>
+              <button
+                type="button"
+                aria-label={`Remove ${file.name}`}
+                onClick={() => onRemoveFile(index)}
+                className="flex size-7 shrink-0 cursor-pointer items-center justify-center rounded-[10px] text-[#607d8b] hover:bg-[#fee2e2] hover:text-[#dc2626]"
+              >
+                <X aria-hidden="true" size={15} strokeWidth={1.8} />
+              </button>
+            </li>
+          ))}
+        </ul>
+      )}
+    </div>
+  );
+}
+
 export function SingleResourceForm() {
   const router = useRouter();
-  const attachmentInputRef = useRef<HTMLInputElement>(null);
+  const coverInputRef = useRef<HTMLInputElement>(null);
 
   const {
     title,
     summary,
     category,
+    categories: storeCategories,
     resourceType,
     isFree,
     price,
@@ -117,6 +283,7 @@ export function SingleResourceForm() {
     coverImageName,
     content,
     attachments: storeAttachments,
+    previews: storePreviews,
     relatedActivitiesIds,
     relatedResourcesIds,
     seoTitle,
@@ -125,17 +292,34 @@ export function SingleResourceForm() {
     resetForm,
   } = useResourceFormStore();
 
-  const hasLegacyCategory =
-    Boolean(category) &&
-    !PARENT_RESOURCE_CATEGORIES.includes(category as (typeof PARENT_RESOURCE_CATEGORIES)[number]);
+  const initialCategories =
+    storeCategories.length > 0 ? storeCategories : category ? [category] : [];
+
+  const [selectedCategories, setSelectedCategories] = useState<string[]>(initialCategories);
+  const [categoryError, setCategoryError] = useState<string | null>(null);
+  const [contentOrFileError, setContentOrFileError] = useState<string | null>(null);
 
   const [currentCoverUrl, setCurrentCoverUrl] = useState(coverImageUrl);
   const [currentCoverName, setCurrentCoverName] = useState(coverImageName);
+  const [isDraggingCover, setIsDraggingCover] = useState(false);
   const [isUploadingCover, setIsUploadingCover] = useState(false);
 
   const [attachments, setAttachments] = useState<ResourceAttachment[]>(storeAttachments);
-  const [isDraggingAttachment, setIsDraggingAttachment] = useState(false);
   const [isUploadingAttachments, setIsUploadingAttachments] = useState(false);
+
+  const [previews, setPreviews] = useState<ResourceAttachment[]>(storePreviews);
+  const [isUploadingPreviews, setIsUploadingPreviews] = useState(false);
+
+  const [showWrittenContent, setShowWrittenContent] = useState(Boolean(content?.trim()));
+  const [showPublishingOverrides, setShowPublishingOverrides] = useState(
+    Boolean(seoTitle?.trim() || seoDescription?.trim() || readingTime?.trim())
+  );
+
+  const availableCategoryOptions = Array.from(
+    new Set([...PARENT_RESOURCE_CATEGORIES, ...selectedCategories])
+  );
+  const availableTypeOptions =
+    resourceType === 'PDF' ? [...RESOURCE_TYPES, 'PDF' as UiResourceType] : RESOURCE_TYPES;
 
   const uploadCoverMutation = useUploadParentResourceFile();
   const uploadAttachmentMutation = useUploadResourceAttachment();
@@ -146,56 +330,55 @@ export function SingleResourceForm() {
   const isBusy =
     isUploadingCover ||
     isUploadingAttachments ||
+    isUploadingPreviews ||
     createResourceMutation.isPending ||
     updateResourceMutation.isPending ||
     isSavingDraft;
 
-  function buildPayload(
-    values: Partial<SingleResourceValues>,
-    status: 'PUBLISHED' | 'DRAFT'
-  ): CreateParentResourceInput {
-    const nextIsFree = values.pricingMode !== 'paid';
-    const parsedPrice = Number.parseFloat(values.price ?? '');
-    const effectivePrice = nextIsFree
-      ? null
-      : Number.isFinite(parsedPrice) && parsedPrice >= 0
-        ? parsedPrice
-        : 0;
-
-    return {
-      title: (values.title ?? '').trim(),
-      summary: (values.summary ?? '').trim(),
-      category: (values.category ?? '').trim(),
-      resourceType: UI_TO_BACKEND_RESOURCE_TYPE[values.resourceType ?? 'Article'] ?? 'ARTICLE',
-      author: values.author?.trim() || undefined,
-      estimatedReadTime: values.readingTime?.trim() || undefined,
-      resourceDate: values.resourceDate ? new Date(values.resourceDate).toISOString() : undefined,
-      isFree: nextIsFree,
-      price: effectivePrice,
-      coverImageUrl: currentCoverUrl.trim() || undefined,
-      content: values.content?.trim() || undefined,
-      attachments: attachments.map(({ name, url, size, type }) => ({
-        name,
-        url,
-        size,
-        type,
-      })),
-      relatedActivitiesIds,
-      relatedResourcesIds,
-      seoTitle: values.seoTitle?.trim() || undefined,
-      seoDescription: values.seoDescription?.trim() || undefined,
-      status,
-    };
+  function toggleCategory(cat: string) {
+    setSelectedCategories((prev) => {
+      const next = prev.includes(cat) ? prev.filter((item) => item !== cat) : [...prev, cat];
+      if (next.length > 0) setCategoryError(null);
+      return next;
+    });
   }
 
-  async function handleAddAttachments(files: FileList | File[]) {
+  async function handleUploadCover(file: File) {
+    if (file.size > MAX_UPLOAD_SIZE) {
+      toast.error(`“${file.name}” exceeds the 5 MB upload limit.`);
+      return;
+    }
+    if (!isAcceptedCoverImage(file)) {
+      toast.error('Please upload a PNG, JPG, JPEG, WEBP, or GIF cover image.');
+      return;
+    }
+    setCurrentCoverName(file.name);
+    setIsUploadingCover(true);
+    try {
+      const result = await uploadCoverMutation.mutateAsync(file);
+      setCurrentCoverUrl(result.url);
+      toast.success('Cover image uploaded.');
+    } catch (err: unknown) {
+      const message = err instanceof Error ? err.message : 'Cover upload failed.';
+      toast.error(message);
+    } finally {
+      setIsUploadingCover(false);
+    }
+  }
+
+  async function uploadMultipleFiles(
+    files: FileList | File[],
+    setUploading: (flag: boolean) => void,
+    onUploaded: (items: ResourceAttachment[]) => void,
+    label: string
+  ) {
     const validFiles = Array.from(files).filter((file) => {
-      if (file.size > maximumFileSize) {
-        toast.error(`“${file.name}” is larger than the 10MB file limit.`);
+      if (file.size > MAX_UPLOAD_SIZE) {
+        toast.error(`“${file.name}” exceeds the 5 MB limit.`);
         return false;
       }
-      if (!isAcceptedFile(file)) {
-        toast.error(`“${file.name}” is not a supported attachment type.`);
+      if (!isAcceptedResourceFile(file)) {
+        toast.error(`“${file.name}” must be a PDF or image (PNG, JPG, WEBP, GIF).`);
         return false;
       }
       return true;
@@ -203,7 +386,7 @@ export function SingleResourceForm() {
 
     if (!validFiles.length) return;
 
-    setIsUploadingAttachments(true);
+    setUploading(true);
     const uploadedList: ResourceAttachment[] = [];
 
     for (const file of validFiles) {
@@ -217,15 +400,86 @@ export function SingleResourceForm() {
     }
 
     if (uploadedList.length > 0) {
-      setAttachments((prev) => [...prev, ...uploadedList]);
+      onUploaded(uploadedList);
       toast.success(
-        `Uploaded ${uploadedList.length} attachment${uploadedList.length === 1 ? '' : 's'} successfully.`
+        `Uploaded ${uploadedList.length} ${label}${uploadedList.length === 1 ? '' : 's'}.`
       );
     }
-    setIsUploadingAttachments(false);
+    setUploading(false);
+  }
+
+  function buildPayload(
+    values: Partial<SingleResourceValues>,
+    status: 'PUBLISHED' | 'DRAFT'
+  ): CreateParentResourceInput {
+    const nextIsFree = values.pricingMode !== 'paid';
+    const parsedPrice = Number.parseFloat(values.price ?? '');
+    const effectivePrice = nextIsFree
+      ? null
+      : Number.isFinite(parsedPrice) && parsedPrice >= 0
+        ? parsedPrice
+        : 0;
+
+    const uiType = (values.resourceType || 'Article') as UiResourceType;
+
+    return {
+      title: (values.title ?? '').trim(),
+      summary: (values.summary ?? '').trim(),
+      category: selectedCategories[0] || '',
+      categories: selectedCategories,
+      resourceType: UI_TO_BACKEND_RESOURCE_TYPE[uiType] ?? 'ARTICLE',
+      author: values.author?.trim() || 'Sarah K.',
+      estimatedReadTime: values.readingTime?.trim() || undefined,
+      resourceDate: values.resourceDate ? new Date(values.resourceDate).toISOString() : undefined,
+      isFree: nextIsFree,
+      price: effectivePrice,
+      coverImageUrl: currentCoverUrl.trim() || undefined,
+      content: values.content?.trim() || undefined,
+      attachments: attachments.map(({ name, url, size, type }) => ({
+        name,
+        url,
+        size,
+        type,
+      })),
+      previews: previews.map(({ name, url, size, type }) => ({
+        name,
+        url,
+        size,
+        type,
+      })),
+      relatedActivitiesIds,
+      relatedResourcesIds,
+      seoTitle: values.seoTitle?.trim() || undefined,
+      seoDescription: values.seoDescription?.trim() || undefined,
+      status,
+    };
   }
 
   async function handlePublishSubmit(values: SingleResourceValues) {
+    let hasCustomError = false;
+    if (selectedCategories.length === 0) {
+      setCategoryError('Please select at least one category.');
+      hasCustomError = true;
+    } else {
+      setCategoryError(null);
+    }
+
+    const hasAttachments = attachments.length > 0;
+    const hasWrittenBody = Boolean(values.content?.trim());
+    if (!hasAttachments && !hasWrittenBody) {
+      setContentOrFileError(
+        'Upload at least one finished resource PDF/file or add optional written body text.'
+      );
+      hasCustomError = true;
+    } else {
+      setContentOrFileError(null);
+    }
+
+    if (hasCustomError) {
+      toast.error('Please complete the highlighted fields before publishing.');
+      return;
+    }
+
     const payload = buildPayload(values, 'PUBLISHED');
 
     try {
@@ -234,10 +488,10 @@ export function SingleResourceForm() {
           id: editingResourceId,
           input: payload,
         });
-        toast.success(`“${payload.title}” has been updated successfully!`);
+        toast.success(`“${payload.title}” updated successfully!`);
       } else {
         await createResourceMutation.mutateAsync(payload);
-        toast.success(`“${payload.title}” has been added successfully!`);
+        toast.success(`“${payload.title}” published successfully!`);
       }
       resetForm();
       router.push('/dashboard/admin/parent-resources');
@@ -262,8 +516,7 @@ export function SingleResourceForm() {
           {editingResourceId ? 'Edit Resource' : 'Create Resource'}
         </h1>
         <p className="mt-1 font-manrope text-sm text-[#607d8b]">
-          Fill out the resource details, full content, downloadable files, and optional SEO on one
-          page.
+          Add categories, upload finished PDFs or guides, and configure pricing on one page.
         </p>
       </div>
 
@@ -272,7 +525,6 @@ export function SingleResourceForm() {
         defaultValues={{
           title: title || '',
           summary: summary || '',
-          category: category || '',
           resourceType: resourceType || 'Article',
           pricingMode: isFree ? 'free' : 'paid',
           price: isFree ? '' : price || '',
@@ -290,22 +542,24 @@ export function SingleResourceForm() {
         {(form) => {
           const pricingMode = form.watch('pricingMode');
           const selectedType = form.watch('resourceType');
+          const currentAuthor = form.watch('author') || 'Sarah K.';
+          const currentDate = form.watch('resourceDate') || toDateInputValue();
 
           return (
             <div className="mt-6 space-y-6">
-              {/* 1. Basic Info */}
+              {/* 1. Core Details & Categories */}
               <section className="rounded-2xl border border-[#e7eceb] bg-white p-4 shadow-[0_4px_6px_rgba(0,0,0,0.04)] sm:p-6">
-                <h2 className="font-nunito text-lg font-bold text-[#174a4d]">Basic Info</h2>
+                <h2 className="font-nunito text-lg font-bold text-[#174a4d]">Resource Details</h2>
 
                 <div className="mt-4 space-y-5">
                   <label className="block">
                     <span className="font-manrope text-sm font-semibold text-[#263238]">
-                      Resource Title *
+                      Title *
                     </span>
                     <input
                       {...form.register('title')}
                       className={`mt-1.5 ${inputClassName}`}
-                      placeholder="e.g. Understanding Sensory Processing in Young Children"
+                      placeholder="e.g. Big Emotions Calm-Down Visual Toolkit"
                     />
                     {form.formState.errors.title && (
                       <span className="mt-1 block font-manrope text-xs text-[#b24b4b]">
@@ -316,13 +570,13 @@ export function SingleResourceForm() {
 
                   <label className="block">
                     <span className="font-manrope text-sm font-semibold text-[#263238]">
-                      Summary *
+                      Brief Summary *
                     </span>
                     <textarea
                       {...form.register('summary')}
                       rows={3}
                       className="mt-1.5 w-full resize-y rounded-[14px] border border-[#d9e1e0] bg-white px-3.75 py-2.75 font-manrope text-sm leading-5.25 text-[#263238] shadow-[0_1px_2px_rgba(16,24,40,0.05)] outline-none placeholder:text-[#9aa8ae] focus:border-[#2f7d7e]"
-                      placeholder="Brief description shown in the library and search results..."
+                      placeholder="Shown on storefront cards and preview header..."
                     />
                     {form.formState.errors.summary && (
                       <span className="mt-1 block font-manrope text-xs text-[#b24b4b]">
@@ -331,69 +585,87 @@ export function SingleResourceForm() {
                     )}
                   </label>
 
-                  <div className="grid gap-5 md:grid-cols-2">
-                    <label className="block">
-                      <span className="font-manrope text-sm font-semibold text-[#263238]">
-                        Category *
-                      </span>
-                      <span className="relative mt-1.5 block">
-                        <select
-                          {...form.register('category')}
-                          className={`${inputClassName} appearance-none pr-10`}
-                        >
-                          <option value="">Select category</option>
-                          {PARENT_RESOURCE_CATEGORIES.map((cat) => (
-                            <option key={cat} value={cat}>
-                              {cat}
-                            </option>
-                          ))}
-                          {hasLegacyCategory && <option value={category}>{category}</option>}
-                        </select>
-                        <ChevronDown
-                          aria-hidden="true"
-                          className="pointer-events-none absolute right-3 top-1/2 size-3.25 -translate-y-1/2 text-[#607d8b]"
-                          strokeWidth={1.8}
-                        />
-                      </span>
-                      {form.formState.errors.category && (
-                        <span className="mt-1 block font-manrope text-xs text-[#b24b4b]">
-                          {form.formState.errors.category.message}
+                  {/* Multi-select Categories */}
+                  <fieldset>
+                    <div className="flex flex-wrap items-baseline justify-between gap-2">
+                      <legend className="font-manrope text-sm font-semibold text-[#263238]">
+                        Categories *{' '}
+                        <span className="font-normal text-[#607d8b]">(Select one or more)</span>
+                      </legend>
+                      {selectedCategories.length > 0 && (
+                        <span className="font-manrope text-xs font-medium text-[#2f7d7e]">
+                          {selectedCategories.length} selected
                         </span>
                       )}
-                    </label>
-
-                    <fieldset>
-                      <legend className="font-manrope text-sm font-semibold text-[#263238]">
-                        Resource Type *
-                      </legend>
-                      <div className="mt-1.5 grid grid-cols-2 gap-2 sm:grid-cols-3">
-                        {resourceTypes.map((type) => {
-                          const selected = selectedType === type;
-                          return (
-                            <label
-                              key={type}
-                              className={`flex h-9.5 cursor-pointer items-center gap-1.5 rounded-[14px] border px-3 font-manrope text-sm transition-colors ${
-                                selected
-                                  ? 'border-[#2f7d7e] bg-[rgba(47,125,126,0.08)] text-[#2f7d7e]'
-                                  : 'border-[#e7eceb] text-[#607d8b] hover:border-[#accbcb]'
+                    </div>
+                    <div className="mt-2 grid gap-2 sm:grid-cols-2">
+                      {availableCategoryOptions.map((cat) => {
+                        const checked = selectedCategories.includes(cat);
+                        return (
+                          <button
+                            key={cat}
+                            type="button"
+                            onClick={() => toggleCategory(cat)}
+                            aria-pressed={checked}
+                            className={`flex min-h-10 cursor-pointer items-center gap-2.5 rounded-[14px] border px-3 py-2 text-left font-manrope text-xs font-medium transition-colors sm:text-sm ${
+                              checked
+                                ? 'border-[#2f7d7e] bg-[rgba(47,125,126,0.08)] text-[#174a4d]'
+                                : 'border-[#e7eceb] bg-white text-[#515b60] hover:border-[#accbcb]'
+                            }`}
+                          >
+                            <span
+                              className={`grid size-4 shrink-0 place-items-center rounded border ${
+                                checked
+                                  ? 'border-[#2f7d7e] bg-[#2f7d7e] text-white'
+                                  : 'border-[#cbd5d1] bg-white'
                               }`}
                             >
-                              <FileText aria-hidden="true" size={14} strokeWidth={1.6} />
-                              <span>{type}</span>
-                              <input
-                                className="sr-only"
-                                type="radio"
-                                value={type}
-                                {...form.register('resourceType')}
-                              />
-                            </label>
-                          );
-                        })}
-                      </div>
-                    </fieldset>
-                  </div>
+                              {checked && <Check aria-hidden="true" className="size-3" />}
+                            </span>
+                            <span className="leading-snug">{cat}</span>
+                          </button>
+                        );
+                      })}
+                    </div>
+                    {categoryError && (
+                      <span className="mt-1.5 block font-manrope text-xs text-[#b24b4b]">
+                        {categoryError}
+                      </span>
+                    )}
+                  </fieldset>
 
-                  {/* Pricing Option */}
+                  {/* Resource Type */}
+                  <fieldset>
+                    <legend className="font-manrope text-sm font-semibold text-[#263238]">
+                      Resource Type *
+                    </legend>
+                    <div className="mt-2 flex flex-wrap gap-2">
+                      {availableTypeOptions.map((type) => {
+                        const selected = selectedType === type;
+                        return (
+                          <label
+                            key={type}
+                            className={`inline-flex h-9.5 cursor-pointer items-center gap-1.5 rounded-[14px] border px-3.5 font-manrope text-sm font-medium transition-colors ${
+                              selected
+                                ? 'border-[#2f7d7e] bg-[rgba(47,125,126,0.08)] text-[#174a4d]'
+                                : 'border-[#e7eceb] bg-white text-[#607d8b] hover:border-[#accbcb]'
+                            }`}
+                          >
+                            <FileText aria-hidden="true" size={14} strokeWidth={1.7} />
+                            <span>{type}</span>
+                            <input
+                              className="sr-only"
+                              type="radio"
+                              value={type}
+                              {...form.register('resourceType')}
+                            />
+                          </label>
+                        );
+                      })}
+                    </div>
+                  </fieldset>
+
+                  {/* Pricing Option (Price input ONLY for paid items) */}
                   <div className="grid gap-5 md:grid-cols-2">
                     <fieldset>
                       <legend className="font-manrope text-sm font-semibold text-[#263238]">
@@ -450,7 +722,7 @@ export function SingleResourceForm() {
                             step="0.01"
                             min="0.01"
                             inputMode="decimal"
-                            placeholder="e.g. 12.99"
+                            placeholder="e.g. 9.99"
                             {...form.register('price')}
                             className={`${inputClassName} pl-8`}
                           />
@@ -463,270 +735,318 @@ export function SingleResourceForm() {
                       </label>
                     )}
                   </div>
+                </div>
+              </section>
 
-                  <div className="grid gap-5 sm:grid-cols-3">
-                    <label className="block">
-                      <span className="font-manrope text-sm font-semibold text-[#263238]">
-                        Author *
-                      </span>
-                      <input {...form.register('author')} className={`mt-1.5 ${inputClassName}`} />
-                      {form.formState.errors.author && (
-                        <span className="mt-1 block font-manrope text-xs text-[#b24b4b]">
-                          {form.formState.errors.author.message}
-                        </span>
-                      )}
-                    </label>
+              {/* 2. Drag & Drop Files: Cover Image, Finished PDFs, Optional Previews */}
+              <section className="space-y-6 rounded-2xl border border-[#e7eceb] bg-white p-4 shadow-[0_4px_6px_rgba(0,0,0,0.04)] sm:p-6">
+                <div>
+                  <h2 className="font-nunito text-lg font-bold text-[#174a4d]">
+                    Files &amp; Media
+                  </h2>
+                  <p className="mt-0.5 font-manrope text-sm text-[#607d8b]">
+                    Drag and drop your cover image, finished resource PDFs, and optional sample
+                    previews. No need to re-type document text.
+                  </p>
+                </div>
 
-                    <label className="block">
-                      <span className="font-manrope text-sm font-semibold text-[#263238]">
-                        Reading Time *
-                      </span>
-                      <input
-                        {...form.register('readingTime')}
-                        className={`mt-1.5 ${inputClassName}`}
-                        placeholder="e.g. 8 min read"
-                      />
-                      {form.formState.errors.readingTime && (
-                        <span className="mt-1 block font-manrope text-xs text-[#b24b4b]">
-                          {form.formState.errors.readingTime.message}
-                        </span>
-                      )}
-                    </label>
-
-                    <label className="block">
-                      <span className="font-manrope text-sm font-semibold text-[#263238]">
-                        Resource Date *
-                      </span>
-                      <input
-                        type="date"
-                        {...form.register('resourceDate')}
-                        className={`mt-1.5 ${inputClassName}`}
-                      />
-                      {form.formState.errors.resourceDate && (
-                        <span className="mt-1 block font-manrope text-xs text-[#b24b4b]">
-                          {form.formState.errors.resourceDate.message}
-                        </span>
-                      )}
-                    </label>
-                  </div>
-
-                  <label className="block">
+                {/* Cover Image Drag & Drop */}
+                <div className="space-y-2.5">
+                  <div className="flex items-center justify-between">
                     <span className="font-manrope text-sm font-semibold text-[#263238]">
-                      Cover Image
-                    </span>
-                    <span className="mt-1.5 flex h-14 min-w-0 cursor-pointer items-center gap-3 rounded-[14px] border border-dashed border-[#c8d3d1] px-4.5 font-manrope text-sm text-[#607d8b] hover:bg-[#f8fbfa]">
-                      {isUploadingCover ? (
-                        <Loader2 className="size-4.5 animate-spin text-[#2f7d7e]" />
-                      ) : (
-                        <ImageUp className="shrink-0" size={18} strokeWidth={1.7} />
-                      )}
-                      <span className="truncate">
-                        {isUploadingCover
-                          ? 'Uploading cover image...'
-                          : currentCoverName ||
-                            (currentCoverUrl
-                              ? 'Change cover image'
-                              : 'Click to upload cover image')}
-                      </span>
-                      <input
-                        accept="image/png,image/jpeg,image/webp"
-                        className="sr-only"
-                        type="file"
-                        disabled={isUploadingCover}
-                        onChange={async (event) => {
-                          const file = event.target.files?.[0];
-                          if (!file) return;
-                          setCurrentCoverName(file.name);
-                          setIsUploadingCover(true);
-                          try {
-                            const result = await uploadCoverMutation.mutateAsync(file);
-                            setCurrentCoverUrl(result.url);
-                            toast.success('Cover image uploaded successfully.');
-                          } catch (err: unknown) {
-                            const message =
-                              err instanceof Error ? err.message : 'Cover upload failed.';
-                            toast.error(message);
-                          } finally {
-                            setIsUploadingCover(false);
-                          }
-                        }}
-                      />
+                      Cover Image <span className="font-normal text-[#7d8488]">(optional)</span>
                     </span>
                     {currentCoverUrl && (
-                      <span className="mt-1 block font-manrope text-xs text-[#2f7d7e]">
-                        ✓ Image uploaded and attached
-                      </span>
-                    )}
-                  </label>
-                </div>
-              </section>
-
-              {/* 2. Content */}
-              <section className="rounded-2xl border border-[#e7eceb] bg-white p-4 shadow-[0_4px_6px_rgba(0,0,0,0.04)] sm:p-6">
-                <h2 className="font-nunito text-lg font-bold text-[#174a4d]">Content *</h2>
-                <p className="mt-1 font-manrope text-sm text-[#607d8b]">
-                  Write the full resource article or guidance shown once unlocked.
-                </p>
-
-                <label className="mt-3 block">
-                  <span className="sr-only">Resource content</span>
-                  <textarea
-                    {...form.register('content')}
-                    rows={10}
-                    className="w-full resize-y rounded-xl border border-[#e7eceb] bg-[#f4f8f6] px-3.75 py-3 font-manrope text-sm leading-6 text-[#263238] outline-none placeholder:text-[rgba(38,50,56,0.5)] focus:border-[#2f7d7e] focus:bg-white"
-                    placeholder="Write the full content of this resource here..."
-                  />
-                  {form.formState.errors.content && (
-                    <span className="mt-1 block font-manrope text-xs text-[#b24b4b]">
-                      {form.formState.errors.content.message}
-                    </span>
-                  )}
-                </label>
-              </section>
-
-              {/* 3. Downloadable Attachments */}
-              <section className="rounded-2xl border border-[#e7eceb] bg-white p-4 shadow-[0_4px_6px_rgba(0,0,0,0.04)] sm:p-6">
-                <h2 className="font-nunito text-lg font-bold text-[#174a4d]">
-                  Downloadable Attachments{' '}
-                  <span className="font-manrope text-xs font-normal text-[#7d8488]">
-                    (optional)
-                  </span>
-                </h2>
-                <p className="mt-1 font-manrope text-sm text-[#607d8b]">
-                  Upload PDFs, printable worksheets, checklists, or images for parents to download.
-                </p>
-
-                <div
-                  className={`mt-4 rounded-[14px] border-2 border-dashed px-4 py-7 text-center transition-colors sm:px-8 ${
-                    isDraggingAttachment
-                      ? 'border-[#2f7d7e] bg-[#edf6f2]'
-                      : 'border-[#e7eceb] bg-white'
-                  }`}
-                  onDragEnter={(event) => {
-                    event.preventDefault();
-                    setIsDraggingAttachment(true);
-                  }}
-                  onDragOver={(event) => event.preventDefault()}
-                  onDragLeave={(event) => {
-                    event.preventDefault();
-                    setIsDraggingAttachment(false);
-                  }}
-                  onDrop={(event) => {
-                    event.preventDefault();
-                    setIsDraggingAttachment(false);
-                    void handleAddAttachments(event.dataTransfer.files);
-                  }}
-                >
-                  {isUploadingAttachments ? (
-                    <Loader2 className="mx-auto size-7 animate-spin text-[#2f7d7e]" />
-                  ) : (
-                    <Download
-                      aria-hidden="true"
-                      className="mx-auto size-6 text-[#b0bec5]"
-                      strokeWidth={1.7}
-                    />
-                  )}
-                  <p className="mt-2.5 font-manrope text-sm text-[#607d8b]">
-                    {isUploadingAttachments ? (
-                      'Uploading attachment...'
-                    ) : (
-                      <>
-                        Drag &amp; drop files here, or{' '}
-                        <button
-                          type="button"
-                          onClick={() => attachmentInputRef.current?.click()}
-                          className="font-semibold text-[#2f7d7e] underline-offset-2 hover:underline cursor-pointer"
-                        >
-                          browse to upload
-                        </button>
-                      </>
-                    )}
-                  </p>
-                  <p className="mt-1 font-manrope text-xs text-[#9aa8ae]">
-                    Supported: PDF, DOCX, XLSX, PNG, JPG, WEBP · Max 10MB per file
-                  </p>
-                  <input
-                    ref={attachmentInputRef}
-                    accept=".pdf,.docx,.xlsx,.png,.jpg,.jpeg,.webp"
-                    className="sr-only"
-                    multiple
-                    disabled={isUploadingAttachments}
-                    type="file"
-                    onChange={(event) => {
-                      if (event.target.files) void handleAddAttachments(event.target.files);
-                      event.target.value = '';
-                    }}
-                  />
-                </div>
-
-                {attachments.length > 0 && (
-                  <ul className="mt-4 divide-y divide-[#e7eceb] overflow-hidden rounded-[14px] border border-[#e7eceb]">
-                    {attachments.map((attachment, index) => (
-                      <li
-                        key={`${attachment.name}-${index}`}
-                        className="flex items-center gap-3 p-3"
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setCurrentCoverUrl('');
+                          setCurrentCoverName('');
+                        }}
+                        className="cursor-pointer font-manrope text-xs font-medium text-[#b24b4b] hover:underline"
                       >
-                        <FileText aria-hidden="true" className="size-4 shrink-0 text-[#2f7d7e]" />
-                        <span className="min-w-0 flex-1 truncate font-manrope text-sm text-[#263238]">
-                          {attachment.name}
+                        Remove cover
+                      </button>
+                    )}
+                  </div>
+
+                  <div
+                    className={`flex flex-col items-center justify-center rounded-[14px] border-2 border-dashed px-4 py-5 text-center transition-colors sm:flex-row sm:justify-between sm:text-left ${
+                      isDraggingCover
+                        ? 'border-[#2f7d7e] bg-[#edf6f2]'
+                        : 'border-[#d9e1e0] bg-[#fbfdfc]'
+                    }`}
+                    onDragEnter={(event) => {
+                      event.preventDefault();
+                      setIsDraggingCover(true);
+                    }}
+                    onDragOver={(event) => event.preventDefault()}
+                    onDragLeave={(event) => {
+                      event.preventDefault();
+                      setIsDraggingCover(false);
+                    }}
+                    onDrop={(event) => {
+                      event.preventDefault();
+                      setIsDraggingCover(false);
+                      const file = event.dataTransfer.files?.[0];
+                      if (file) void handleUploadCover(file);
+                    }}
+                  >
+                    <div className="flex items-center gap-3">
+                      {currentCoverUrl ? (
+                        // eslint-disable-next-line @next/next/no-img-element
+                        <img
+                          src={currentCoverUrl}
+                          alt="Cover preview"
+                          className="size-14 shrink-0 rounded-xl border border-[#e7eceb] object-cover"
+                        />
+                      ) : (
+                        <span className="flex size-12 shrink-0 items-center justify-center rounded-xl bg-[#edf6f2] text-[#2f7d7e]">
+                          {isUploadingCover ? (
+                            <Loader2 className="size-5 animate-spin" />
+                          ) : (
+                            <ImageUp className="size-5" />
+                          )}
                         </span>
-                        <span className="shrink-0 font-manrope text-xs text-[#607d8b]">
-                          {formatFileSize(attachment.size)}
-                        </span>
-                        <button
-                          type="button"
-                          aria-label={`Remove ${attachment.name}`}
-                          onClick={() =>
-                            setAttachments((prev) => prev.filter((_, i) => i !== index))
-                          }
-                          className="flex size-7 shrink-0 items-center justify-center rounded-[10px] text-[#607d8b] hover:bg-[#fee2e2] hover:text-[#dc2626] cursor-pointer"
-                        >
-                          <X aria-hidden="true" size={15} strokeWidth={1.8} />
-                        </button>
-                      </li>
-                    ))}
-                  </ul>
+                      )}
+                      <div>
+                        <p className="font-manrope text-sm text-[#263238]">
+                          {isUploadingCover
+                            ? 'Uploading cover image...'
+                            : currentCoverName ||
+                              (currentCoverUrl ? 'Cover image ready' : 'Drag & drop cover image')}
+                        </p>
+                        <p className="font-manrope text-xs text-[#9aa8ae]">
+                          PNG, JPG, WEBP, or GIF · Max 5 MB
+                        </p>
+                      </div>
+                    </div>
+
+                    <button
+                      type="button"
+                      disabled={isUploadingCover}
+                      onClick={() => coverInputRef.current?.click()}
+                      className="mt-3 inline-flex h-9 shrink-0 cursor-pointer items-center gap-1.5 rounded-full border border-[#accbcb] bg-white px-4 font-manrope text-xs font-semibold text-[#174a4d] hover:bg-[#edf6f2] sm:mt-0"
+                    >
+                      <Upload className="size-3.5" />
+                      {currentCoverUrl ? 'Replace Image' : 'Browse Image'}
+                    </button>
+
+                    <input
+                      ref={coverInputRef}
+                      accept="image/png,image/jpeg,image/webp,image/gif"
+                      className="sr-only"
+                      type="file"
+                      disabled={isUploadingCover}
+                      onChange={(event) => {
+                        const file = event.target.files?.[0];
+                        if (file) void handleUploadCover(file);
+                        event.target.value = '';
+                      }}
+                    />
+                  </div>
+                </div>
+
+                {/* Finished Resource PDFs / Files */}
+                <ResourceFileDropzone
+                  title="Finished Resource Files (PDFs & Materials)"
+                  description="Upload finished PDFs, worksheets, printables, or bundles delivered to users."
+                  badgeText={
+                    pricingMode === 'paid' ? 'Locked until purchase' : 'Unlocked after free claim'
+                  }
+                  badgeTone="lock"
+                  accept=".pdf,.png,.jpg,.jpeg,.webp,.gif"
+                  helperText="Drag & drop or browse · PDF, PNG, JPG, WEBP, GIF · Max 5 MB per file"
+                  files={attachments}
+                  isUploading={isUploadingAttachments}
+                  onAddFiles={(files) => {
+                    void uploadMultipleFiles(
+                      files,
+                      setIsUploadingAttachments,
+                      (uploaded) => {
+                        setAttachments((prev) => [...prev, ...uploaded]);
+                        setContentOrFileError(null);
+                      },
+                      'resource file'
+                    );
+                  }}
+                  onRemoveFile={(index) =>
+                    setAttachments((prev) => prev.filter((_, i) => i !== index))
+                  }
+                />
+
+                {contentOrFileError && (
+                  <p className="rounded-xl border border-[#f5c6c6] bg-[#fff5f5] px-3.5 py-2.5 font-manrope text-xs font-medium text-[#b24b4b]">
+                    {contentOrFileError}
+                  </p>
+                )}
+
+                {/* Optional Previews */}
+                <ResourceFileDropzone
+                  title="Optional Preview Files"
+                  description="Optional sample pages or preview images shown publicly before purchase."
+                  badgeText="Public preview"
+                  badgeTone="public"
+                  accept=".pdf,.png,.jpg,.jpeg,.webp,.gif"
+                  helperText="Drag & drop or browse · PNG, JPG, WEBP, GIF, or sample PDF · Max 5 MB"
+                  files={previews}
+                  isUploading={isUploadingPreviews}
+                  onAddFiles={(files) => {
+                    void uploadMultipleFiles(
+                      files,
+                      setIsUploadingPreviews,
+                      (uploaded) => setPreviews((prev) => [...prev, ...uploaded]),
+                      'preview file'
+                    );
+                  }}
+                  onRemoveFile={(index) =>
+                    setPreviews((prev) => prev.filter((_, i) => i !== index))
+                  }
+                />
+              </section>
+
+              {/* 3. Optional Written Article Content (No duplicate entry required for PDFs) */}
+              <section className="rounded-2xl border border-[#e7eceb] bg-white shadow-[0_4px_6px_rgba(0,0,0,0.04)]">
+                <button
+                  type="button"
+                  onClick={() => setShowWrittenContent((prev) => !prev)}
+                  className="flex w-full cursor-pointer items-center justify-between gap-3 p-4 text-left sm:p-6"
+                >
+                  <div>
+                    <h2 className="font-nunito text-base font-bold text-[#174a4d] sm:text-lg">
+                      Written Article Body{' '}
+                      <span className="font-manrope text-xs font-normal text-[#7d8488]">
+                        (optional — skip when uploading finished PDFs)
+                      </span>
+                    </h2>
+                    <p className="mt-0.5 font-manrope text-xs text-[#607d8b]">
+                      Only needed for web articles or supplemental notes shown after unlock.
+                    </p>
+                  </div>
+                  <ChevronDown
+                    className={`size-5 shrink-0 text-[#607d8b] transition-transform ${
+                      showWrittenContent ? 'rotate-180' : ''
+                    }`}
+                  />
+                </button>
+
+                {showWrittenContent && (
+                  <div className="border-t border-[#e7eceb] px-4 pb-5 pt-4 sm:px-6">
+                    <textarea
+                      {...form.register('content', {
+                        onChange: () => {
+                          if (contentOrFileError) setContentOrFileError(null);
+                        },
+                      })}
+                      rows={9}
+                      className="w-full resize-y rounded-xl border border-[#e7eceb] bg-[#f4f8f6] px-3.75 py-3 font-manrope text-sm leading-6 text-[#263238] outline-none placeholder:text-[rgba(38,50,56,0.5)] focus:border-[#2f7d7e] focus:bg-white"
+                      placeholder="Write optional article content or guidance here..."
+                    />
+                  </div>
                 )}
               </section>
 
-              {/* 4. Optional SEO */}
-              <section className="rounded-2xl border border-[#e7eceb] bg-white p-4 shadow-[0_4px_6px_rgba(0,0,0,0.04)] sm:p-6">
-                <h2 className="font-nunito text-lg font-bold text-[#174a4d]">
-                  SEO Settings{' '}
-                  <span className="font-manrope text-xs font-normal text-[#7d8488]">
-                    (optional)
-                  </span>
-                </h2>
-
-                <div className="mt-4 grid gap-4 md:grid-cols-2">
-                  <label className="block">
-                    <span className="font-manrope text-sm font-semibold text-[#263238]">
-                      Meta Title
+              {/* 4. Optional Publishing Defaults, Reading Time & SEO Overrides */}
+              <section className="rounded-2xl border border-[#e7eceb] bg-white shadow-[0_4px_6px_rgba(0,0,0,0.04)]">
+                <button
+                  type="button"
+                  onClick={() => setShowPublishingOverrides((prev) => !prev)}
+                  className="flex w-full cursor-pointer items-center justify-between gap-3 p-4 text-left sm:p-6"
+                >
+                  <div className="flex items-start gap-3">
+                    <span className="mt-0.5 flex size-9 shrink-0 items-center justify-center rounded-xl bg-[#edf6f2] text-[#2f7d7e]">
+                      <Settings2 className="size-4.5" />
                     </span>
-                    <input
-                      {...form.register('seoTitle')}
-                      placeholder="Defaults to resource title if left blank"
-                      className={`mt-1.5 ${inputClassName}`}
-                    />
-                  </label>
+                    <div>
+                      <h2 className="font-nunito text-base font-bold text-[#174a4d] sm:text-lg">
+                        Publishing &amp; SEO Overrides{' '}
+                        <span className="font-manrope text-xs font-normal text-[#7d8488]">
+                          (optional)
+                        </span>
+                      </h2>
+                      <p className="mt-0.5 font-manrope text-xs text-[#607d8b]">
+                        Defaults: Author <strong className="text-[#263238]">{currentAuthor}</strong>
+                        {' · '}Publish Date{' '}
+                        <strong className="text-[#263238]">{currentDate}</strong>
+                        {' · '}Reading time &amp; SEO auto-handled if blank
+                      </p>
+                    </div>
+                  </div>
+                  <ChevronDown
+                    className={`size-5 shrink-0 text-[#607d8b] transition-transform ${
+                      showPublishingOverrides ? 'rotate-180' : ''
+                    }`}
+                  />
+                </button>
 
-                  <label className="block">
-                    <span className="font-manrope text-sm font-semibold text-[#263238]">
-                      Short Description (max 155 chars)
-                    </span>
-                    <input
-                      {...form.register('seoDescription')}
-                      maxLength={155}
-                      placeholder="Brief preview text for search results..."
-                      className={`mt-1.5 ${inputClassName}`}
-                    />
-                    {form.formState.errors.seoDescription && (
-                      <span className="mt-1 block font-manrope text-xs text-[#b24b4b]">
-                        {form.formState.errors.seoDescription.message}
-                      </span>
-                    )}
-                  </label>
-                </div>
+                {showPublishingOverrides && (
+                  <div className="space-y-4 border-t border-[#e7eceb] px-4 pb-6 pt-4 sm:px-6">
+                    <div className="grid gap-4 sm:grid-cols-3">
+                      <label className="block">
+                        <span className="font-manrope text-sm font-semibold text-[#263238]">
+                          Author
+                        </span>
+                        <input
+                          {...form.register('author')}
+                          placeholder="Sarah K."
+                          className={`mt-1.5 ${inputClassName}`}
+                        />
+                      </label>
+
+                      <label className="block">
+                        <span className="font-manrope text-sm font-semibold text-[#263238]">
+                          Publish Date
+                        </span>
+                        <input
+                          type="date"
+                          {...form.register('resourceDate')}
+                          className={`mt-1.5 ${inputClassName}`}
+                        />
+                      </label>
+
+                      <label className="block">
+                        <span className="font-manrope text-sm font-semibold text-[#263238]">
+                          Article Reading Time
+                        </span>
+                        <input
+                          {...form.register('readingTime')}
+                          placeholder="e.g. 6 min read (optional)"
+                          className={`mt-1.5 ${inputClassName}`}
+                        />
+                      </label>
+                    </div>
+
+                    <div className="grid gap-4 md:grid-cols-2">
+                      <label className="block">
+                        <span className="font-manrope text-sm font-semibold text-[#263238]">
+                          SEO Title
+                        </span>
+                        <input
+                          {...form.register('seoTitle')}
+                          placeholder="Defaults to resource title if blank"
+                          className={`mt-1.5 ${inputClassName}`}
+                        />
+                      </label>
+
+                      <label className="block">
+                        <span className="font-manrope text-sm font-semibold text-[#263238]">
+                          SEO Description (max 155 chars)
+                        </span>
+                        <input
+                          {...form.register('seoDescription')}
+                          maxLength={155}
+                          placeholder="Defaults to brief summary if blank"
+                          className={`mt-1.5 ${inputClassName}`}
+                        />
+                        {form.formState.errors.seoDescription && (
+                          <span className="mt-1 block font-manrope text-xs text-[#b24b4b]">
+                            {form.formState.errors.seoDescription.message}
+                          </span>
+                        )}
+                      </label>
+                    </div>
+                  </div>
+                )}
               </section>
 
               {/* Action Bar */}
@@ -747,7 +1067,7 @@ export function SingleResourceForm() {
                       const payload = buildPayload(values, 'DRAFT');
                       await saveDraft(payload);
                     }}
-                    className="inline-flex h-10 items-center justify-center rounded-full border border-[#accbcb] bg-white px-5 font-nunito text-sm font-semibold text-[#174a4d] transition-colors hover:bg-[#edf6f2] disabled:cursor-not-allowed disabled:opacity-60 cursor-pointer"
+                    className="inline-flex h-10 cursor-pointer items-center justify-center rounded-full border border-[#accbcb] bg-white px-5 font-nunito text-sm font-semibold text-[#174a4d] transition-colors hover:bg-[#edf6f2] disabled:cursor-not-allowed disabled:opacity-60"
                   >
                     {isSavingDraft ? 'Saving Draft...' : 'Save as Draft'}
                   </button>
@@ -755,7 +1075,7 @@ export function SingleResourceForm() {
                   <button
                     type="submit"
                     disabled={isBusy}
-                    className="inline-flex h-10 items-center justify-center rounded-full bg-[#2f7d7e] px-6 font-nunito text-sm font-semibold text-white shadow-xs transition-colors hover:bg-[#174a4d] disabled:cursor-not-allowed disabled:opacity-60 cursor-pointer"
+                    className="inline-flex h-10 cursor-pointer items-center justify-center rounded-full bg-[#2f7d7e] px-6 font-nunito text-sm font-semibold text-white shadow-xs transition-colors hover:bg-[#174a4d] disabled:cursor-not-allowed disabled:opacity-60"
                   >
                     {createResourceMutation.isPending || updateResourceMutation.isPending
                       ? 'Saving...'

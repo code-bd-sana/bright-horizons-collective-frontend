@@ -45,10 +45,12 @@ type ReadTimeFilter = 'all' | 'quick' | 'medium' | 'deep';
 
 const RESOURCE_FORMAT_OPTIONS: UiResourceType[] = [
   'Article',
-  'Guide',
-  'Printable',
+  'Worksheet',
   'Checklist',
-  'PDF',
+  'Printable',
+  'Guide',
+  'Toolkit',
+  'Bundle',
 ];
 
 const READ_TIME_OPTIONS: Array<{ value: ReadTimeFilter; label: string }> = [
@@ -752,11 +754,21 @@ function ResourceCatalogCard({
               <span className="rounded-full bg-[#DCEEEE] px-2.5 py-0.5 font-nunito text-xs leading-4 text-[#174A4D]">
                 {typeLabel}
               </span>
-              {resource.category && (
-                <span className="rounded-full bg-white/90 px-2.5 py-0.5 font-nunito text-xs leading-4 text-[#263238]">
-                  {resource.category}
-                </span>
-              )}
+              {(resource.categories?.length
+                ? resource.categories
+                : resource.category
+                  ? [resource.category]
+                  : []
+              )
+                .slice(0, 2)
+                .map((cat) => (
+                  <span
+                    key={cat}
+                    className="rounded-full bg-white/90 px-2.5 py-0.5 font-nunito text-xs leading-4 text-[#263238]"
+                  >
+                    {cat}
+                  </span>
+                ))}
               {resource.estimatedReadTime && (
                 <span className="flex items-center gap-1 px-1 font-nunito text-xs leading-4 text-white">
                   <Clock3 className="size-3" />
@@ -934,12 +946,18 @@ export function ParentResourcesPage() {
   const normalizedSearch = searchQuery.trim().toLowerCase();
   const filteredResources = publishedResources
     .filter((resource) => {
+      const resourceCategories = resource.categories?.length
+        ? resource.categories
+        : resource.category
+          ? [resource.category]
+          : [];
+
       const matchesSearch =
         !normalizedSearch ||
         [
           resource.title,
           resource.summary,
-          resource.category,
+          ...resourceCategories,
           resource.resourceType,
           resource.author,
         ]
@@ -951,7 +969,7 @@ export function ParentResourcesPage() {
       const matchesCategory =
         selectedCategories.length === 0 ||
         selectedCategories.some((cat) =>
-          resource.category?.toLowerCase().includes(cat.toLowerCase())
+          resourceCategories.some((rc) => rc.toLowerCase().includes(cat.toLowerCase()))
         );
 
       const isFree = resource.isFree;

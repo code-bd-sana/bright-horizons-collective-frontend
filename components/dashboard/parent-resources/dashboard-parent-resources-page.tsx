@@ -354,11 +354,19 @@ function OwnedResourceExploreCard({
           <span className="inline-flex h-6.5 items-center rounded-full bg-[#DCEEEE] px-2.5 font-nunito text-[11px] font-medium whitespace-nowrap text-[#174A4D]">
             {typeLabel}
           </span>
-          {resource.category && (
-            <span className="inline-flex h-6.5 max-w-44 items-center truncate rounded-full border border-[#e7eceb] bg-[#f4f8f6] px-2.5 font-nunito text-[11px] font-medium text-[#515b60]">
-              {resource.category}
+          {(resource.categories?.length
+            ? resource.categories
+            : resource.category
+              ? [resource.category]
+              : []
+          ).map((cat) => (
+            <span
+              key={cat}
+              className="inline-flex h-6.5 max-w-44 items-center truncate rounded-full border border-[#e7eceb] bg-[#f4f8f6] px-2.5 font-nunito text-[11px] font-medium text-[#515b60]"
+            >
+              {cat}
             </span>
-          )}
+          ))}
           {attachmentsCount > 0 && (
             <span className="inline-flex h-6.5 items-center gap-1 rounded-full bg-[#E3F7EC] px-2.5 font-nunito text-[11px] font-medium whitespace-nowrap text-[#16643B]">
               <Paperclip className="size-3" />
@@ -413,7 +421,14 @@ export function DashboardParentResourcesPage() {
   const availableCategories = useMemo(() => {
     const set = new Set<string>(PARENT_RESOURCE_CATEGORIES);
     for (const entry of allEntries) {
-      if (entry.resource.category) set.add(entry.resource.category);
+      const cats = entry.resource.categories?.length
+        ? entry.resource.categories
+        : entry.resource.category
+          ? [entry.resource.category]
+          : [];
+      for (const cat of cats) {
+        if (cat) set.add(cat);
+      }
     }
     return Array.from(set);
   }, [allEntries]);
@@ -427,15 +442,21 @@ export function DashboardParentResourcesPage() {
         if (ownershipFilter === 'free' && !isFreeClaimEntry(entry)) return false;
         if (ownershipFilter === 'paid' && isFreeClaimEntry(entry)) return false;
 
+        const resCategories = res.categories?.length
+          ? res.categories
+          : res.category
+            ? [res.category]
+            : [];
+
         if (
           selectedCategory !== 'all' &&
-          !res.category?.toLowerCase().includes(selectedCategory.toLowerCase())
+          !resCategories.some((cat) => cat.toLowerCase().includes(selectedCategory.toLowerCase()))
         ) {
           return false;
         }
 
         if (query) {
-          const haystack = [res.title, res.summary, res.category, res.resourceType, res.author]
+          const haystack = [res.title, res.summary, ...resCategories, res.resourceType, res.author]
             .filter(Boolean)
             .join(' ')
             .toLowerCase();

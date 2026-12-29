@@ -1,6 +1,15 @@
 import { z } from 'zod';
 
-export const resourceTypeSchema = z.enum(['ARTICLE', 'PDF', 'PRINTABLE', 'CHECKLIST', 'GUIDE']);
+export const resourceTypeSchema = z.enum([
+  'ARTICLE',
+  'WORKSHEET',
+  'CHECKLIST',
+  'PRINTABLE',
+  'GUIDE',
+  'TOOLKIT',
+  'BUNDLE',
+  'PDF',
+]);
 export const contentStatusSchema = z.enum(['DRAFT', 'PUBLISHED', 'ARCHIVED']);
 
 export const resourceAttachmentSchema = z.object({
@@ -15,12 +24,14 @@ export const backendParentResourceSchema = z.object({
   title: z.string(),
   summary: z.string(),
   category: z.string(),
+  categories: z.array(z.string()).optional(),
   resourceType: resourceTypeSchema,
   author: z.string().nullable().optional(),
   estimatedReadTime: z.string().nullable().optional(),
   coverImageUrl: z.string().nullable().optional(),
   content: z.string().nullable().optional(),
   attachments: z.array(resourceAttachmentSchema).or(z.any()).nullable().optional(),
+  previews: z.array(resourceAttachmentSchema).or(z.any()).nullable().optional(),
   relatedActivitiesIds: z.array(z.string()).default([]),
   relatedResourcesIds: z.array(z.string()).default([]),
   isFree: z.boolean().default(true),
