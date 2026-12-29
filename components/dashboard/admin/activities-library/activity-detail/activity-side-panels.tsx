@@ -198,7 +198,9 @@ export function ActivitySidePanels({ activity }: { activity: Activity }) {
 
       {parentTipsList.length > 0 && (
         <section className="rounded-2xl border border-[#e8ebe8] bg-white p-4 shadow-[0_1px_1px_rgba(0,0,0,0.05)] sm:p-6 2xl:p-8">
-          <h2 className="font-nunito text-2xl font-medium leading-8 text-[#263238]">Parent Tips</h2>
+          <h2 className="font-nunito text-2xl font-medium leading-8 text-[#263238]">
+            Tips &amp; Modifications
+          </h2>
           <div className="mt-6 space-y-5">
             {parentTipsList.map((tip, index) => (
               <div key={`${tip}-${index}`} className="flex gap-3">
@@ -243,7 +245,7 @@ export function ActivitySidePanels({ activity }: { activity: Activity }) {
             <TrendingUp aria-hidden="true" size={20} strokeWidth={1.5} className="text-[#2f7d7e]" />
             Development Goal
           </h2>
-          <p className="mt-4 font-manrope text-sm leading-5.5 tracking-[-0.084px] text-[#394a43]">
+          <p className="mt-4 whitespace-pre-line font-manrope text-sm leading-5.5 tracking-[-0.084px] text-[#394a43]">
             {activity.developmentGoal}
           </p>
         </section>

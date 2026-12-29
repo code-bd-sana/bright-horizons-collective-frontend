@@ -26,13 +26,6 @@ function formatAgeRange(minMonths: number, maxMonths: number): string {
   return `${minYears}–${maxYears} yr`;
 }
 
-function getMembershipLabel(tiers: string[] = []): string {
-  if (tiers.includes('LITTLE_STEPS')) return 'Little Steps';
-  if (tiers.includes('GROW_TOGETHER')) return 'Grow Together';
-  if (tiers.includes('PERSONALIZED_PATHWAYS')) return 'Personalized Pathways';
-  return 'All Members';
-}
-
 function getDifficultyLabel(difficulty: string): string {
   switch (difficulty) {
     case 'EASY':
@@ -126,8 +119,8 @@ export function ActivityCard({
           <span className="rounded-full bg-[#eef5f6] px-2.5 py-0.5 font-manrope text-xs leading-4 text-[#668a9e]">
             {formatAgeRange(activity.minAgeMonths, activity.maxAgeMonths)}
           </span>
-          <span className="rounded-full bg-[#eaf7f5] px-2.5 py-0.5 font-manrope text-xs leading-4 text-[#27898a]">
-            {getMembershipLabel(activity.accessLevel)}
+          <span className="rounded-full bg-[#E3F7EC] px-2.5 py-0.5 font-manrope text-xs font-semibold leading-4 text-[#16643B]">
+            Free
           </span>
         </div>
 

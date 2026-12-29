@@ -9,13 +9,11 @@ export type ActivityFiltersState = {
   ageRange: string;
   durationRange: string;
   difficulty: string;
-  membership: string;
   status: string;
   sortByTime: 'new-to-old' | 'old-to-new';
 };
 
-export type FilterName =
-  'category' | 'ageRange' | 'durationRange' | 'difficulty' | 'membership' | 'status';
+export type FilterName = 'category' | 'ageRange' | 'durationRange' | 'difficulty' | 'status';
 
 type FilterOption = {
   label: string;
@@ -65,15 +63,6 @@ const filterOptions: Record<FilterName, { label: string; options: FilterOption[]
       { label: 'Easy', value: 'EASY' },
       { label: 'Moderate', value: 'MODERATE' },
       { label: 'Challenging', value: 'CHALLENGING' },
-    ],
-  },
-  membership: {
-    label: 'Membership',
-    options: [
-      { label: 'All Memberships', value: 'all' },
-      { label: 'Little Steps', value: 'LITTLE_STEPS' },
-      { label: 'Grow Together', value: 'GROW_TOGETHER' },
-      { label: 'Personalized Pathways', value: 'PERSONALIZED_PATHWAYS' },
     ],
   },
   status: {
@@ -314,7 +303,6 @@ export function ActivityFilters({
     'ageRange',
     'durationRange',
     'difficulty',
-    'membership',
     'status',
   ];
 
@@ -329,7 +317,7 @@ export function ActivityFilters({
         openFilter ? 'z-50' : 'z-20'
       }`}
     >
-      <div className="grid gap-3 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-8 xl:items-center">
+      <div className="grid gap-3 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-7 xl:items-center">
         <label className="flex h-9.5 min-w-0 items-center gap-2 rounded-[14px] border border-[#e7eceb] bg-[#f4f8f6] px-3.25 sm:col-span-2 md:col-span-3 lg:col-span-4 xl:col-span-1">
           <Search
             aria-hidden="true"

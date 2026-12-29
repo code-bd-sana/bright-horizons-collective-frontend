@@ -3,22 +3,19 @@
 import { zodResolver } from '@hookform/resolvers/zod';
 import {
   BookOpen,
-  CircleDot,
   ClipboardList,
+  Eye,
   FileText,
-  GripVertical,
+  Gift,
   ImageUp,
-  Layers,
   Loader2,
-  Minus,
   Plus,
   ShieldCheck,
-  Target,
   X,
 } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import { useEffect, useRef, useState } from 'react';
-import { Controller, useFieldArray, useForm, useWatch } from 'react-hook-form';
+import { Controller, useForm, useWatch } from 'react-hook-form';
 import { toast } from 'sonner';
 import { z } from 'zod';
 
@@ -27,9 +24,17 @@ import {
   useUpdateActivity,
   useUploadActivityImage,
 } from '@/features/activities/hooks/activities.mutations';
-import type { Activity, CreateActivityInput } from '@/features/activities/model/activity.types';
+import type {
+  Activity,
+  ActivityInstruction,
+  ActivityMaterial,
+  CreateActivityInput,
+} from '@/features/activities/model/activity.types';
 import { ActivityFormSection } from './activity-form-section';
 import { ActivityFormSelect } from './activity-form-select';
+
+const MAX_IMAGE_SIZE = 5 * 1024 * 1024;
+const ALWAYS_FREE_ACCESS = ['LITTLE_STEPS', 'GROW_TOGETHER', 'PERSONALIZED_PATHWAYS'];
 
 const categoryOptions = [
   { label: 'Fine Motor', value: 'Fine Motor' },
@@ -76,54 +81,167 @@ function decomposeAgeMonths(
   return { years: String(y), months: String(m) };
 }
 
-function toDateInputValue(dateStr?: string | Date | null): string {
-  if (!dateStr) return new Date().toISOString().split('T')[0];
-  try {
-    const d = new Date(dateStr);
-    if (isNaN(d.getTime())) return new Date().toISOString().split('T')[0];
-    return d.toISOString().split('T')[0];
-  } catch {
-    return new Date().toISOString().split('T')[0];
+function parseMaterialsText(raw: string): ActivityMaterial[] {
+  return raw
+    .split(/[\r\n,]+/)
+    .map((item) =>
+      item
+        .trim()
+        .replace(/^[-*•]\s*/, '')
+        .trim()
+    )
+    .filter(Boolean)
+    .map((name) => ({ name }));
+}
+
+function formatMaterialsToText(activity?: Activity): string {
+  if (!activity) return '';
+  if (Array.isArray(activity.materialsNeeded) && activity.materialsNeeded.length > 0) {
+    const names = activity.materialsNeeded
+      .map((item) => (typeof item === 'string' ? item : item?.name))
+      .filter((name): name is string => Boolean(name && name.trim()));
+    if (names.length > 0) return names.join('\n');
   }
+  return activity.materialsSummary?.trim() ?? '';
+}
+
+function mergeGoalAndObjective(activity?: Activity): string {
+  if (!activity) return '';
+  const goal = activity.developmentGoal?.trim() ?? '';
+  const objective = activity.learningObjective?.trim() ?? '';
+  if (!objective) return goal;
+  if (!goal) return objective;
+  if (goal.toLowerCase().includes(objective.toLowerCase())) return goal;
+  return `${goal}\n\nLearning Objective: ${objective}`;
+}
+
+function mergeTipsAndModifications(activity?: Activity): string {
+  if (!activity) return '';
+  const parts: string[] = [];
+  if (activity.parentTips?.trim()) {
+    parts.push(activity.parentTips.trim());
+  }
+  const easier = activity.makeItEasier?.trim();
+  if (easier) {
+    parts.push(/^make it easier:/i.test(easier) ? easier : `Make it Easier: ${easier}`);
+  }
+  const harder = activity.makeItHarder?.trim();
+  if (harder) {
+    parts.push(/^make it harder:/i.test(harder) ? harder : `Make it Harder: ${harder}`);
+  }
+  return parts.join('\n');
+}
+
+function parseInstructionBlock(block: string): ActivityInstruction | null {
+  const cleanedLines = block
+    .split(/\r?\n/)
+    .map((line) => line.trim())
+    .filter(Boolean);
+  if (cleanedLines.length === 0) return null;
+
+  const firstLine = cleanedLines[0]
+    .replace(/^(?:step\s*\d+[:.)\-]?|\d+[.)]|[-*•])\s+/i, '')
+    .replace(/^\*\*(.+?)\*\*$/, '$1')
+    .trim();
+
+  if (cleanedLines.length > 1) {
+    const rest = cleanedLines.slice(1).join('\n').trim();
+    return {
+      title: firstLine || rest,
+      description: firstLine ? rest : '',
+    };
+  }
+
+  const colonMatch = firstLine.match(/^([^:]{2,80}):\s+(.+)$/);
+  if (colonMatch) {
+    return {
+      title: colonMatch[1].trim(),
+      description: colonMatch[2].trim(),
+    };
+  }
+
+  return { title: firstLine, description: '' };
+}
+
+function parseFormattedInstructions(raw: string): ActivityInstruction[] {
+  const normalized = raw.replace(/\r\n/g, '\n').trim();
+  if (!normalized) return [];
+
+  const lines = normalized.split('\n');
+  const stepHeaderRegex = /^(?:step\s*\d+[:.)\-]?|\d+[.)])\s+/i;
+  const hasNumberedSteps = lines.some((line) => stepHeaderRegex.test(line.trim()));
+
+  if (hasNumberedSteps) {
+    const blocks: string[] = [];
+    let current: string[] = [];
+    for (const line of lines) {
+      if (stepHeaderRegex.test(line.trim()) && current.length > 0) {
+        blocks.push(current.join('\n'));
+        current = [line];
+      } else {
+        current.push(line);
+      }
+    }
+    if (current.length > 0) blocks.push(current.join('\n'));
+    return blocks
+      .map(parseInstructionBlock)
+      .filter((step): step is ActivityInstruction => Boolean(step && step.title.trim()));
+  }
+
+  const paragraphBlocks = normalized.split(/\n\s*\n/).filter((b) => b.trim().length > 0);
+  if (paragraphBlocks.length > 1) {
+    return paragraphBlocks
+      .map(parseInstructionBlock)
+      .filter((step): step is ActivityInstruction => Boolean(step && step.title.trim()));
+  }
+
+  return lines
+    .map((line) => line.trim())
+    .filter(Boolean)
+    .map(parseInstructionBlock)
+    .filter((step): step is ActivityInstruction => Boolean(step && step.title.trim()));
+}
+
+function formatInstructionsToText(
+  instructions?: Array<ActivityInstruction | string> | null
+): string {
+  if (!Array.isArray(instructions) || instructions.length === 0) return '';
+  const hasDescriptions = instructions.some(
+    (item) => typeof item !== 'string' && Boolean(item?.description?.trim())
+  );
+  return instructions
+    .map((item, idx) => {
+      if (typeof item === 'string') return `${idx + 1}. ${item.trim()}`;
+      const title = item?.title?.trim() ?? '';
+      const desc = item?.description?.trim() ?? '';
+      if (!title && !desc) return '';
+      if (desc) return `${idx + 1}. ${title}\n${desc}`;
+      return `${idx + 1}. ${title}`;
+    })
+    .filter(Boolean)
+    .join(hasDescriptions ? '\n\n' : '\n');
 }
 
 const activityFormSchema = z
   .object({
     title: z.string().trim().min(1, 'Please enter an activity title.').max(200),
     shortDescription: z.string().trim().min(1, 'Please enter a short description.').max(5000),
-    learningObjective: z.string(),
     category: z.string().min(1, 'Please select a development category.'),
     customCategory: z.string(),
-    activityDate: z.string().min(1, 'Please select an activity date.'),
     startAgeYears: z.string().min(1, 'Please select starting year.'),
     startAgeMonths: z.string().min(1, 'Please select starting month.'),
     endAgeYears: z.string().min(1, 'Please select ending year.'),
     endAgeMonths: z.string().min(1, 'Please select ending month.'),
-    developmentGoal: z.string().trim().min(1, 'Please describe the development goal.'),
-    materialsSummary: z.string(),
-    otDesigned: z.string(),
     estimatedDuration: z.string().trim().min(1, 'Please enter an estimated duration.'),
     difficultyLevel: z.enum(['EASY', 'MODERATE', 'CHALLENGING']),
-    materials: z
-      .array(
-        z.object({
-          name: z.string().trim().min(1, 'Enter a material name.'),
-        })
-      )
-      .min(1, 'Please add at least one material.'),
-    steps: z
-      .array(
-        z.object({
-          title: z.string().trim().min(1, 'Enter a step title.'),
-          description: z.string(),
-        })
-      )
-      .min(1, 'Please add at least one step.'),
-    makeEasier: z.string(),
-    makeHarder: z.string(),
+    developmentGoal: z
+      .string()
+      .trim()
+      .min(1, 'Please describe the learning objective and development goal.'),
+    materialsText: z.string().trim().min(1, 'Please list at least one material.'),
+    instructionsText: z.string().trim().min(1, 'Please enter activity instructions.'),
     parentTips: z.string(),
     safetyNotes: z.string(),
-    accessLevel: z.enum(['little-steps', 'grow-together', 'personalized-pathways']),
   })
   .refine(
     (val) => {
@@ -139,6 +257,14 @@ const activityFormSchema = z
   .refine((val) => val.category !== 'Other' || Boolean(val.customCategory.trim()), {
     message: 'Please enter the custom development category.',
     path: ['customCategory'],
+  })
+  .refine((val) => parseMaterialsText(val.materialsText).length > 0, {
+    message: 'Please list at least one material.',
+    path: ['materialsText'],
+  })
+  .refine((val) => parseFormattedInstructions(val.instructionsText).length > 0, {
+    message: 'Please add at least one instruction step.',
+    path: ['instructionsText'],
   });
 
 type ActivityFormValues = z.infer<typeof activityFormSchema>;
@@ -147,55 +273,26 @@ const labelClassName = 'font-nunito text-sm font-medium leading-5 text-[#263238]
 const inputClassName =
   'mt-1.5 h-11 w-full rounded-xl border border-[#e1e8e6] bg-[#f4f8f7] px-3.5 font-nunito text-sm font-medium leading-5 text-[#263238] outline-none transition-colors placeholder:text-[#9ba6ab] focus:border-[#2f7d7e]';
 const textareaClassName =
-  'mt-1.5 w-full resize-none rounded-xl border border-[#e1e8e6] bg-[#f4f8f7] px-3.5 py-3 font-nunito text-sm font-medium leading-5 text-[#263238] outline-none transition-colors placeholder:text-[#9ba6ab] focus:border-[#2f7d7e]';
-
-function mapAccessLevel(level: 'little-steps' | 'grow-together' | 'personalized-pathways') {
-  switch (level) {
-    case 'little-steps':
-      return ['LITTLE_STEPS', 'GROW_TOGETHER', 'PERSONALIZED_PATHWAYS'];
-    case 'grow-together':
-      return ['GROW_TOGETHER', 'PERSONALIZED_PATHWAYS'];
-    case 'personalized-pathways':
-      return ['PERSONALIZED_PATHWAYS'];
-    default:
-      return ['LITTLE_STEPS', 'GROW_TOGETHER', 'PERSONALIZED_PATHWAYS'];
-  }
-}
-
-function reverseAccessLevel(
-  levels: string[] = []
-): 'little-steps' | 'grow-together' | 'personalized-pathways' {
-  if (levels.includes('LITTLE_STEPS')) return 'little-steps';
-  if (levels.includes('GROW_TOGETHER')) return 'grow-together';
-  if (levels.includes('PERSONALIZED_PATHWAYS')) return 'personalized-pathways';
-  return 'little-steps';
-}
+  'mt-1.5 w-full resize-y rounded-xl border border-[#e1e8e6] bg-[#f4f8f7] px-3.5 py-3 font-nunito text-sm font-medium leading-5 text-[#263238] outline-none transition-colors placeholder:text-[#9ba6ab] focus:border-[#2f7d7e]';
 
 function getInitialFormValues(activity?: Activity, isDuplicate = false): ActivityFormValues {
   if (!activity) {
     return {
       title: '',
       shortDescription: '',
-      learningObjective: '',
       category: '',
       customCategory: '',
-      activityDate: toDateInputValue(),
       startAgeYears: '0',
       startAgeMonths: '0',
       endAgeYears: '3',
       endAgeMonths: '0',
-      developmentGoal: '',
-      materialsSummary: '',
-      otDesigned: 'Therapist-approved',
       estimatedDuration: '',
       difficultyLevel: 'EASY',
-      materials: [{ name: '' }],
-      steps: [{ title: '', description: '' }],
-      makeEasier: '',
-      makeHarder: '',
+      developmentGoal: '',
+      materialsText: '',
+      instructionsText: '',
       parentTips: '',
       safetyNotes: '',
-      accessLevel: 'little-steps',
     };
   }
 
@@ -216,32 +313,19 @@ function getInitialFormValues(activity?: Activity, isDuplicate = false): Activit
   return {
     title: isDuplicate ? `${activity.title} (Copy)` : activity.title,
     shortDescription: activity.shortDescription ?? '',
-    learningObjective: activity.learningObjective ?? '',
     category: matchedCategory,
     customCategory: isStandard ? '' : activity.developmentCategory,
-    activityDate: toDateInputValue(activity.activityDate || activity.createdAt),
     startAgeYears: startAge.years,
     startAgeMonths: startAge.months,
     endAgeYears: endAge.years,
     endAgeMonths: endAge.months,
-    developmentGoal: activity.developmentGoal ?? '',
-    materialsSummary: activity.materialsSummary ?? '',
-    otDesigned: activity.otDesigned ?? (activity.isOtDesigned ? 'Therapist-approved' : ''),
     estimatedDuration: activity.estimatedDuration ?? '',
     difficultyLevel: activity.difficultyLevel ?? 'EASY',
-    materials:
-      activity.materialsNeeded && activity.materialsNeeded.length > 0
-        ? activity.materialsNeeded.map((m) => ({ name: m.name }))
-        : [{ name: '' }],
-    steps:
-      activity.instructions && activity.instructions.length > 0
-        ? activity.instructions.map((s) => ({ title: s.title, description: s.description ?? '' }))
-        : [{ title: '', description: '' }],
-    makeEasier: activity.makeItEasier ?? '',
-    makeHarder: activity.makeItHarder ?? '',
-    parentTips: activity.parentTips ?? '',
+    developmentGoal: mergeGoalAndObjective(activity),
+    materialsText: formatMaterialsToText(activity),
+    instructionsText: formatInstructionsToText(activity.instructions),
+    parentTips: mergeTipsAndModifications(activity),
     safetyNotes: activity.safetyNotes ?? '',
-    accessLevel: reverseAccessLevel(activity.accessLevel),
   };
 }
 
@@ -267,6 +351,8 @@ export function CreateActivityForm({
   const [existingImageUrl, setExistingImageUrl] = useState<string | null>(
     activity?.featuredImageUrl ?? null
   );
+  const [isDraggingImage, setIsDraggingImage] = useState(false);
+  const [showInstructionsPreview, setShowInstructionsPreview] = useState(false);
   const objectUrlRef = useRef<string | null>(null);
 
   const createActivityMutation = useCreateActivity();
@@ -287,14 +373,14 @@ export function CreateActivityForm({
   const {
     register,
     control,
+    getValues,
+    setValue,
     handleSubmit,
     formState: { errors },
   } = form;
 
   const watchedCategory = useWatch({ control, name: 'category' });
-
-  const materialsArray = useFieldArray({ control, name: 'materials' });
-  const stepsArray = useFieldArray({ control, name: 'steps' });
+  const watchedInstructions = useWatch({ control, name: 'instructionsText' });
 
   useEffect(() => {
     return () => {
@@ -302,12 +388,28 @@ export function CreateActivityForm({
     };
   }, []);
 
-  const handleImageChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0] ?? null;
+  const applySelectedImage = (file: File | null) => {
+    if (!file) return;
+    if (file.size > MAX_IMAGE_SIZE) {
+      toast.error('Image exceeds the 5 MB upload limit.');
+      return;
+    }
+    if (
+      !['image/png', 'image/jpeg', 'image/webp', 'image/gif'].includes(file.type) &&
+      !/\.(png|jpe?g|webp|gif)$/i.test(file.name)
+    ) {
+      toast.error('Please upload a PNG, JPG, WebP, or GIF image.');
+      return;
+    }
     if (objectUrlRef.current) URL.revokeObjectURL(objectUrlRef.current);
-    objectUrlRef.current = file ? URL.createObjectURL(file) : null;
+    objectUrlRef.current = URL.createObjectURL(file);
     setImagePreview(objectUrlRef.current);
     setSelectedImage(file);
+  };
+
+  const handleImageChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    applySelectedImage(e.target.files?.[0] ?? null);
+    e.target.value = '';
   };
 
   const clearImage = () => {
@@ -316,6 +418,15 @@ export function CreateActivityForm({
     setImagePreview(null);
     setSelectedImage(null);
     setExistingImageUrl(null);
+  };
+
+  const appendInstructionStepTemplate = () => {
+    const current = getValues('instructionsText') ?? '';
+    const parsedCount = parseFormattedInstructions(current).length;
+    const nextNumber = parsedCount + 1;
+    const snippet = `${nextNumber}. Step title\nDescribe what to do in this step...`;
+    const nextValue = current.trim() ? `${current.trim()}\n\n${snippet}` : snippet;
+    setValue('instructionsText', nextValue, { shouldDirty: true, shouldValidate: true });
   };
 
   const handleFormSubmit = async (
@@ -332,40 +443,43 @@ export function CreateActivityForm({
         featuredImageUrl = undefined;
       }
 
-      const cleanMaterials = values.materials
-        .filter((m) => m.name.trim().length > 0)
-        .map((m) => ({ name: m.name.trim() }));
-
-      const cleanSteps = values.steps
-        .filter((s) => s.title.trim().length > 0)
-        .map((s) => ({ title: s.title.trim(), description: s.description?.trim() || '' }));
-
+      const cleanMaterials = parseMaterialsText(values.materialsText);
+      const cleanSteps = parseFormattedInstructions(values.instructionsText);
       const minAgeMonths = Number(values.startAgeYears) * 12 + Number(values.startAgeMonths);
       const maxAgeMonths = Number(values.endAgeYears) * 12 + Number(values.endAgeMonths);
+
+      // Auto-set publication date on create/duplicate, or when publishing an un-dated draft
+      const autoActivityDate = !isEditMode
+        ? new Date().toISOString()
+        : targetStatus === 'PUBLISHED' &&
+            activity?.status !== 'PUBLISHED' &&
+            !activity?.activityDate
+          ? new Date().toISOString()
+          : (activity?.activityDate ?? activity?.createdAt ?? new Date().toISOString());
 
       const payload: CreateActivityInput = {
         title: values.title.trim(),
         shortDescription: values.shortDescription.trim(),
-        learningObjective: values.learningObjective?.trim() || undefined,
+        learningObjective: '',
         developmentCategory:
           values.category === 'Other' ? values.customCategory.trim() : values.category,
-        activityDate: values.activityDate ? new Date(values.activityDate).toISOString() : undefined,
+        activityDate: autoActivityDate,
         minAgeMonths,
         maxAgeMonths,
         featuredImageUrl,
         developmentGoal: values.developmentGoal.trim(),
-        materialsSummary: values.materialsSummary?.trim() || undefined,
-        isOtDesigned: Boolean(values.otDesigned?.trim()),
-        otDesigned: values.otDesigned?.trim() || undefined,
-        estimatedDuration: values.estimatedDuration?.trim() || undefined,
+        materialsSummary: '',
+        isOtDesigned: activity?.isOtDesigned ?? true,
+        otDesigned: activity?.otDesigned ?? 'Therapist-approved',
+        estimatedDuration: values.estimatedDuration.trim(),
         difficultyLevel: values.difficultyLevel,
         materialsNeeded: cleanMaterials,
         instructions: cleanSteps,
-        makeItEasier: values.makeEasier?.trim() || undefined,
-        makeItHarder: values.makeHarder?.trim() || undefined,
-        parentTips: values.parentTips?.trim() || undefined,
-        safetyNotes: values.safetyNotes?.trim() || undefined,
-        accessLevel: mapAccessLevel(values.accessLevel),
+        makeItEasier: '',
+        makeItHarder: '',
+        parentTips: values.parentTips?.trim() || '',
+        safetyNotes: values.safetyNotes?.trim() || '',
+        accessLevel: ALWAYS_FREE_ACCESS,
         status: targetStatus,
       };
 
@@ -402,12 +516,30 @@ export function CreateActivityForm({
     void handleSubmit((values) => handleFormSubmit(values, targetStatus))();
   };
 
+  const parsedPreviewSteps = showInstructionsPreview
+    ? parseFormattedInstructions(watchedInstructions ?? '')
+    : [];
+
   return (
     <form
       onSubmit={handleSubmit((values) => handleFormSubmit(values, submitStatus))}
-      className="min-w-0 space-y-4"
+      className="min-w-0 space-y-5"
     >
-      <ActivityFormSection title="Basic Information" icon={FileText}>
+      {/* Always Free & Auto Publication Notice */}
+      <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-[#dceeee] bg-[#f2f9f7] px-4 py-3 text-xs text-[#174a4d] sm:text-sm">
+        <div className="flex items-center gap-2 font-manrope font-semibold">
+          <Gift className="size-4 shrink-0 text-[#2f7d7e]" />
+          <span>
+            Always Free — All activities are open to every family with no membership lock.
+          </span>
+        </div>
+        <span className="font-manrope text-xs text-[#515b60]">
+          Publication date is automatically set when saved.
+        </span>
+      </div>
+
+      {/* 1. Overview & Media */}
+      <ActivityFormSection title="Activity Overview & Media" icon={FileText}>
         <div className="space-y-5">
           <FormField label="Activity Title" required error={errors.title?.message}>
             <input
@@ -420,16 +552,9 @@ export function CreateActivityForm({
           <FormField label="Short Description" required error={errors.shortDescription?.message}>
             <textarea
               {...register('shortDescription')}
-              className={`${textareaClassName} h-20`}
-              placeholder="Brief description visible in the activity library..."
-            />
-          </FormField>
-
-          <FormField label="Learning Objective">
-            <textarea
-              {...register('learningObjective')}
-              className={`${textareaClassName} h-20`}
-              placeholder="Brief learning objective visible in the activity library..."
+              rows={3}
+              className={textareaClassName}
+              placeholder="Brief overview shown on activity cards and the top of the activity page..."
             />
           </FormField>
 
@@ -464,19 +589,57 @@ export function CreateActivityForm({
                 />
               </FormField>
             ) : (
-              <FormField label="Activity Date" required error={errors.activityDate?.message}>
-                <input type="date" {...register('activityDate')} className={inputClassName} />
+              <FormField label="Difficulty Level" required error={errors.difficultyLevel?.message}>
+                <Controller
+                  control={control}
+                  name="difficultyLevel"
+                  render={({ field }) => (
+                    <div className="mt-1.5">
+                      <ActivityFormSelect
+                        value={field.value}
+                        onChange={field.onChange}
+                        placeholder="Select difficulty"
+                        options={difficultyOptions}
+                      />
+                    </div>
+                  )}
+                />
               </FormField>
             )}
           </div>
 
-          {watchedCategory === 'Other' && (
-            <div className="grid grid-cols-1 gap-5 md:grid-cols-2">
-              <FormField label="Activity Date" required error={errors.activityDate?.message}>
-                <input type="date" {...register('activityDate')} className={inputClassName} />
+          <div className="grid grid-cols-1 gap-5 md:grid-cols-2">
+            {watchedCategory === 'Other' && (
+              <FormField label="Difficulty Level" required error={errors.difficultyLevel?.message}>
+                <Controller
+                  control={control}
+                  name="difficultyLevel"
+                  render={({ field }) => (
+                    <div className="mt-1.5">
+                      <ActivityFormSelect
+                        value={field.value}
+                        onChange={field.onChange}
+                        placeholder="Select difficulty"
+                        options={difficultyOptions}
+                      />
+                    </div>
+                  )}
+                />
               </FormField>
-            </div>
-          )}
+            )}
+
+            <FormField
+              label="Estimated Duration"
+              required
+              error={errors.estimatedDuration?.message}
+            >
+              <input
+                {...register('estimatedDuration')}
+                className={inputClassName}
+                placeholder="e.g. 15 min, 20–30 min"
+              />
+            </FormField>
+          </div>
 
           <div className="grid grid-cols-1 gap-5 sm:grid-cols-2">
             <div>
@@ -554,9 +717,31 @@ export function CreateActivityForm({
             </div>
           </div>
 
-          <FormField label="Featured Image">
-            <div className="relative mt-1.5">
-              <label className="flex min-h-24 cursor-pointer items-center gap-4 rounded-xl border border-dashed border-[#d9e4e2] p-4 text-[#607d8b] transition-colors hover:bg-[#f8fbfa]">
+          <FormField label="Activity Image">
+            <div
+              className="relative mt-1.5"
+              onDragEnter={(event) => {
+                event.preventDefault();
+                setIsDraggingImage(true);
+              }}
+              onDragOver={(event) => event.preventDefault()}
+              onDragLeave={(event) => {
+                event.preventDefault();
+                setIsDraggingImage(false);
+              }}
+              onDrop={(event) => {
+                event.preventDefault();
+                setIsDraggingImage(false);
+                applySelectedImage(event.dataTransfer.files?.[0] ?? null);
+              }}
+            >
+              <label
+                className={`flex min-h-24 cursor-pointer items-center gap-4 rounded-xl border-2 border-dashed p-4 text-[#607d8b] transition-colors ${
+                  isDraggingImage
+                    ? 'border-[#2f7d7e] bg-[#edf6f5]'
+                    : 'border-[#d9e4e2] hover:bg-[#f8fbfa]'
+                }`}
+              >
                 {imagePreview ? (
                   // eslint-disable-next-line @next/next/no-img-element
                   <img
@@ -573,16 +758,16 @@ export function CreateActivityForm({
                   <span className="truncate font-nunito text-sm font-medium leading-5 text-[#263238]">
                     {selectedImage?.name ||
                       (existingImageUrl
-                        ? 'Current activity image (click to replace)'
-                        : 'Click to upload activity image')}
+                        ? 'Current activity image (drag & drop or click to replace)'
+                        : 'Drag & drop or click to upload activity image')}
                   </span>
                   <span className="font-nunito text-xs leading-4 text-[#607d8b]">
-                    PNG, JPG, WebP up to 5MB
+                    PNG, JPG, WebP, GIF up to 5MB
                   </span>
                 </span>
                 <input
                   type="file"
-                  accept="image/png,image/jpeg,image/webp"
+                  accept="image/png,image/jpeg,image/webp,image/gif"
                   className="sr-only"
                   onChange={handleImageChange}
                 />
@@ -602,235 +787,145 @@ export function CreateActivityForm({
         </div>
       </ActivityFormSection>
 
-      <ActivityFormSection title="Development Information" icon={Target}>
+      {/* 2. Learning Objective & Goal, Materials, Formatted Instructions */}
+      <ActivityFormSection title="Goals, Materials & Instructions" icon={ClipboardList}>
         <div className="space-y-5">
-          <FormField label="Development Goal" required error={errors.developmentGoal?.message}>
+          <FormField
+            label="Learning Objective & Development Goal"
+            required
+            error={errors.developmentGoal?.message}
+          >
             <textarea
               {...register('developmentGoal')}
-              className={`${textareaClassName} h-18.25`}
-              placeholder="Describe the developmental purpose of this activity..."
+              rows={3}
+              className={textareaClassName}
+              placeholder="Describe the learning objective and developmental purpose of this activity..."
             />
           </FormField>
-          <div className="grid grid-cols-1 gap-5 md:grid-cols-2">
-            <FormField label="Materials Summary">
-              <input
-                {...register('materialsSummary')}
-                className={inputClassName}
-                placeholder="e.g. Yoga cards & open space"
-              />
-            </FormField>
-            <FormField label="OT Designed">
-              <input
-                {...register('otDesigned')}
-                className={inputClassName}
-                placeholder="e.g. Therapist-approved"
-              />
-              <span className="mt-1 block font-nunito text-xs leading-4 text-[#607d8b]">
-                Specialist validation or design status
+
+          <FormField label="Materials Needed" required error={errors.materialsText?.message}>
+            <textarea
+              {...register('materialsText')}
+              rows={3}
+              className={textareaClassName}
+              placeholder={
+                'List materials separated by new lines or commas, e.g.:\nWooden shape puzzle\nSorting bowls\nSoft floor mat'
+              }
+            />
+            <span className="mt-1 block font-manrope text-xs text-[#607d8b]">
+              One item per line or comma-separated — displayed automatically on cards and activity
+              details.
+            </span>
+          </FormField>
+
+          <div>
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <label htmlFor="activity-instructions-input" className={labelClassName}>
+                Instructions <span className="text-[#df6b63]">*</span>
+              </label>
+              <div className="flex items-center gap-2">
+                <button
+                  type="button"
+                  onClick={appendInstructionStepTemplate}
+                  className="inline-flex h-8 cursor-pointer items-center gap-1 rounded-lg border border-[#8bb9bb] bg-[#f4fafa] px-2.5 font-nunito text-xs font-bold text-[#278488] hover:bg-[#e5f4f4]"
+                >
+                  <Plus aria-hidden="true" size={13} strokeWidth={2} />
+                  Add Step
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setShowInstructionsPreview((prev) => !prev)}
+                  className="inline-flex h-8 cursor-pointer items-center gap-1 rounded-lg border border-[#d9e1e0] bg-white px-2.5 font-nunito text-xs font-semibold text-[#515b60] hover:bg-[#f4f8f7]"
+                >
+                  <Eye aria-hidden="true" size={13} />
+                  {showInstructionsPreview ? 'Hide Preview' : 'Preview Steps'}
+                </button>
+              </div>
+            </div>
+
+            <textarea
+              id="activity-instructions-input"
+              {...register('instructionsText')}
+              rows={8}
+              className={textareaClassName}
+              placeholder={
+                '1. Set up the space\nClear a soft mat and lay out 4–5 wooden blocks.\n\n2. Model stacking\nSlowly stack two blocks and invite your child to place the next one.'
+              }
+            />
+            {errors.instructionsText?.message && (
+              <span className="mt-1 block font-nunito text-xs text-[#c55750]">
+                {errors.instructionsText.message}
               </span>
-            </FormField>
-            <FormField
-              label="Estimated Duration"
-              required
-              error={errors.estimatedDuration?.message}
-            >
-              <input
-                {...register('estimatedDuration')}
-                className={inputClassName}
-                placeholder="e.g. 15 minutes, 20-30 min"
-              />
-            </FormField>
-            <FormField label="Difficulty Level" required error={errors.difficultyLevel?.message}>
-              <Controller
-                control={control}
-                name="difficultyLevel"
-                render={({ field }) => (
-                  <div className="mt-1.5">
-                    <ActivityFormSelect
-                      value={field.value}
-                      onChange={field.onChange}
-                      placeholder="Select difficulty"
-                      options={difficultyOptions}
-                    />
-                  </div>
+            )}
+            <span className="mt-1 block font-manrope text-xs text-[#607d8b]">
+              Use numbered steps (`1. Step title` with details on the next line) or `Title: detail`
+              to format expandable steps cleanly.
+            </span>
+
+            {showInstructionsPreview && (
+              <div className="mt-3 rounded-xl border border-[#dceeee] bg-[#fbfdfc] p-4">
+                <p className="font-manrope text-xs font-semibold uppercase tracking-wide text-[#2f7d7e]">
+                  Public Steps Preview ({parsedPreviewSteps.length})
+                </p>
+                {parsedPreviewSteps.length > 0 ? (
+                  <ol className="mt-3 space-y-2.5">
+                    {parsedPreviewSteps.map((step, idx) => (
+                      <li
+                        key={`${step.title}-${idx}`}
+                        className="rounded-lg border border-[#e7eceb] bg-white px-3.5 py-2.5"
+                      >
+                        <p className="font-nunito text-sm font-bold text-[#263238]">
+                          {idx + 1}. {step.title}
+                        </p>
+                        {step.description && (
+                          <p className="mt-1 whitespace-pre-line font-manrope text-xs text-[#515b60]">
+                            {step.description}
+                          </p>
+                        )}
+                      </li>
+                    ))}
+                  </ol>
+                ) : (
+                  <p className="mt-2 font-manrope text-xs italic text-[#7d8488]">
+                    Start typing formatted instructions above to preview the steps.
+                  </p>
                 )}
-              />
-            </FormField>
+              </div>
+            )}
           </div>
         </div>
       </ActivityFormSection>
 
-      <ActivityFormSection title="Materials Needed" icon={Layers}>
-        <div className="space-y-2">
-          {materialsArray.fields.map((item, index) => (
-            <div key={item.id} className="flex min-w-0 items-center gap-2">
-              <GripVertical aria-hidden="true" size={16} className="shrink-0 text-[#b1c2c7]" />
-              <input
-                {...register(`materials.${index}.name`)}
-                placeholder="e.g. Wooden shape puzzle"
-                className={`${inputClassName} mt-0`}
-              />
-              <button
-                type="button"
-                aria-label={`Remove material ${index + 1}`}
-                disabled={materialsArray.fields.length === 1}
-                onClick={() => materialsArray.remove(index)}
-                className="flex size-8 shrink-0 items-center justify-center text-[#ed7770] transition-colors hover:text-[#c95752] disabled:opacity-30"
-              >
-                <Minus aria-hidden="true" size={15} strokeWidth={1.8} />
-              </button>
-            </div>
-          ))}
-          {errors.materials?.message && (
-            <span className="block font-nunito text-xs text-[#c55750]">
-              {errors.materials.message}
-            </span>
-          )}
-          <button
-            type="button"
-            onClick={() => materialsArray.append({ name: '' })}
-            className="mt-1 inline-flex h-9 items-center gap-2 rounded-xl border border-dashed border-[#8bb9bb] px-3.5 font-nunito text-sm font-medium text-[#278488] hover:bg-[#f4fafa]"
-          >
-            <Plus aria-hidden="true" size={15} strokeWidth={1.8} /> Add Material
-          </button>
-        </div>
-      </ActivityFormSection>
-
-      <ActivityFormSection title="Step-by-Step Instructions" icon={ClipboardList}>
-        <div className="space-y-4">
-          {stepsArray.fields.map((step, index) => (
-            <div key={step.id} className="flex min-w-0 gap-2 sm:gap-3">
-              <span className="mt-2 flex size-7 shrink-0 items-center justify-center rounded-full bg-[#edf6f5] font-nunito text-sm font-bold text-[#278488]">
-                {index + 1}
-              </span>
-              <div className="min-w-0 flex-1 space-y-2">
-                <div className="flex items-center gap-2">
-                  <input
-                    {...register(`steps.${index}.title`)}
-                    placeholder="Step title (e.g. Present the puzzle)"
-                    className={`${inputClassName} mt-0`}
-                  />
-                  <button
-                    type="button"
-                    aria-label={`Remove step ${index + 1}`}
-                    disabled={stepsArray.fields.length === 1}
-                    onClick={() => stepsArray.remove(index)}
-                    className="flex size-8 shrink-0 items-center justify-center text-[#ed7770] transition-colors hover:text-[#c95752] disabled:opacity-30"
-                  >
-                    <Minus aria-hidden="true" size={15} strokeWidth={1.8} />
-                  </button>
-                </div>
-                <textarea
-                  {...register(`steps.${index}.description`)}
-                  className={`${textareaClassName} mt-0 h-16`}
-                  placeholder="Describe what happens in this step..."
-                />
-              </div>
-            </div>
-          ))}
-          {errors.steps?.message && (
-            <span className="block font-nunito text-xs text-[#c55750]">{errors.steps.message}</span>
-          )}
-          <button
-            type="button"
-            onClick={() => stepsArray.append({ title: '', description: '' })}
-            className="inline-flex h-9 items-center gap-2 rounded-xl border border-dashed border-[#8bb9bb] px-3.5 font-nunito text-sm font-medium text-[#278488] hover:bg-[#f4fafa]"
-          >
-            <Plus aria-hidden="true" size={15} strokeWidth={1.8} /> Add Step
-          </button>
-        </div>
-      </ActivityFormSection>
-
-      <ActivityFormSection title="Activity Modifications" icon={CircleDot}>
+      {/* 3. Tips & Safety */}
+      <ActivityFormSection title="Tips, Modifications & Safety" icon={BookOpen}>
         <div className="space-y-5">
-          <FormField label="Make it Easier">
-            <textarea
-              {...register('makeEasier')}
-              className={`${textareaClassName} h-20`}
-              placeholder="How to simplify this activity for beginners..."
-            />
-          </FormField>
-          <FormField label="Make it Harder">
-            <textarea
-              {...register('makeHarder')}
-              className={`${textareaClassName} h-20`}
-              placeholder="How to add difficulty or variation..."
-            />
-          </FormField>
-        </div>
-      </ActivityFormSection>
-
-      <ActivityFormSection title="Parent Tips" icon={BookOpen}>
-        <div className="space-y-5">
-          <FormField label="Activity Tips & Modifications">
+          <FormField label="Tips & Modifications">
             <textarea
               {...register('parentTips')}
-              className={`${textareaClassName} h-20`}
-              placeholder="Tips for parents, therapist recommendations..."
+              rows={4}
+              className={textareaClassName}
+              placeholder={
+                'Include helpful parent tips along with easier/harder variations, e.g.:\nModel one step at a time.\nEasier: Start with 2 large blocks.\nHarder: Try sorting by color and size.'
+              }
             />
           </FormField>
+
           <FormField label="Safety Notes">
-            <textarea
-              {...register('safetyNotes')}
-              className={`${textareaClassName} h-16`}
-              placeholder="Any safety considerations for this activity..."
-            />
+            <div className="mt-1.5 flex items-start gap-2.5 rounded-xl border border-[#fff0a8] bg-[#fffef3] p-3">
+              <ShieldCheck
+                aria-hidden="true"
+                size={18}
+                className="mt-2.5 shrink-0 text-[#e9a900]"
+              />
+              <textarea
+                {...register('safetyNotes')}
+                rows={3}
+                className="w-full resize-y bg-transparent font-nunito text-sm font-medium leading-5 text-[#263238] outline-none placeholder:text-[#9ba6ab]"
+                placeholder="Keep small puzzle pieces supervised for children under 3 years..."
+              />
+            </div>
           </FormField>
         </div>
-      </ActivityFormSection>
-
-      <ActivityFormSection title="Membership Settings" icon={ShieldCheck}>
-        <fieldset>
-          <legend className={labelClassName}>
-            Access Level <span className="text-[#df6b63]">*</span>
-          </legend>
-          <Controller
-            control={control}
-            name="accessLevel"
-            render={({ field }) => (
-              <div
-                role="radiogroup"
-                aria-label="Membership access level"
-                className="mt-3 grid grid-cols-1 gap-3 md:grid-cols-3"
-              >
-                {[
-                  { value: 'little-steps', label: 'Little Steps', tone: 'teal' },
-                  { value: 'grow-together', label: 'Grow Together', tone: 'teal' },
-                  {
-                    value: 'personalized-pathways',
-                    label: 'Personalized Pathways',
-                    tone: 'orange',
-                  },
-                ].map((level) => {
-                  const selected = field.value === level.value;
-                  const isOrange = level.tone === 'orange';
-
-                  return (
-                    <button
-                      key={level.value}
-                      type="button"
-                      role="radio"
-                      aria-checked={selected}
-                      onClick={() => field.onChange(level.value)}
-                      className={`flex min-h-12 items-center gap-3 rounded-xl border px-4 py-2 text-left font-nunito text-sm font-bold transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#2f8b8f] ${selected ? 'border-[#2f8b8f] bg-[#eff9f7] text-[#278488]' : `border-[#e1e8e6] bg-white ${isOrange ? 'text-[#b45b32]' : 'text-[#278488]'} hover:border-[#8bb9bb]`}`}
-                    >
-                      <span
-                        aria-hidden="true"
-                        className={`flex size-4 shrink-0 items-center justify-center rounded-full border-2 ${selected ? 'border-[#2f8b8f]' : isOrange ? 'border-[#b45b32]' : 'border-[#278488]'}`}
-                      >
-                        {selected && <span className="size-2 rounded-full bg-[#2f8b8f]" />}
-                      </span>
-                      {level.label}
-                    </button>
-                  );
-                })}
-              </div>
-            )}
-          />
-          <p className="mt-2 font-nunito text-xs leading-4 text-[#607d8b]">
-            Locks this activity for families on lower tiers.
-          </p>
-        </fieldset>
       </ActivityFormSection>
 
       <footer className="flex flex-col gap-3 rounded-[18px] border border-[#e3e9e8] bg-white px-4 py-4 shadow-[0_5px_10px_rgba(38,50,56,0.055)] sm:flex-row sm:items-center sm:justify-end sm:px-5">
@@ -838,7 +933,7 @@ export function CreateActivityForm({
           type="button"
           disabled={isSubmitting}
           onClick={() => submitWithStatus('DRAFT')}
-          className="inline-flex h-10 w-full items-center justify-center gap-2 rounded-xl border border-[#2f8b8f] px-4 font-nunito text-sm font-bold text-[#278488] hover:bg-[#f4fafa] disabled:opacity-50 sm:w-auto"
+          className="inline-flex h-10 w-full cursor-pointer items-center justify-center gap-2 rounded-xl border border-[#2f8b8f] px-4 font-nunito text-sm font-bold text-[#278488] hover:bg-[#f4fafa] disabled:opacity-50 sm:w-auto"
         >
           {isSubmitting && submitStatus === 'DRAFT' && <Loader2 className="size-4 animate-spin" />}
           Save as Draft
@@ -847,7 +942,7 @@ export function CreateActivityForm({
           type="button"
           disabled={isSubmitting}
           onClick={() => submitWithStatus('PUBLISHED')}
-          className="inline-flex h-10 w-full items-center justify-center gap-2 rounded-xl bg-[#2f7d7e] px-5 font-nunito text-sm font-bold text-white shadow-[inset_0_-2px_0_rgba(0,0,0,0.08)] hover:bg-[#276d6e] disabled:opacity-50 sm:w-auto"
+          className="inline-flex h-10 w-full cursor-pointer items-center justify-center gap-2 rounded-xl bg-[#2f7d7e] px-5 font-nunito text-sm font-bold text-white shadow-[inset_0_-2px_0_rgba(0,0,0,0.08)] hover:bg-[#276d6e] disabled:opacity-50 sm:w-auto"
         >
           {isSubmitting && submitStatus === 'PUBLISHED' && (
             <Loader2 className="size-4 animate-spin" />

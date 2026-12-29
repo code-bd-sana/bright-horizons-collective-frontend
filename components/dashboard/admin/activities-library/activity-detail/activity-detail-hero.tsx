@@ -118,7 +118,7 @@ export function ActivityDetailHero({
             <dt className="font-nunito text-xs font-medium uppercase leading-4 text-[#7d8488]">
               Development Goal
             </dt>
-            <dd className="mt-1 font-manrope text-base leading-6 tracking-[-0.176px] text-[#263238]">
+            <dd className="mt-1 whitespace-pre-line font-manrope text-base leading-6 tracking-[-0.176px] text-[#263238]">
               {activity.developmentGoal || 'General development'}
             </dd>
           </div>

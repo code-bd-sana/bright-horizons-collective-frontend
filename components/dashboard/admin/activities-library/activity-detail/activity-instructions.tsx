@@ -86,7 +86,7 @@ export function ActivityInstructions({ activity }: { activity: Activity }) {
                   )}
                 </button>
                 {open && step.detail ? (
-                  <p className="-mt-1 px-3 pb-4 font-manrope text-sm leading-5.5 tracking-[-0.084px] text-[#515b60] sm:-mt-2 sm:px-5 sm:pb-5">
+                  <p className="-mt-1 whitespace-pre-line px-3 pb-4 font-manrope text-sm leading-5.5 tracking-[-0.084px] text-[#515b60] sm:-mt-2 sm:px-5 sm:pb-5">
                     {step.detail}
                   </p>
                 ) : null}

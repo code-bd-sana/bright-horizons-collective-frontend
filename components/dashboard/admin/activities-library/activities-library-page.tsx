@@ -27,7 +27,6 @@ const defaultFilters: ActivityFiltersState = {
   ageRange: 'all',
   durationRange: 'all',
   difficulty: 'all',
-  membership: 'all',
   status: 'all',
   sortByTime: 'new-to-old',
 };
@@ -71,7 +70,6 @@ export function ActivitiesLibraryPage() {
     if (filters.search.trim()) params.search = filters.search.trim();
     if (filters.category !== 'all') params.developmentCategory = filters.category;
     if (filters.difficulty !== 'all') params.difficultyLevel = filters.difficulty;
-    if (filters.membership !== 'all') params.membership = filters.membership;
     if (filters.status !== 'all') params.status = filters.status;
     if (filters.sortByTime) params.sortByTime = filters.sortByTime;
 
