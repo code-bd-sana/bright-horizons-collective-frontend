@@ -292,12 +292,14 @@ export function AskAnOtPage() {
   const isAuthError = verificationError instanceof ApiError && verificationError.status === 401;
 
   return (
-    <main className="min-h-screen bg-[#FDFDFC] text-[#263238]">
+    <main className="min-h-screen overflow-x-hidden bg-[#FDFDFC] text-[#263238]">
       <AskAnOtHero />
 
       <section
         ref={stepSectionRef}
-        className="scroll-mt-24 bg-[#F9FBF9] px-4 py-10 sm:px-8 sm:py-14"
+        className={`scroll-mt-24 bg-[#F9FBF9] px-4 py-8 sm:px-6 sm:py-12 lg:px-8 lg:py-14 ${
+          flowStep === 'select' ? 'pb-24 lg:pb-14' : ''
+        }`}
       >
         <div className="mx-auto max-w-6xl">
           {paymentCancelled && !sessionId && !resumeOrderId && (

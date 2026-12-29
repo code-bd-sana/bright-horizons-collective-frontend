@@ -54,7 +54,7 @@ export function QuestionSubmissionForm({
   return (
     <div className="mx-auto max-w-3xl space-y-6">
       {/* Purchase Complete Confirmation Banner */}
-      <div className="flex flex-col justify-between gap-4 rounded-3xl border border-[#BDE0D2] bg-[#E8F6EF] p-5 sm:flex-row sm:items-center sm:p-6">
+      <div className="flex flex-col justify-between gap-4 rounded-3xl border border-[#BDE0D2] bg-[#E8F6EF] p-4 sm:flex-row sm:items-center sm:p-6">
         <div className="flex items-start gap-3.5 sm:items-center">
           <span className="flex size-11 shrink-0 items-center justify-center rounded-2xl bg-[#2F7D7E] text-white shadow-xs">
             <CheckCircle2 aria-hidden="true" className="size-6" />
@@ -68,7 +68,7 @@ export function QuestionSubmissionForm({
           </div>
         </div>
 
-        <div className="inline-flex w-fit items-center gap-2 rounded-full bg-white px-4 py-1.5 font-nunito text-xs font-semibold text-[#174A4D] shadow-2xs">
+        <div className="inline-flex w-fit max-w-full flex-wrap items-center gap-2 rounded-full bg-white px-4 py-1.5 font-nunito text-xs font-semibold text-[#174A4D] shadow-2xs">
           {orderNumber && (
             <>
               <span>Order #{orderNumber}</span>
@@ -84,10 +84,10 @@ export function QuestionSubmissionForm({
       {/* Intake & Questions Form */}
       <form
         onSubmit={onSubmit}
-        className="rounded-3xl border border-[#E8EBE8] bg-white p-5 shadow-[0_6px_24px_rgba(23,74,77,0.06)] sm:p-8"
+        className="rounded-3xl border border-[#E8EBE8] bg-white p-4 shadow-[0_6px_24px_rgba(23,74,77,0.06)] sm:p-8"
       >
-        <div className="grid grid-cols-1 gap-5 sm:grid-cols-2">
-          <label className="flex flex-col gap-1.5">
+        <div className="grid grid-cols-1 gap-4 sm:gap-5 md:grid-cols-2">
+          <label className="flex min-w-0 flex-col gap-1.5">
             <span className="font-nunito text-sm font-semibold text-[#263238]">
               Caregiver first name <span className="text-[#B24B4B]">*</span>
             </span>
@@ -233,14 +233,14 @@ export function QuestionSubmissionForm({
         <div className="mt-6 flex flex-col-reverse gap-3 sm:flex-row sm:items-center sm:justify-end">
           <Link
             href="/dashboard/ask-an-ot"
-            className="inline-flex h-12 items-center justify-center rounded-full border border-[#DCE8E4] bg-white px-6 font-nunito text-sm font-semibold text-[#515B60] transition-colors hover:bg-[#F4F8F6]"
+            className="inline-flex h-12 w-full items-center justify-center rounded-full border border-[#DCE8E4] bg-white px-6 font-nunito text-sm font-semibold text-[#515B60] transition-colors hover:bg-[#F4F8F6] sm:w-auto"
           >
             Save for Later in Dashboard
           </Link>
           <button
             type="submit"
             disabled={isSubmitting}
-            className="inline-flex h-12 items-center justify-center gap-2 rounded-full bg-[#2F7D7E] px-8 font-nunito text-sm font-semibold text-white shadow-sm transition-colors hover:bg-[#174A4D] disabled:cursor-not-allowed disabled:opacity-60 cursor-pointer"
+            className="inline-flex h-12 w-full items-center justify-center gap-2 rounded-full bg-[#2F7D7E] px-8 font-nunito text-sm font-semibold text-white shadow-sm transition-colors hover:bg-[#174A4D] disabled:cursor-not-allowed disabled:opacity-60 sm:w-auto cursor-pointer"
           >
             <span>{isSubmitting ? 'Submitting Questions...' : 'Submit My Questions'}</span>
             <ArrowRight aria-hidden="true" className="size-4" />

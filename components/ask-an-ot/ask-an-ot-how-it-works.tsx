@@ -16,13 +16,15 @@ export function AskAnOtHowItWorks() {
           </p>
         </div>
 
-        <div className="mt-8 grid grid-cols-1 gap-4 md:grid-cols-3 md:gap-6">
-          {HOW_IT_WORKS_STEPS.map((item) => {
+        <div className="mt-8 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 lg:gap-6">
+          {HOW_IT_WORKS_STEPS.map((item, index) => {
             const Icon = item.icon;
             return (
               <article
                 key={item.step}
-                className={`flex flex-col gap-3 rounded-3xl border p-6 ${item.cardBg} ${item.cardBorder}`}
+                className={`flex flex-col gap-3 rounded-3xl border p-5 sm:p-6 ${item.cardBg} ${item.cardBorder} ${
+                  index === 2 ? 'sm:col-span-2 lg:col-span-1' : ''
+                }`}
               >
                 <div className="flex items-center justify-between">
                   <span
