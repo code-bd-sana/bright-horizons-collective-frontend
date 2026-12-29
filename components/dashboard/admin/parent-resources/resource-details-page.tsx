@@ -17,6 +17,7 @@ import { useRouter } from 'next/navigation';
 import { useState } from 'react';
 import { toast } from 'sonner';
 
+import { formatScheduledDateTime } from '@/components/dashboard/admin/scheduling/schedule-utils';
 import { ArchiveResourceModal } from './archive-resource-modal';
 import { DeleteResourceModal } from './delete-resource-modal';
 import type { ParentResource } from './parent-resources-types';
@@ -43,11 +44,24 @@ function getPricingBadgeClass(isFree: boolean): string {
   return isFree ? 'bg-[#edf6f2] text-[#2f7d7e]' : 'bg-[#fce9e2] text-[#a05a3a]';
 }
 
-function StatusBadge({ status }: { status: string }) {
+function StatusBadge({
+  status,
+  scheduledPublishAt,
+}: {
+  status: string;
+  scheduledPublishAt?: string | null;
+}) {
   if (status === 'PUBLISHED') {
     return (
       <span className="inline-flex rounded-full bg-[#edf6f2] px-2.5 py-0.5 font-manrope text-xs font-semibold leading-4 text-[#4caf50]">
         Published
+      </span>
+    );
+  }
+  if (status === 'SCHEDULED') {
+    return (
+      <span className="inline-flex rounded-full bg-[#eef2ff] px-2.5 py-0.5 font-manrope text-xs font-semibold leading-4 text-[#3730a3]">
+        Scheduled{scheduledPublishAt ? ` · ${formatScheduledDateTime(scheduledPublishAt)}` : ''}
       </span>
     );
   }
@@ -226,7 +240,10 @@ export function ResourceDetailsPage({ resource }: ResourceDetailsPageProps) {
           <div className="flex min-h-29.75 flex-col justify-between">
             <div>
               <div className="flex flex-wrap gap-2">
-                <StatusBadge status={currentResource.status} />
+                <StatusBadge
+                  status={currentResource.status}
+                  scheduledPublishAt={currentResource.scheduledPublishAt}
+                />
                 <span
                   className={`rounded-full px-2.5 py-0.5 font-manrope text-xs font-semibold leading-4 ${getPricingBadgeClass(
                     currentResource.isFree

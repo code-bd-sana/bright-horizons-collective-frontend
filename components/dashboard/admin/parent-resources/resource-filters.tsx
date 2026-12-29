@@ -37,7 +37,7 @@ const baseFilterOptions: Record<FilterName, { label: string; values: string[] }>
   },
   status: {
     label: 'Status',
-    values: ['Published', 'Draft', 'Archived'],
+    values: ['Published', 'Scheduled', 'Draft', 'Archived'],
   },
 };
 

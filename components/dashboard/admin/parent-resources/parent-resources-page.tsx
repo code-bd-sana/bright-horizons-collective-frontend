@@ -11,6 +11,10 @@ import { DeleteResourceModal } from './delete-resource-modal';
 import { ResourceFilters, type FilterName } from './resource-filters';
 import { ResourceSummary } from './resource-summary';
 import { ResourceTable } from './resource-table';
+import {
+  ScheduleContentModal,
+  type ScheduleContentTarget,
+} from '@/components/dashboard/admin/scheduling/schedule-content-modal';
 import type { ParentResource, UiResourceType } from './parent-resources-types';
 import {
   useAdminParentResources,
@@ -33,6 +37,7 @@ export function ParentResourcesPage() {
   const [page, setPage] = useState(1);
   const [archiveTarget, setArchiveTarget] = useState<ParentResource | null>(null);
   const [deleteTarget, setDeleteTarget] = useState<ParentResource | null>(null);
+  const [scheduleTarget, setScheduleTarget] = useState<ScheduleContentTarget | null>(null);
 
   const { populateFromResource, resetForm } = useResourceFormStore();
   const deleteMutation = useDeleteParentResource();
@@ -107,6 +112,16 @@ export function ParentResourcesPage() {
     if (action === 'Edit') {
       populateFromResource(resource);
       router.push('/dashboard/admin/parent-resources/add-resource');
+      return;
+    }
+
+    if (action === 'Schedule') {
+      setScheduleTarget({
+        id: resource.id,
+        title: resource.title,
+        status: resource.status,
+        scheduledPublishAt: resource.scheduledPublishAt,
+      });
       return;
     }
 
@@ -237,6 +252,49 @@ export function ParentResourcesPage() {
         isPending={deleteMutation.isPending}
         onClose={() => setDeleteTarget(null)}
         onConfirm={deleteResource}
+      />
+      <ScheduleContentModal
+        key={scheduleTarget?.id ?? 'none'}
+        target={scheduleTarget}
+        itemLabel="Resource"
+        isPending={updateMutation.isPending}
+        onClose={() => setScheduleTarget(null)}
+        onSchedule={async (id, scheduledPublishAt) => {
+          try {
+            await updateMutation.mutateAsync({
+              id,
+              input: { status: 'SCHEDULED', scheduledPublishAt },
+            });
+            toast.success('Parent resource scheduled for publication.');
+            setScheduleTarget(null);
+          } catch (err: unknown) {
+            toast.error(err instanceof Error ? err.message : 'Failed to schedule resource.');
+          }
+        }}
+        onCancelSchedule={async (id) => {
+          try {
+            await updateMutation.mutateAsync({
+              id,
+              input: { status: 'DRAFT', scheduledPublishAt: null },
+            });
+            toast.success('Schedule cancelled and moved back to Draft.');
+            setScheduleTarget(null);
+          } catch (err: unknown) {
+            toast.error(err instanceof Error ? err.message : 'Failed to cancel schedule.');
+          }
+        }}
+        onPublishNow={async (id) => {
+          try {
+            await updateMutation.mutateAsync({
+              id,
+              input: { status: 'PUBLISHED', scheduledPublishAt: null },
+            });
+            toast.success('Parent resource published now.');
+            setScheduleTarget(null);
+          } catch (err: unknown) {
+            toast.error(err instanceof Error ? err.message : 'Failed to publish resource.');
+          }
+        }}
       />
     </section>
   );

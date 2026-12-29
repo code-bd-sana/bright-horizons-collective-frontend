@@ -2,6 +2,7 @@
 
 import {
   Archive,
+  CalendarClock,
   ChevronLeft,
   ChevronRight,
   Eye,
@@ -12,6 +13,7 @@ import {
   RotateCcw,
   Trash2,
 } from 'lucide-react';
+import { formatScheduledDateTime } from '@/components/dashboard/admin/scheduling/schedule-utils';
 import type { ParentResource } from './parent-resources-types';
 import { BACKEND_TO_UI_RESOURCE_TYPE } from '@/features/parent-resources';
 
@@ -44,12 +46,32 @@ function formatClaimCountLabel(resource: ParentResource): string {
   return `${count} ${count === 1 ? 'purchase' : 'purchases'}`;
 }
 
-function StatusBadge({ status }: { status: string }) {
+function StatusBadge({
+  status,
+  scheduledPublishAt,
+}: {
+  status: string;
+  scheduledPublishAt?: string | null;
+}) {
   if (status === 'PUBLISHED') {
     return (
       <span className="inline-flex rounded-full bg-[#d5e5e5] px-2.5 py-0.5 font-manrope text-xs font-semibold leading-4 text-[#174a4d]">
         Published
       </span>
+    );
+  }
+  if (status === 'SCHEDULED') {
+    return (
+      <div className="flex flex-col items-start gap-0.5">
+        <span className="inline-flex rounded-full bg-[#eef2ff] px-2.5 py-0.5 font-manrope text-xs font-semibold leading-4 text-[#3730a3]">
+          Scheduled
+        </span>
+        {scheduledPublishAt && (
+          <span className="font-manrope text-[11px] leading-3.5 text-[#3730a3]">
+            {formatScheduledDateTime(scheduledPublishAt)}
+          </span>
+        )}
+      </div>
     );
   }
   if (status === 'DRAFT') {
@@ -96,6 +118,18 @@ function ResourceActions({
       >
         <Pencil aria-hidden="true" size={14} strokeWidth={1.6} />
       </button>
+
+      {(resource.status === 'DRAFT' || resource.status === 'SCHEDULED') && (
+        <button
+          type="button"
+          title={resource.status === 'SCHEDULED' ? 'Reschedule or cancel' : 'Schedule publish'}
+          aria-label={`Schedule ${resource.title}`}
+          onClick={() => onAction('Schedule', resource)}
+          className="flex size-7 items-center justify-center rounded-[10px] text-[#3730a3] transition-colors hover:bg-[#eef2ff]"
+        >
+          <CalendarClock aria-hidden="true" size={14} strokeWidth={1.6} />
+        </button>
+      )}
 
       <button
         type="button"
@@ -224,7 +258,10 @@ export function ResourceTable({
                   </div>
                   <div className="flex flex-col gap-3 border-t border-[#e7eceb] pt-3">
                     <div className="flex flex-wrap items-center gap-2">
-                      <StatusBadge status={resource.status} />
+                      <StatusBadge
+                        status={resource.status}
+                        scheduledPublishAt={resource.scheduledPublishAt}
+                      />
                       <span
                         className={`inline-flex rounded-full px-2.5 py-0.5 font-manrope text-xs font-semibold leading-4 ${getPriceBadgeClass(resource.isFree)}`}
                       >
@@ -358,7 +395,10 @@ export function ResourceTable({
 
                       {/* Status */}
                       <div role="cell">
-                        <StatusBadge status={resource.status} />
+                        <StatusBadge
+                          status={resource.status}
+                          scheduledPublishAt={resource.scheduledPublishAt}
+                        />
                       </div>
 
                       {/* Date */}
