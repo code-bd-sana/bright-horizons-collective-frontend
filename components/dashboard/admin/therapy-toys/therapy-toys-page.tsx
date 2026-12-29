@@ -31,11 +31,6 @@ function useDebouncedValue(value: string, delay = 350) {
   }, [delay, value]);
   return result;
 }
-const membership = {
-  'Little Steps': 'LITTLE_STEPS',
-  'Grow Together': 'GROW_TOGETHER',
-  'Personalized Pathways': 'PERSONALIZED_PATHWAYS',
-} as const;
 const status = { Published: 'PUBLISHED', Draft: 'DRAFT', Archived: 'ARCHIVED' } as const;
 const ageRange = (value: string) =>
   value === '0–12 months'
@@ -66,7 +61,6 @@ export function TherapyToysPage() {
   const [filterValues, setFilterValues] = useState({
     category: 'all',
     age: 'all',
-    membership: 'all',
     status: 'all',
   });
   const [sortByTime, setSortByTime] = useState<'new-to-old' | 'old-to-new'>('new-to-old');
@@ -85,10 +79,6 @@ export function TherapyToysPage() {
       category: filterValues.category === 'all' ? undefined : filterValues.category,
       minAgeMonths,
       maxAgeMonths,
-      membership:
-        filterValues.membership === 'all'
-          ? undefined
-          : membership[filterValues.membership as keyof typeof membership],
       status:
         filterValues.status === 'all'
           ? undefined
@@ -170,12 +160,19 @@ export function TherapyToysPage() {
         name: getDuplicateName(toy.name),
         description: toy.description,
         developmentArea: toy.developmentArea,
-        price: toy.price ?? 0,
+        developmentAreas: toy.developmentAreas?.length
+          ? toy.developmentAreas
+          : toy.developmentArea
+            ? [toy.developmentArea]
+            : [],
+        price: toy.price ?? null,
         minAgeMonths: toy.minAgeMonths,
         maxAgeMonths: toy.maxAgeMonths,
         imageUrl: duplicatedImageUrl,
         affiliateLink: toy.affiliateLink ?? undefined,
-        accessLevel: toy.accessLevel,
+        showAffiliateDisclosure: toy.showAffiliateDisclosure,
+        relatedActivitiesIds: toy.relatedActivitiesIds ?? [],
+        relatedResourcesIds: toy.relatedResourcesIds ?? [],
         status: 'DRAFT',
       });
 

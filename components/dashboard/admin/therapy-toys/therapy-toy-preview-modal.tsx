@@ -4,6 +4,8 @@ import { Dialog, DialogClose, DialogContent, DialogTitle } from '@/components/ui
 import { ExternalLink, Pencil, X } from 'lucide-react';
 import Link from 'next/link';
 import Image from 'next/image';
+import { useAdminActivities } from '@/features/activities/hooks/activities.queries';
+import { useParentResources } from '@/features/parent-resources';
 import type { TherapyToy } from '@/features/therapy-toys/model/therapy-toy.types';
 
 type TherapyToyPreviewModalProps = {
@@ -19,13 +21,39 @@ function ToyDetailChip({ children }: { children: React.ReactNode }) {
   );
 }
 
-const formatTier = (tier: string) =>
-  tier
-    .split('_')
-    .map((part) => part[0] + part.slice(1).toLowerCase())
-    .join(' ');
-
 export function TherapyToyPreviewModal({ toy, onClose }: TherapyToyPreviewModalProps) {
+  const hasRelatedActivities = Boolean(toy?.relatedActivitiesIds?.length);
+  const hasRelatedResources = Boolean(toy?.relatedResourcesIds?.length);
+
+  const activitiesQuery = useAdminActivities(
+    { limit: 100 },
+    { enabled: Boolean(toy && hasRelatedActivities) }
+  );
+  const resourcesQuery = useParentResources(
+    { limit: 100 },
+    { enabled: Boolean(toy && hasRelatedResources) }
+  );
+
+  const activitiesById = new Map((activitiesQuery.data?.data ?? []).map((item) => [item.id, item]));
+  const relatedActivities = (toy?.relatedActivitiesIds ?? [])
+    .map((id) => activitiesById.get(id))
+    .filter((item): item is NonNullable<typeof item> => Boolean(item));
+
+  const resourcesById = new Map((resourcesQuery.data?.data ?? []).map((item) => [item.id, item]));
+  const relatedResources = (toy?.relatedResourcesIds ?? [])
+    .map((id) => resourcesById.get(id))
+    .filter((item): item is NonNullable<typeof item> => Boolean(item));
+
+  const areas = toy
+    ? toy.developmentAreas?.length
+      ? toy.developmentAreas
+      : toy.developmentArea
+        ? [toy.developmentArea]
+        : []
+    : [];
+
+  const showDisclosure = Boolean(toy?.affiliateLink && toy.showAffiliateDisclosure !== false);
+
   return (
     <Dialog open={Boolean(toy)} onOpenChange={onClose}>
       <DialogContent
@@ -52,8 +80,8 @@ export function TherapyToyPreviewModal({ toy, onClose }: TherapyToyPreviewModalP
               </div>
             </div>
 
-            <div className="flex h-96.5 min-w-0 flex-1 flex-col justify-between max-md:h-auto max-md:gap-6">
-              <div className="flex flex-col gap-6">
+            <div className="flex min-h-96.5 min-w-0 flex-1 flex-col justify-between gap-6 max-md:min-h-0">
+              <div className="flex flex-col gap-5">
                 <div className="flex items-start justify-between gap-3">
                   <div className="flex min-w-0 flex-col gap-3">
                     <span className="w-fit rounded-full bg-[#dceeee] px-2.5 py-0.5 font-nunito text-xs font-medium leading-4 text-[#174a4d]">
@@ -66,14 +94,15 @@ export function TherapyToyPreviewModal({ toy, onClose }: TherapyToyPreviewModalP
                       <ToyDetailChip>
                         {toy.minAgeMonths}–{toy.maxAgeMonths} months
                       </ToyDetailChip>
-                      <ToyDetailChip>{toy.developmentArea}</ToyDetailChip>
-                      {toy.accessLevel.map((tier) => (
-                        <ToyDetailChip key={tier}>{formatTier(tier)}</ToyDetailChip>
+                      {areas.map((area) => (
+                        <ToyDetailChip key={area}>{area}</ToyDetailChip>
                       ))}
                     </div>
-                    <p className="font-nunito text-xl font-bold leading-6 text-[#263238]">
-                      {toy.price === null ? 'Price unavailable' : `$${toy.price.toFixed(2)}`}
-                    </p>
+                    {toy.price !== null && toy.price !== undefined && (
+                      <p className="font-nunito text-xl font-bold leading-6 text-[#263238]">
+                        ${toy.price.toFixed(2)}
+                      </p>
+                    )}
                   </div>
 
                   <DialogClose
@@ -88,10 +117,47 @@ export function TherapyToyPreviewModal({ toy, onClose }: TherapyToyPreviewModalP
                   <p className="font-nunito text-sm font-medium leading-5 tracking-[-0.084px] text-[#607077]">
                     Why we love it
                   </p>
-                  <p className="font-manrope text-sm leading-6 tracking-[-0.154px] text-[#263238]">
+                  <p className="whitespace-pre-wrap font-manrope text-sm leading-6 tracking-[-0.154px] text-[#263238]">
                     {toy.description}
                   </p>
                 </div>
+
+                {showDisclosure && (
+                  <p className="font-manrope text-xs leading-4.5 text-[#607077]">
+                    Affiliate disclosure: We may earn a commission when you purchase through this
+                    link, at no additional cost to you.
+                  </p>
+                )}
+
+                {(relatedActivities.length > 0 || relatedResources.length > 0) && (
+                  <div className="flex flex-col gap-2 border-t border-[#e8ebe8] pt-3">
+                    <p className="font-nunito text-xs font-semibold uppercase tracking-wide text-[#607077]">
+                      Related Resources &amp; Activities
+                    </p>
+                    <div className="flex flex-wrap gap-2">
+                      {relatedActivities.map((act) => (
+                        <Link
+                          key={act.id}
+                          href={`/dashboard/admin/activities-library/${act.id}`}
+                          onClick={() => onClose(false)}
+                          className="rounded-full border border-[#dceeee] bg-[#f4f9f7] px-3 py-1 font-manrope text-xs font-medium text-[#174a4d] hover:border-[#2f7d7e]"
+                        >
+                          Activity: {act.title}
+                        </Link>
+                      ))}
+                      {relatedResources.map((res) => (
+                        <Link
+                          key={res.id}
+                          href={`/dashboard/admin/parent-resources/${res.id}`}
+                          onClick={() => onClose(false)}
+                          className="rounded-full border border-[#f5d5c9] bg-[#fdf4f0] px-3 py-1 font-manrope text-xs font-medium text-[#7c3d28] hover:border-[#d48b73]"
+                        >
+                          Resource: {res.title}
+                        </Link>
+                      ))}
+                    </div>
+                  </div>
+                )}
               </div>
 
               <div className="flex items-center gap-3">

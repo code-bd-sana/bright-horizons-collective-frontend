@@ -28,12 +28,9 @@ type Props = {
   duplicatingId?: string | null;
   onPageChange: (page: number) => void;
 };
-const tier = (value: string) =>
-  value
-    .split('_')
-    .map((word) => word[0] + word.slice(1).toLowerCase())
-    .join(' ');
 const age = (toy: TherapyToy) => `${toy.minAgeMonths}–${toy.maxAgeMonths} mo`;
+const categoriesText = (toy: TherapyToy) =>
+  toy.developmentAreas?.length ? toy.developmentAreas.join(', ') : toy.developmentArea;
 const date = (value: string) =>
   new Intl.DateTimeFormat('en-US', { month: 'short', day: 'numeric', year: 'numeric' }).format(
     new Date(value)
@@ -107,7 +104,7 @@ export function TherapyToysTable({
               <div className="min-w-0 flex-1">
                 <h2 className="font-manrope text-sm font-semibold text-[#263238]">{toy.name}</h2>
                 <p className="mt-1 font-manrope text-xs text-[#607d8b]">
-                  {toy.developmentArea} · {age(toy)} · {date(toy.toyDate || toy.createdAt)}
+                  {categoriesText(toy)} · {age(toy)} · {date(toy.toyDate || toy.createdAt)}
                 </p>
               </div>
               <span
@@ -170,9 +167,8 @@ export function TherapyToysTable({
                 />
               </th>
               <th>Toy</th>
-              <th>Category</th>
+              <th>Categories</th>
               <th>Age Range</th>
-              <th>Membership</th>
               <th>Status</th>
               <th>Date</th>
               <th>Actions</th>
@@ -194,13 +190,10 @@ export function TherapyToysTable({
                   />
                 </td>
                 <td className="font-semibold text-[#263238]">{toy.name}</td>
-                <td>{toy.developmentArea}</td>
-                <td>{age(toy)}</td>
-                <td>
-                  <span className="rounded-full bg-[#edf6f2] px-2.5 py-0.5 text-xs text-[#2f7d7e]">
-                    {tier(toy.accessLevel[0] ?? '')}
-                  </span>
+                <td className="truncate pr-3" title={categoriesText(toy)}>
+                  {categoriesText(toy)}
                 </td>
+                <td>{age(toy)}</td>
                 <td>
                   <span
                     className={`rounded-full px-2.5 py-0.5 text-xs font-semibold ${statusBadge(toy.status)}`}

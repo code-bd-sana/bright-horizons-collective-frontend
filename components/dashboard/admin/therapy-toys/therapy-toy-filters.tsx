@@ -3,13 +3,12 @@
 import { ArrowUpDown, Check, ChevronDown, Search } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 
-export type FilterName = 'category' | 'age' | 'membership' | 'status';
+export type FilterName = 'category' | 'age' | 'status';
 
 export type TherapyToyFiltersProps = {
   search: string;
   category: string;
   age: string;
-  membership: string;
   status: string;
   sortByTime?: 'new-to-old' | 'old-to-new';
   onSearchChange: (value: string) => void;
@@ -20,15 +19,20 @@ export type TherapyToyFiltersProps = {
 const filterOptions: Record<FilterName, { label: string; values: string[] }> = {
   category: {
     label: 'Category',
-    values: ['Fine Motor', 'Gross Motor', 'Sensory', 'Visual Motor', 'Regulation'],
+    values: [
+      'Fine Motor',
+      'Gross Motor',
+      'Sensory',
+      'Visual Motor',
+      'Coordination',
+      'Speech & Language',
+      'Social-Emotional',
+      'Self Regulation',
+    ],
   },
   age: {
     label: 'Age',
     values: ['0–12 months', '1–3 years', '3–5 years', '5+ years'],
-  },
-  membership: {
-    label: 'Membership',
-    values: ['Little Steps', 'Grow Together', 'Personalized Pathways'],
   },
   status: {
     label: 'Status',
@@ -251,7 +255,7 @@ function ToySortDropdown({
 export function TherapyToyFilters(props: TherapyToyFiltersProps) {
   const [openFilter, setOpenFilter] = useState<FilterName | 'sort' | null>(null);
 
-  const filters: FilterName[] = ['category', 'age', 'membership', 'status'];
+  const filters: FilterName[] = ['category', 'age', 'status'];
 
   return (
     <section
@@ -259,7 +263,7 @@ export function TherapyToyFilters(props: TherapyToyFiltersProps) {
         openFilter ? 'z-50' : 'z-20'
       }`}
     >
-      <div className="grid gap-2.5 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-[minmax(160px,1fr)_165px_105px_180px_105px_165px] 2xl:grid-cols-[minmax(192px,1fr)_175px_110px_185px_110px_170px] xl:items-center">
+      <div className="grid gap-2.5 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-[minmax(180px,1fr)_170px_130px_130px_175px] xl:items-center">
         <label className="flex h-9.5 min-w-0 items-center gap-2 rounded-[14px] border border-[#e7eceb] bg-[#f4f8f6] px-3 col-span-1 sm:col-span-2 lg:col-span-1 xl:col-span-1">
           <Search
             aria-hidden="true"
