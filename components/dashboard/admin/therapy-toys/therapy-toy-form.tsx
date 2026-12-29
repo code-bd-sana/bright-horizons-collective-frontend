@@ -1,17 +1,7 @@
 'use client';
 
 import { zodResolver } from '@hookform/resolvers/zod';
-import {
-  Check,
-  ChevronDown,
-  Link2,
-  Loader2,
-  Plus,
-  Search,
-  Sparkles,
-  Upload,
-  X,
-} from 'lucide-react';
+import { Check, ChevronDown, Link2, Loader2, Plus, Search, Upload, X } from 'lucide-react';
 import Image from 'next/image';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
@@ -611,13 +601,6 @@ function ToyFields({
 
   return (
     <div className="p-4 sm:p-6 2xl:p-6">
-      <div className="mb-4 flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-[#dceeee] bg-[#f2f9f7] px-3.5 py-2.5 text-xs text-[#174a4d]">
-        <span className="flex items-center gap-1.5 font-manrope font-semibold">
-          <Sparkles className="size-3.5 text-[#2f7d7e]" />
-          No membership tiers required — publication date is auto-set on save.
-        </span>
-      </div>
-
       <label className="block">
         <span className={fieldLabelClassName}>Toy Name *</span>
         <input
