@@ -222,12 +222,24 @@ function formatInstructionsToText(
     .join(hasDescriptions ? '\n\n' : '\n');
 }
 
+function toDateInputValue(dateStr?: string | Date | null): string {
+  if (!dateStr) return new Date().toISOString().split('T')[0];
+  try {
+    const d = new Date(dateStr);
+    if (isNaN(d.getTime())) return new Date().toISOString().split('T')[0];
+    return d.toISOString().split('T')[0];
+  } catch {
+    return new Date().toISOString().split('T')[0];
+  }
+}
+
 const activityFormSchema = z
   .object({
     title: z.string().trim().min(1, 'Please enter an activity title.').max(200),
     shortDescription: z.string().trim().min(1, 'Please enter a short description.').max(5000),
     category: z.string().min(1, 'Please select a development category.'),
     customCategory: z.string(),
+    activityDate: z.string().min(1, 'Please select a publication date.'),
     startAgeYears: z.string().min(1, 'Please select starting year.'),
     startAgeMonths: z.string().min(1, 'Please select starting month.'),
     endAgeYears: z.string().min(1, 'Please select ending year.'),
@@ -282,6 +294,7 @@ function getInitialFormValues(activity?: Activity, isDuplicate = false): Activit
       shortDescription: '',
       category: '',
       customCategory: '',
+      activityDate: toDateInputValue(),
       startAgeYears: '0',
       startAgeMonths: '0',
       endAgeYears: '3',
@@ -315,6 +328,9 @@ function getInitialFormValues(activity?: Activity, isDuplicate = false): Activit
     shortDescription: activity.shortDescription ?? '',
     category: matchedCategory,
     customCategory: isStandard ? '' : activity.developmentCategory,
+    activityDate: isDuplicate
+      ? toDateInputValue()
+      : toDateInputValue(activity.activityDate || activity.createdAt),
     startAgeYears: startAge.years,
     startAgeMonths: startAge.months,
     endAgeYears: endAge.years,
@@ -448,14 +464,9 @@ export function CreateActivityForm({
       const minAgeMonths = Number(values.startAgeYears) * 12 + Number(values.startAgeMonths);
       const maxAgeMonths = Number(values.endAgeYears) * 12 + Number(values.endAgeMonths);
 
-      // Auto-set publication date on create/duplicate, or when publishing an un-dated draft
-      const autoActivityDate = !isEditMode
-        ? new Date().toISOString()
-        : targetStatus === 'PUBLISHED' &&
-            activity?.status !== 'PUBLISHED' &&
-            !activity?.activityDate
-          ? new Date().toISOString()
-          : (activity?.activityDate ?? activity?.createdAt ?? new Date().toISOString());
+      const resolvedActivityDate = values.activityDate
+        ? new Date(values.activityDate).toISOString()
+        : new Date().toISOString();
 
       const payload: CreateActivityInput = {
         title: values.title.trim(),
@@ -463,7 +474,7 @@ export function CreateActivityForm({
         learningObjective: '',
         developmentCategory:
           values.category === 'Other' ? values.customCategory.trim() : values.category,
-        activityDate: autoActivityDate,
+        activityDate: resolvedActivityDate,
         minAgeMonths,
         maxAgeMonths,
         featuredImageUrl,
@@ -534,7 +545,7 @@ export function CreateActivityForm({
           </span>
         </div>
         <span className="font-manrope text-xs text-[#515b60]">
-          Publication date is automatically set when saved.
+          Publication date is pre-filled with today&apos;s date.
         </span>
       </div>
 
@@ -638,6 +649,10 @@ export function CreateActivityForm({
                 className={inputClassName}
                 placeholder="e.g. 15 min, 20–30 min"
               />
+            </FormField>
+
+            <FormField label="Publication Date" required error={errors.activityDate?.message}>
+              <input type="date" {...register('activityDate')} className={inputClassName} />
             </FormField>
           </div>
 
