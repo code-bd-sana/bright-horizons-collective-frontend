@@ -52,6 +52,7 @@ export type ParentResource = {
   seoDescription?: string | null;
   status: ContentStatus;
   isFavorited?: boolean;
+  purchaseCount?: number;
   resourceDate?: string | null;
   createdAt: string;
   updatedAt: string;
@@ -105,4 +106,6 @@ export type ParentResourceSummary = {
   published: number;
   draft: number;
   archived: number;
+  totalClaims?: number;
+  totalIncome?: number;
 };

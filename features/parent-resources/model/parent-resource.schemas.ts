@@ -38,6 +38,7 @@ export const backendParentResourceSchema = z.object({
   seoDescription: z.string().nullable().optional(),
   status: contentStatusSchema,
   isFavorited: z.boolean().optional(),
+  purchaseCount: z.number().int().nonnegative().optional(),
   resourceDate: z
     .string()
     .or(z.date().transform((d) => d.toISOString()))
@@ -82,6 +83,8 @@ export const parentResourceAdminSummaryEnvelopeSchema = z.object({
     published: z.number().default(0),
     draft: z.number().default(0),
     archived: z.number().default(0),
+    totalClaims: z.number().default(0),
+    totalIncome: z.number().default(0),
   }),
 });
 

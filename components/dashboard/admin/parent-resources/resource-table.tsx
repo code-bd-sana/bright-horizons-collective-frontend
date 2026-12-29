@@ -36,6 +36,14 @@ function getPriceBadgeClass(isFree: boolean): string {
   return isFree ? 'bg-[#edf6f2] text-[#2f7d7e]' : 'bg-[#fce9e2] text-[#a05a3a]';
 }
 
+function formatClaimCountLabel(resource: ParentResource): string {
+  const count = resource.purchaseCount ?? 0;
+  if (resource.isFree) {
+    return `${count} ${count === 1 ? 'claim' : 'claims'}`;
+  }
+  return `${count} ${count === 1 ? 'purchase' : 'purchases'}`;
+}
+
 function StatusBadge({ status }: { status: string }) {
   if (status === 'PUBLISHED') {
     return (
@@ -200,6 +208,12 @@ export function ResourceTable({
                       </span>
                     </p>
                     <p>
+                      {resource.isFree ? 'Claims' : 'Purchases'}{' '}
+                      <span className="mt-1 block font-medium text-[#263238]">
+                        {formatClaimCountLabel(resource)}
+                      </span>
+                    </p>
+                    <p>
                       Date{' '}
                       <span className="mt-1 block font-medium text-[#263238]">
                         {formatDate(resource.resourceDate || resource.createdAt)}
@@ -230,12 +244,13 @@ export function ResourceTable({
           <div role="table" className="min-w-350">
             <div
               role="row"
-              className="grid h-12.25 grid-cols-[minmax(240px,1.6fr)_140px_100px_150px_110px_95px_110px_130px] items-center border-b border-[#e7eceb] bg-[#f4f8f6] px-5 font-manrope text-xs font-semibold leading-4.5 text-[#607d8b]"
+              className="grid h-12.25 grid-cols-[minmax(220px,1.5fr)_140px_95px_110px_135px_105px_95px_110px_130px] items-center border-b border-[#e7eceb] bg-[#f4f8f6] px-5 font-manrope text-xs font-semibold leading-4.5 text-[#607d8b]"
             >
               <div role="columnheader">Resource</div>
               <div role="columnheader">Category</div>
               <div role="columnheader">Type</div>
               <div role="columnheader">Pricing</div>
+              <div role="columnheader">Claims / Buys</div>
               <div role="columnheader">Attachments</div>
               <div role="columnheader">Status</div>
               <div role="columnheader">Date</div>
@@ -265,7 +280,7 @@ export function ResourceTable({
                     <div
                       key={resource.id}
                       role="row"
-                      className="grid min-h-18 grid-cols-[minmax(240px,1.6fr)_140px_100px_150px_110px_95px_110px_130px] items-center border-b border-[#e7eceb] px-5 py-3 font-manrope text-sm leading-5.5 text-[#263238] transition-colors hover:bg-[#fafcfb] last:border-b-0"
+                      className="grid min-h-18 grid-cols-[minmax(220px,1.5fr)_140px_95px_110px_135px_105px_95px_110px_130px] items-center border-b border-[#e7eceb] px-5 py-3 font-manrope text-sm leading-5.5 text-[#263238] transition-colors hover:bg-[#fafcfb] last:border-b-0"
                     >
                       {/* Resource title + author */}
                       <div role="cell" className="flex items-center gap-3 pr-3">
@@ -299,6 +314,19 @@ export function ResourceTable({
                           className={`inline-flex rounded-full px-2.5 py-0.5 font-manrope text-xs font-semibold leading-4 whitespace-nowrap ${getPriceBadgeClass(resource.isFree)}`}
                         >
                           {priceLabel}
+                        </span>
+                      </div>
+
+                      {/* Claims / Purchases */}
+                      <div role="cell">
+                        <span
+                          className={`inline-flex rounded-full px-2.5 py-0.5 font-manrope text-xs font-semibold leading-4 whitespace-nowrap ${
+                            resource.isFree
+                              ? 'bg-[#edf6f2] text-[#174a4d]'
+                              : 'bg-[#fef3c7] text-[#92400e]'
+                          }`}
+                        >
+                          {formatClaimCountLabel(resource)}
                         </span>
                       </div>
 
