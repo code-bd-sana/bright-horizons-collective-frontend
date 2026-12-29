@@ -234,6 +234,11 @@ function RealTherapyToyCard({
 }) {
   const isFeatured = toy.status === 'PUBLISHED';
   const imageSrc = toy.imageUrl || '/Home/therapy-toy-kinetic-sand.png';
+  const areas = toy.developmentAreas?.length
+    ? toy.developmentAreas
+    : toy.developmentArea
+      ? [toy.developmentArea]
+      : [];
 
   return (
     <article
@@ -280,9 +285,14 @@ function RealTherapyToyCard({
               <span className="rounded-full bg-[#DCEEEE] px-2.5 py-0.5 font-nunito text-xs leading-4 text-[#174A4D]">
                 {toy.minAgeMonths}–{toy.maxAgeMonths} mo
               </span>
-              <span className="rounded-full bg-[#DCEEEE] px-2.5 py-0.5 font-nunito text-xs leading-4 text-[#174A4D]">
-                {toy.developmentArea}
-              </span>
+              {areas.map((area) => (
+                <span
+                  key={area}
+                  className="rounded-full bg-[#DCEEEE] px-2.5 py-0.5 font-nunito text-xs leading-4 text-[#174A4D]"
+                >
+                  {area}
+                </span>
+              ))}
               {toy.price !== null && toy.price !== undefined ? (
                 <span className="flex items-center gap-1 px-1 font-nunito text-xs leading-4 text-white">
                   ${toy.price.toFixed(2)}
@@ -1018,11 +1028,16 @@ export function ExploreCatalog({
   const realToys = useMemo(() => {
     if (activeType !== 'Therapy Toys') return [];
     const filtered = (publicToysQuery.data?.items ?? []).filter((toy) => {
-      const values = [toy.developmentArea, `${toy.minAgeMonths}–${toy.maxAgeMonths} mo`];
+      const areas = toy.developmentAreas?.length
+        ? toy.developmentAreas
+        : toy.developmentArea
+          ? [toy.developmentArea]
+          : [];
+      const values = [...areas, `${toy.minAgeMonths}–${toy.maxAgeMonths} mo`];
       return filterGroups.every(
         ({ key }) =>
           filters[key].length === 0 ||
-          filters[key].some((value) => values.includes(value) || value === toy.developmentArea)
+          filters[key].some((value) => values.includes(value) || areas.includes(value))
       );
     });
 

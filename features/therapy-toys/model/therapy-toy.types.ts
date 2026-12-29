@@ -23,12 +23,16 @@ export interface TherapyToy {
   name: string;
   description: string;
   developmentArea: string;
+  developmentAreas: string[];
   price: number | null;
   currency: 'USD';
   minAgeMonths: number;
   maxAgeMonths: number;
   imageUrl: string | null;
   affiliateLink: string | null;
+  showAffiliateDisclosure: boolean;
+  relatedActivitiesIds: string[];
+  relatedResourcesIds: string[];
   accessLevel: MembershipTier[];
   status: TherapyToyStatus;
   toyDate?: string | null;
@@ -48,6 +52,9 @@ export interface TherapyToyModalToy {
   price: number | null;
   description: string;
   affiliateLink: string | null;
+  showAffiliateDisclosure?: boolean;
+  relatedActivitiesIds?: string[];
+  relatedResourcesIds?: string[];
 }
 
 export interface TherapyToyFavorites {
@@ -85,12 +92,16 @@ export interface AdminTherapyToyFilters extends TherapyToyFilters {
 export interface CreateTherapyToyInput {
   name: string;
   description: string;
-  developmentArea: string;
-  price: number;
+  developmentArea?: string;
+  developmentAreas?: string[];
+  price?: number | null;
   minAgeMonths: number;
   maxAgeMonths: number;
   imageUrl?: string;
-  affiliateLink?: string;
+  affiliateLink?: string | null;
+  showAffiliateDisclosure?: boolean;
+  relatedActivitiesIds?: string[];
+  relatedResourcesIds?: string[];
   accessLevel?: MembershipTier[];
   status?: TherapyToyStatus;
   toyDate?: string;

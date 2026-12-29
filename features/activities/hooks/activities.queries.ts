@@ -27,10 +27,14 @@ export function useActivity(id: string | undefined | null) {
   });
 }
 
-export function useAdminActivities(filters: Record<string, unknown> = {}) {
+export function useAdminActivities(
+  filters: Record<string, unknown> = {},
+  options?: { enabled?: boolean }
+) {
   return useQuery({
     queryKey: activityKeys.adminList(filters),
     queryFn: () => getAdminActivities(filters),
+    enabled: options?.enabled ?? true,
   });
 }
 

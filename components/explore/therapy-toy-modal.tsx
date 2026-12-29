@@ -2,9 +2,12 @@
 
 import { Dialog, DialogClose, DialogContent, DialogTitle } from '@/components/ui/dialog';
 import { ReiconIcon } from '@/components/ui/reicon-icon';
+import { useActivities } from '@/features/activities/hooks/activities.queries';
+import { useParentResources } from '@/features/parent-resources';
 import type { TherapyToyModalToy } from '@/features/therapy-toys/model/therapy-toy.types';
 import { ExternalLink, X } from 'lucide-react';
 import Image from 'next/image';
+import Link from 'next/link';
 import { Heart } from 'reicon';
 
 export type { TherapyToyModalToy } from '@/features/therapy-toys/model/therapy-toy.types';
@@ -41,6 +44,32 @@ export function TherapyToyModal({
         Boolean(image)
       )
     : [];
+
+  const hasRelatedActivities = Boolean(toy?.relatedActivitiesIds?.length);
+  const hasRelatedResources = Boolean(toy?.relatedResourcesIds?.length);
+
+  const activitiesQuery = useActivities(
+    { status: 'PUBLISHED', limit: 100 },
+    { enabled: Boolean(toy && hasRelatedActivities) }
+  );
+  const resourcesQuery = useParentResources(
+    { status: 'PUBLISHED', limit: 100 },
+    { enabled: Boolean(toy && hasRelatedResources) }
+  );
+
+  const activitiesById = new Map((activitiesQuery.data?.data ?? []).map((item) => [item.id, item]));
+  const relatedActivities = (toy?.relatedActivitiesIds ?? [])
+    .map((id) => activitiesById.get(id))
+    .filter((item): item is NonNullable<typeof item> => Boolean(item));
+
+  const resourcesById = new Map((resourcesQuery.data?.data ?? []).map((item) => [item.id, item]));
+  const relatedResources = (toy?.relatedResourcesIds ?? [])
+    .map((id) => resourcesById.get(id))
+    .filter((item): item is NonNullable<typeof item> => Boolean(item));
+
+  const showAffiliateDisclosure = Boolean(
+    toy?.affiliateLink && toy.showAffiliateDisclosure !== false
+  );
 
   return (
     <Dialog open={Boolean(toy)} onOpenChange={onClose}>
@@ -108,9 +137,11 @@ export function TherapyToyModal({
                           <Chip key={area}>{area}</Chip>
                         ))}
                       </div>
-                      <p className="font-nunito text-xl font-bold leading-6">
-                        {toy.price === null ? 'Price unavailable' : `$${toy.price.toFixed(2)}`}
-                      </p>
+                      {toy.price !== null && toy.price !== undefined && (
+                        <p className="font-nunito text-xl font-bold leading-6">
+                          ${toy.price.toFixed(2)}
+                        </p>
+                      )}
                     </div>
                     <DialogClose
                       aria-label="Close toy details"
@@ -127,10 +158,41 @@ export function TherapyToyModal({
                       {toy.description}
                     </p>
                   </div>
-                  <p className="font-manrope text-xs leading-4.5 text-[#607077]">
-                    Affiliate disclosure: We may earn a commission when you purchase through this
-                    link, at no additional cost to you.
-                  </p>
+                  {showAffiliateDisclosure && (
+                    <p className="font-manrope text-xs leading-4.5 text-[#607077]">
+                      Affiliate disclosure: We may earn a commission when you purchase through this
+                      link, at no additional cost to you.
+                    </p>
+                  )}
+                  {(relatedActivities.length > 0 || relatedResources.length > 0) && (
+                    <div className="flex flex-col gap-2 border-t border-[#e8ebe8] pt-3">
+                      <p className="font-nunito text-xs font-semibold uppercase tracking-wide text-[#607077]">
+                        Related Activities &amp; Resources
+                      </p>
+                      <div className="flex flex-wrap gap-2">
+                        {relatedActivities.map((act) => (
+                          <Link
+                            key={act.id}
+                            href={`/explore/activities/${act.id}`}
+                            onClick={() => onClose(false)}
+                            className="rounded-full border border-[#dceeee] bg-[#f4f9f7] px-3 py-1 font-manrope text-xs font-medium text-[#174a4d] hover:border-[#2f7d7e]"
+                          >
+                            {act.title}
+                          </Link>
+                        ))}
+                        {relatedResources.map((res) => (
+                          <Link
+                            key={res.id}
+                            href={`/parent-resources/${res.id}`}
+                            onClick={() => onClose(false)}
+                            className="rounded-full border border-[#f5d5c9] bg-[#fdf4f0] px-3 py-1 font-manrope text-xs font-medium text-[#7c3d28] hover:border-[#d48b73]"
+                          >
+                            {res.title}
+                          </Link>
+                        ))}
+                      </div>
+                    </div>
+                  )}
                 </div>
 
                 <div className="flex items-center gap-3 max-sm:flex-col max-sm:items-stretch">

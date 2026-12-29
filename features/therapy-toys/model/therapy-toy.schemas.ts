@@ -32,12 +32,20 @@ const therapyToyStatusSchema = z.enum(THERAPY_TOY_STATUSES);
 const therapyToyInputShape = {
   name: z.string().trim().min(1, 'Toy name is required.').max(200),
   description: z.string().trim().min(1, 'Description is required.').max(5000),
-  developmentArea: z.string().trim().min(1, 'Development area is required.').max(100),
-  price: z.number().min(0).max(99_999_999.99).multipleOf(0.01),
+  developmentArea: z.string().trim().min(1, 'Development area is required.').max(100).optional(),
+  developmentAreas: z.array(z.string().trim().min(1).max(100)).min(1).optional(),
+  price: z.number().min(0).max(99_999_999.99).multipleOf(0.01).nullable().optional(),
   minAgeMonths: ageMonthsSchema,
   maxAgeMonths: ageMonthsSchema,
   imageUrl: optionalHttpUrlSchema,
-  affiliateLink: optionalHttpUrlSchema,
+  affiliateLink: z.preprocess((value) => {
+    if (value === null) return null;
+    if (typeof value === 'string' && value.trim() === '') return undefined;
+    return value;
+  }, httpUrlSchema.max(2048).nullable().optional()),
+  showAffiliateDisclosure: z.boolean().optional(),
+  relatedActivitiesIds: z.array(z.string()).optional(),
+  relatedResourcesIds: z.array(z.string()).optional(),
   accessLevel: z
     .array(membershipTierSchema)
     .min(1)
@@ -47,11 +55,19 @@ const therapyToyInputShape = {
     })
     .optional(),
   status: therapyToyStatusSchema.optional(),
+  toyDate: z.string().optional(),
 };
 
 export const createTherapyToySchema = z
   .object(therapyToyInputShape)
   .strict()
+  .refine(
+    (value) => Boolean(value.developmentArea?.trim()) || (value.developmentAreas?.length ?? 0) > 0,
+    {
+      message: 'At least one development category is required.',
+      path: ['developmentAreas'],
+    }
+  )
   .refine((value) => value.maxAgeMonths >= value.minAgeMonths, {
     message: 'Maximum age must be greater than or equal to minimum age.',
     path: ['maxAgeMonths'],
@@ -124,14 +140,19 @@ export const therapyToySchema = z.object({
   name: z.string(),
   description: z.string(),
   developmentArea: z.string(),
+  developmentAreas: z.array(z.string()).default([]),
   price: z.number().nullable(),
   currency: z.literal('USD'),
   minAgeMonths: z.number().int().nonnegative(),
   maxAgeMonths: z.number().int().nonnegative(),
   imageUrl: httpUrlSchema.nullable(),
   affiliateLink: httpUrlSchema.nullable(),
+  showAffiliateDisclosure: z.boolean().default(true),
+  relatedActivitiesIds: z.array(z.string()).default([]),
+  relatedResourcesIds: z.array(z.string()).default([]),
   accessLevel: z.array(membershipTierSchema),
   status: therapyToyStatusSchema,
+  toyDate: z.string().nullable().optional(),
   createdAt: z.string().datetime(),
   updatedAt: z.string().datetime(),
 });

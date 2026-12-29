@@ -65,6 +65,9 @@ export type TherapyToyExploreItem = ExploreItemBase & {
   description?: string;
   price?: number | null;
   affiliateLink?: string | null;
+  showAffiliateDisclosure?: boolean;
+  relatedActivitiesIds?: string[];
+  relatedResourcesIds?: string[];
   galleryImages?: string[];
   compact?: boolean;
 };

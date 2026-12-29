@@ -884,6 +884,9 @@ export function DashboardExplorePage({ initialTab }: { initialTab: ExploreTab })
         item.description ??
         'A therapist-selected therapy toy recommendation to support playful developmental practice at home.',
       affiliateLink: item.affiliateLink ?? null,
+      showAffiliateDisclosure: item.showAffiliateDisclosure,
+      relatedActivitiesIds: item.relatedActivitiesIds,
+      relatedResourcesIds: item.relatedResourcesIds,
       galleryImages: item.galleryImages,
     });
   };

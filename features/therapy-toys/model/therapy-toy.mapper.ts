@@ -18,8 +18,18 @@ function normalizeManagedImageUrl(imageUrl: string | null): string | null {
 }
 
 export function mapTherapyToy(toy: BackendTherapyToy): TherapyToy {
+  const developmentAreas = toy.developmentAreas?.length
+    ? toy.developmentAreas
+    : toy.developmentArea
+      ? [toy.developmentArea]
+      : [];
+
   return {
     ...toy,
+    developmentAreas,
+    showAffiliateDisclosure: toy.showAffiliateDisclosure ?? true,
+    relatedActivitiesIds: [...(toy.relatedActivitiesIds ?? [])],
+    relatedResourcesIds: [...(toy.relatedResourcesIds ?? [])],
     imageUrl: normalizeManagedImageUrl(toy.imageUrl),
     accessLevel: [...toy.accessLevel],
   };
@@ -33,21 +43,36 @@ export function mapTherapyToyPage(page: BackendTherapyToyPage): TherapyToyPage {
 }
 
 export function mapTherapyToyToModal(toy: TherapyToy): TherapyToyModalToy {
+  const developmentAreas = toy.developmentAreas?.length
+    ? toy.developmentAreas
+    : toy.developmentArea
+      ? [toy.developmentArea]
+      : [];
+
   return {
     id: toy.id,
     name: toy.name,
     imageUrl: toy.imageUrl,
     minAgeMonths: toy.minAgeMonths,
     maxAgeMonths: toy.maxAgeMonths,
-    developmentAreas: [toy.developmentArea],
+    developmentAreas,
     badge: toy.status === 'PUBLISHED' ? 'OT Favorite' : undefined,
     price: toy.price,
     description: toy.description,
     affiliateLink: toy.affiliateLink,
+    showAffiliateDisclosure: toy.showAffiliateDisclosure,
+    relatedActivitiesIds: toy.relatedActivitiesIds,
+    relatedResourcesIds: toy.relatedResourcesIds,
   };
 }
 
 export function mapTherapyToyToExploreItem(toy: TherapyToy, saved = false): TherapyToyExploreItem {
+  const developmentAreas = toy.developmentAreas?.length
+    ? toy.developmentAreas
+    : toy.developmentArea
+      ? [toy.developmentArea]
+      : [];
+
   return {
     id: toy.id,
     kind: 'therapy-toy',
@@ -58,15 +83,18 @@ export function mapTherapyToyToExploreItem(toy: TherapyToy, saved = false): Ther
     href: `/dashboard/explore?tab=therapy-toys#${toy.id}`,
     saved,
     age: `${toy.minAgeMonths}–${toy.maxAgeMonths} mo`,
-    skills: [toy.developmentArea],
+    skills: developmentAreas,
     description: toy.description,
     price: toy.price,
     affiliateLink: toy.affiliateLink,
-    createdAt: toy.createdAt,
+    showAffiliateDisclosure: toy.showAffiliateDisclosure,
+    relatedActivitiesIds: toy.relatedActivitiesIds,
+    relatedResourcesIds: toy.relatedResourcesIds,
+    createdAt: toy.toyDate || toy.createdAt,
     filters: {
       age: [],
-      developmentalSkill: [toy.developmentArea],
-      category: [toy.developmentArea],
+      developmentalSkill: developmentAreas,
+      category: developmentAreas,
       collection: [],
       difficulty: [],
     },
