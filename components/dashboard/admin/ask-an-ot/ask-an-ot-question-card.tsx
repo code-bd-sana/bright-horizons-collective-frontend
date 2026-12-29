@@ -117,7 +117,7 @@ export function AskOtQuestionCard({
   const canSaveDraft = (Boolean(draft.body.trim()) || draft.recommendations.length > 0) && !isBusy;
 
   return (
-    <article className="rounded-2xl border border-[#E8EBE8] bg-white p-5 shadow-[0_1px_4px_rgba(23,74,77,0.04)] sm:p-6">
+    <article className="min-w-0 rounded-2xl border border-[#E8EBE8] bg-white p-4 shadow-[0_1px_4px_rgba(23,74,77,0.04)] sm:p-6">
       {/* Header */}
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="flex items-center gap-2.5">
@@ -209,7 +209,7 @@ export function AskOtQuestionCard({
 
       {/* New Reply / Draft Composer */}
       <div className="mt-5 border-t border-[#F1F4F2] pt-5">
-        <div className="flex flex-wrap items-center justify-between gap-2">
+        <div className="flex flex-col items-stretch justify-between gap-2.5 sm:flex-row sm:items-center">
           <label
             htmlFor={`reply-${question.id}`}
             className="inline-flex items-center gap-1.5 font-nunito text-sm font-semibold text-[#174A4D]"
@@ -223,7 +223,7 @@ export function AskOtQuestionCard({
           <button
             type="button"
             onClick={onOpenRecommendationPicker}
-            className="inline-flex items-center gap-1.5 rounded-full border border-[#ACCBCB] bg-[#EDF6F2] px-3.5 py-1.5 font-nunito text-xs font-semibold text-[#174A4D] transition-colors hover:border-[#2F7D7E] hover:bg-[#2F7D7E] hover:text-white cursor-pointer"
+            className="inline-flex w-full items-center justify-center gap-1.5 rounded-full border border-[#ACCBCB] bg-[#EDF6F2] px-3.5 py-2 font-nunito text-xs font-semibold text-[#174A4D] transition-colors hover:border-[#2F7D7E] hover:bg-[#2F7D7E] hover:text-white sm:w-auto sm:py-1.5 cursor-pointer"
           >
             <Plus aria-hidden="true" className="size-3.5" strokeWidth={2.5} />
             <span>Insert recommendation from website</span>
@@ -252,12 +252,12 @@ export function AskOtQuestionCard({
           </div>
         )}
 
-        <div className="mt-3 flex flex-wrap items-center justify-end gap-2.5">
+        <div className="mt-3 flex flex-col-reverse items-stretch gap-2 sm:flex-row sm:items-center sm:justify-end sm:gap-2.5">
           <button
             type="button"
             disabled={!canSaveDraft}
             onClick={onSaveDraft}
-            className="inline-flex h-10 items-center gap-1.5 rounded-full border border-[#DCE4E2] bg-white px-4 font-nunito text-xs font-semibold text-[#174A4D] transition-colors hover:border-[#2F7D7E] hover:bg-[#EDF6F2] disabled:cursor-not-allowed disabled:opacity-50 sm:text-sm cursor-pointer"
+            className="inline-flex h-10 w-full items-center justify-center gap-1.5 rounded-full border border-[#DCE4E2] bg-white px-4 font-nunito text-xs font-semibold text-[#174A4D] transition-colors hover:border-[#2F7D7E] hover:bg-[#EDF6F2] disabled:cursor-not-allowed disabled:opacity-50 sm:w-auto sm:text-sm cursor-pointer"
           >
             <BookmarkCheck className="size-3.5" />
             <span>{isSavingDraft ? 'Saving Draft...' : 'Save Draft'}</span>
@@ -267,7 +267,7 @@ export function AskOtQuestionCard({
             type="button"
             disabled={!canPublish}
             onClick={onSendReply}
-            className="inline-flex h-10 items-center gap-2 rounded-full bg-[#2F7D7E] px-5 font-nunito text-xs font-semibold text-white shadow-xs transition-colors hover:bg-[#174A4D] disabled:cursor-not-allowed disabled:opacity-50 sm:text-sm cursor-pointer"
+            className="inline-flex h-10 w-full items-center justify-center gap-2 rounded-full bg-[#2F7D7E] px-5 font-nunito text-xs font-semibold text-white shadow-xs transition-colors hover:bg-[#174A4D] disabled:cursor-not-allowed disabled:opacity-50 sm:w-auto sm:text-sm cursor-pointer"
           >
             <Send className="size-3.5" />
             <span>{isPublishing ? 'Sending Reply...' : 'Send Reply'}</span>

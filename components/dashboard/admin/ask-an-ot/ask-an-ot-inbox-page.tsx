@@ -61,7 +61,7 @@ function FilterDropdown({
   const currentLabel = options.find((opt) => opt.value === value)?.label ?? label;
 
   return (
-    <div ref={ref} className="relative w-full shrink-0 sm:w-44">
+    <div ref={ref} className="relative w-full shrink-0 sm:w-44 md:w-48">
       <button
         type="button"
         aria-expanded={isOpen}
@@ -83,7 +83,7 @@ function FilterDropdown({
       {isOpen && (
         <div
           role="listbox"
-          className="absolute right-0 top-[calc(100%+6px)] z-30 w-full min-w-44 rounded-2xl border border-[#E8EBE8] bg-white p-1.5 shadow-[0_8px_20px_rgba(38,50,56,0.12)]"
+          className="absolute left-0 right-0 top-[calc(100%+6px)] z-30 w-full min-w-44 rounded-2xl border border-[#E8EBE8] bg-white p-1.5 shadow-[0_8px_20px_rgba(38,50,56,0.12)] sm:left-auto"
         >
           {options.map((opt) => (
             <button
@@ -158,10 +158,10 @@ export function AskAnOtInboxPage() {
   }, [fallbackTotal, statusCounts]);
 
   return (
-    <section className="mx-auto w-full max-w-343.5 space-y-6 pb-10 text-[#263238]">
+    <section className="mx-auto w-full min-w-0 max-w-343.5 space-y-5 pb-10 text-[#263238] sm:space-y-6">
       {/* Header */}
       <header className="flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
-        <div>
+        <div className="min-w-0">
           <span className="inline-flex items-center gap-1.5 rounded-full bg-[#EDF6F2] px-3 py-1 font-nunito text-xs font-semibold text-[#174A4D]">
             <Stethoscope className="size-3.5 text-[#2F7D7E]" />
             <span>Administrative Q&amp;A</span>
@@ -177,7 +177,7 @@ export function AskAnOtInboxPage() {
 
         <Link
           href="/dashboard/admin/ask-an-ot/manage-packages"
-          className="inline-flex h-11 shrink-0 items-center justify-center gap-2 rounded-full bg-[#2F7D7E] px-5 font-nunito text-sm font-semibold text-white shadow-sm transition-colors hover:bg-[#174A4D]"
+          className="inline-flex h-11 w-full shrink-0 items-center justify-center gap-2 rounded-full bg-[#2F7D7E] px-5 font-nunito text-sm font-semibold text-white shadow-sm transition-colors hover:bg-[#174A4D] sm:w-auto"
         >
           <Settings2 className="size-4" />
           <span>Manage Question Packages</span>
@@ -185,7 +185,7 @@ export function AskAnOtInboxPage() {
       </header>
 
       {/* Summary Cards */}
-      <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
+      <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
         <div className="rounded-2xl border border-[#E8EBE8] bg-white p-4 shadow-[0_1px_2px_rgba(0,0,0,0.04)] sm:p-5">
           <div className="flex items-center justify-between text-[#7D8488]">
             <span className="font-manrope text-xs font-medium">Paid Orders</span>
@@ -286,116 +286,220 @@ export function AskAnOtInboxPage() {
             </p>
           </div>
         ) : (
-          <div className="overflow-x-auto">
-            <table className="w-full min-w-215 border-collapse text-left">
-              <thead>
-                <tr className="border-b border-[#F1F4F2] bg-[#F9FBF9] font-manrope text-xs font-semibold uppercase tracking-wider text-[#7D8488]">
-                  <th className="px-5 py-3.5">Order</th>
-                  <th className="px-5 py-3.5">Caregiver &amp; Child</th>
-                  <th className="px-5 py-3.5">Package</th>
-                  <th className="px-5 py-3.5">Questions Preview</th>
-                  <th className="px-5 py-3.5">Status</th>
-                  <th className="px-5 py-3.5 text-right">Action</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-[#F1F4F2]">
-                {orders.map((order) => {
-                  const { quotaSummary } = order;
-                  const statusMeta = ASK_OT_ORDER_STATUS_META[order.status];
-                  const totalMessages =
-                    quotaSummary.totalAdminReplies + quotaSummary.totalUserFollowUps;
-                  const hasSavedDraft = order.questions.some((q) => Boolean(q.draft));
+          <>
+            {/* Mobile & Tablet Stacked Cards */}
+            <div className="divide-y divide-[#F1F4F2] lg:hidden">
+              {orders.map((order) => {
+                const { quotaSummary } = order;
+                const statusMeta = ASK_OT_ORDER_STATUS_META[order.status];
+                const totalMessages =
+                  quotaSummary.totalAdminReplies + quotaSummary.totalUserFollowUps;
+                const hasSavedDraft = order.questions.some((q) => Boolean(q.draft));
 
-                  return (
-                    <tr key={order.id} className="group transition-colors hover:bg-[#F7FBF9]">
-                      <td className="px-5 py-4 align-top">
+                return (
+                  <article key={order.id} className="space-y-3.5 p-4 sm:p-5">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <div className="flex flex-wrap items-center gap-2">
                         <Link
                           href={`/dashboard/admin/ask-an-ot/${order.id}`}
                           className="font-nunito text-sm font-bold text-[#174A4D] hover:underline"
                         >
                           #{order.orderNumber}
                         </Link>
-                        <p className="mt-0.5 font-manrope text-xs text-[#7D8488]">
+                        <span className="font-manrope text-xs text-[#7D8488]">
                           {formatAskOtDate(order.submittedAt || order.createdAt)}
-                        </p>
-                      </td>
+                        </span>
+                      </div>
 
-                      <td className="px-5 py-4 align-top">
+                      <span
+                        className={`inline-flex items-center rounded-full px-2.5 py-1 font-manrope text-xs font-semibold ${statusMeta.badgeClass}`}
+                      >
+                        {statusMeta.label}
+                      </span>
+                    </div>
+
+                    <div className="flex flex-wrap items-start justify-between gap-3">
+                      <div className="min-w-0 flex-1">
                         <p className="font-nunito text-sm font-semibold text-[#263238]">
                           {order.caregiverFirstName || order.user?.name || 'Caregiver'}
                         </p>
-                        <p className="font-manrope text-xs text-[#607077]">
+                        <p className="truncate font-manrope text-xs text-[#607077]">
                           {order.contactEmail || order.user?.email || 'No email'}
                         </p>
-                        <div className="mt-1.5 flex flex-wrap gap-1.5">
-                          {order.childAgeRange && (
-                            <span className="rounded-full bg-[#EDF6F2] px-2 py-0.5 font-nunito text-[11px] font-medium text-[#174A4D]">
-                              {order.childAgeRange}
-                            </span>
-                          )}
-                          {order.stateOfResidence && (
-                            <span className="rounded-full bg-[#F4F8F6] px-2 py-0.5 font-nunito text-[11px] font-medium text-[#515B60]">
-                              {order.stateOfResidence}
-                            </span>
-                          )}
-                        </div>
-                      </td>
+                      </div>
 
-                      <td className="px-5 py-4 align-top">
+                      <div className="text-right">
                         <p className="font-nunito text-sm font-semibold text-[#263238]">
                           {order.packageTitle}
                         </p>
-                        <p className="mt-0.5 font-manrope text-xs font-semibold text-[#2F7D7E]">
+                        <p className="font-manrope text-xs font-semibold text-[#2F7D7E]">
                           ${Number(order.amountPaid).toFixed(2)}
                         </p>
-                      </td>
+                      </div>
+                    </div>
 
-                      <td className="max-w-sm px-5 py-4 align-top">
-                        <p className="line-clamp-2 font-manrope text-xs leading-5 text-[#515B60]">
-                          {order.questions[0]?.questionText || 'Awaiting parent form submission.'}
-                        </p>
-                        <div className="mt-1.5 flex flex-wrap items-center gap-2 font-manrope text-[11px] text-[#7D8488]">
-                          <span>
-                            {quotaSummary.answeredCount}/{quotaSummary.purchasedCount} answered ·{' '}
-                            {totalMessages} {totalMessages === 1 ? 'reply' : 'replies'}
+                    {(order.childAgeRange || order.stateOfResidence) && (
+                      <div className="flex flex-wrap gap-1.5">
+                        {order.childAgeRange && (
+                          <span className="rounded-full bg-[#EDF6F2] px-2.5 py-0.5 font-nunito text-[11px] font-medium text-[#174A4D]">
+                            {order.childAgeRange}
                           </span>
-                          {hasSavedDraft && (
-                            <span className="rounded-full bg-[#EFF6FF] px-2 py-0.5 font-semibold text-[#2563EB]">
-                              Draft saved
-                            </span>
-                          )}
-                          {quotaSummary.totalRecommendations > 0 && (
-                            <span className="rounded-full bg-[#FCE9E3] px-2 py-0.5 font-semibold text-[#614840]">
-                              {quotaSummary.totalRecommendations}{' '}
-                              {quotaSummary.totalRecommendations === 1 ? 'link' : 'links'}
-                            </span>
-                          )}
-                        </div>
-                      </td>
+                        )}
+                        {order.stateOfResidence && (
+                          <span className="rounded-full bg-[#F4F8F6] px-2.5 py-0.5 font-nunito text-[11px] font-medium text-[#515B60]">
+                            {order.stateOfResidence}
+                          </span>
+                        )}
+                      </div>
+                    )}
 
-                      <td className="px-5 py-4 align-top">
-                        <span
-                          className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 font-manrope text-xs font-semibold ${statusMeta.badgeClass}`}
-                        >
-                          {statusMeta.label}
+                    <div className="rounded-2xl bg-[#F9FBF9] p-3">
+                      <p className="line-clamp-2 font-manrope text-xs leading-5 text-[#515B60]">
+                        {order.questions[0]?.questionText || 'Awaiting parent form submission.'}
+                      </p>
+                      <div className="mt-2 flex flex-wrap items-center gap-2 font-manrope text-[11px] text-[#7D8488]">
+                        <span>
+                          {quotaSummary.answeredCount}/{quotaSummary.purchasedCount} answered ·{' '}
+                          {totalMessages} {totalMessages === 1 ? 'reply' : 'replies'}
                         </span>
-                      </td>
+                        {hasSavedDraft && (
+                          <span className="rounded-full bg-[#EFF6FF] px-2 py-0.5 font-semibold text-[#2563EB]">
+                            Draft saved
+                          </span>
+                        )}
+                        {quotaSummary.totalRecommendations > 0 && (
+                          <span className="rounded-full bg-[#FCE9E3] px-2 py-0.5 font-semibold text-[#614840]">
+                            {quotaSummary.totalRecommendations}{' '}
+                            {quotaSummary.totalRecommendations === 1 ? 'link' : 'links'}
+                          </span>
+                        )}
+                      </div>
+                    </div>
 
-                      <td className="px-5 py-4 text-right align-top">
-                        <Link
-                          href={`/dashboard/admin/ask-an-ot/${order.id}`}
-                          className="inline-flex items-center gap-1.5 rounded-full border border-[#ACCBCB] bg-white px-3.5 py-1.5 font-nunito text-xs font-semibold text-[#174A4D] transition-colors hover:border-[#2F7D7E] hover:bg-[#2F7D7E] hover:text-white"
-                        >
-                          <Eye className="size-3.5" />
-                          <span>Open Thread</span>
-                        </Link>
-                      </td>
-                    </tr>
-                  );
-                })}
-              </tbody>
-            </table>
-          </div>
+                    <Link
+                      href={`/dashboard/admin/ask-an-ot/${order.id}`}
+                      className="inline-flex h-10 w-full items-center justify-center gap-1.5 rounded-full border border-[#ACCBCB] bg-white px-4 font-nunito text-xs font-semibold text-[#174A4D] transition-colors hover:border-[#2F7D7E] hover:bg-[#2F7D7E] hover:text-white"
+                    >
+                      <Eye className="size-3.5" />
+                      <span>Open Thread</span>
+                    </Link>
+                  </article>
+                );
+              })}
+            </div>
+
+            {/* Desktop Table */}
+            <div className="hidden overflow-x-auto lg:block">
+              <table className="w-full border-collapse text-left">
+                <thead>
+                  <tr className="border-b border-[#F1F4F2] bg-[#F9FBF9] font-manrope text-xs font-semibold uppercase tracking-wider text-[#7D8488]">
+                    <th className="px-5 py-3.5">Order</th>
+                    <th className="px-5 py-3.5">Caregiver &amp; Child</th>
+                    <th className="px-5 py-3.5">Package</th>
+                    <th className="px-5 py-3.5">Questions Preview</th>
+                    <th className="px-5 py-3.5">Status</th>
+                    <th className="px-5 py-3.5 text-right">Action</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-[#F1F4F2]">
+                  {orders.map((order) => {
+                    const { quotaSummary } = order;
+                    const statusMeta = ASK_OT_ORDER_STATUS_META[order.status];
+                    const totalMessages =
+                      quotaSummary.totalAdminReplies + quotaSummary.totalUserFollowUps;
+                    const hasSavedDraft = order.questions.some((q) => Boolean(q.draft));
+
+                    return (
+                      <tr key={order.id} className="group transition-colors hover:bg-[#F7FBF9]">
+                        <td className="px-5 py-4 align-top">
+                          <Link
+                            href={`/dashboard/admin/ask-an-ot/${order.id}`}
+                            className="font-nunito text-sm font-bold text-[#174A4D] hover:underline"
+                          >
+                            #{order.orderNumber}
+                          </Link>
+                          <p className="mt-0.5 font-manrope text-xs text-[#7D8488]">
+                            {formatAskOtDate(order.submittedAt || order.createdAt)}
+                          </p>
+                        </td>
+
+                        <td className="px-5 py-4 align-top">
+                          <p className="font-nunito text-sm font-semibold text-[#263238]">
+                            {order.caregiverFirstName || order.user?.name || 'Caregiver'}
+                          </p>
+                          <p className="font-manrope text-xs text-[#607077]">
+                            {order.contactEmail || order.user?.email || 'No email'}
+                          </p>
+                          <div className="mt-1.5 flex flex-wrap gap-1.5">
+                            {order.childAgeRange && (
+                              <span className="rounded-full bg-[#EDF6F2] px-2 py-0.5 font-nunito text-[11px] font-medium text-[#174A4D]">
+                                {order.childAgeRange}
+                              </span>
+                            )}
+                            {order.stateOfResidence && (
+                              <span className="rounded-full bg-[#F4F8F6] px-2 py-0.5 font-nunito text-[11px] font-medium text-[#515B60]">
+                                {order.stateOfResidence}
+                              </span>
+                            )}
+                          </div>
+                        </td>
+
+                        <td className="px-5 py-4 align-top">
+                          <p className="font-nunito text-sm font-semibold text-[#263238]">
+                            {order.packageTitle}
+                          </p>
+                          <p className="mt-0.5 font-manrope text-xs font-semibold text-[#2F7D7E]">
+                            ${Number(order.amountPaid).toFixed(2)}
+                          </p>
+                        </td>
+
+                        <td className="max-w-sm px-5 py-4 align-top">
+                          <p className="line-clamp-2 font-manrope text-xs leading-5 text-[#515B60]">
+                            {order.questions[0]?.questionText || 'Awaiting parent form submission.'}
+                          </p>
+                          <div className="mt-1.5 flex flex-wrap items-center gap-2 font-manrope text-[11px] text-[#7D8488]">
+                            <span>
+                              {quotaSummary.answeredCount}/{quotaSummary.purchasedCount} answered ·{' '}
+                              {totalMessages} {totalMessages === 1 ? 'reply' : 'replies'}
+                            </span>
+                            {hasSavedDraft && (
+                              <span className="rounded-full bg-[#EFF6FF] px-2 py-0.5 font-semibold text-[#2563EB]">
+                                Draft saved
+                              </span>
+                            )}
+                            {quotaSummary.totalRecommendations > 0 && (
+                              <span className="rounded-full bg-[#FCE9E3] px-2 py-0.5 font-semibold text-[#614840]">
+                                {quotaSummary.totalRecommendations}{' '}
+                                {quotaSummary.totalRecommendations === 1 ? 'link' : 'links'}
+                              </span>
+                            )}
+                          </div>
+                        </td>
+
+                        <td className="px-5 py-4 align-top">
+                          <span
+                            className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 font-manrope text-xs font-semibold ${statusMeta.badgeClass}`}
+                          >
+                            {statusMeta.label}
+                          </span>
+                        </td>
+
+                        <td className="px-5 py-4 text-right align-top">
+                          <Link
+                            href={`/dashboard/admin/ask-an-ot/${order.id}`}
+                            className="inline-flex items-center gap-1.5 rounded-full border border-[#ACCBCB] bg-white px-3.5 py-1.5 font-nunito text-xs font-semibold text-[#174A4D] transition-colors hover:border-[#2F7D7E] hover:bg-[#2F7D7E] hover:text-white"
+                          >
+                            <Eye className="size-3.5" />
+                            <span>Open Thread</span>
+                          </Link>
+                        </td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+            </div>
+          </>
         )}
       </div>
     </section>

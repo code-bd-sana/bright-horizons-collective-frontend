@@ -183,10 +183,10 @@ export function AskAnOtDetailPage({ orderId }: { orderId: string }) {
   };
 
   return (
-    <section className="mx-auto w-full max-w-343.5 space-y-6 pb-14 text-[#263238]">
+    <section className="mx-auto w-full min-w-0 max-w-343.5 space-y-5 pb-14 text-[#263238] sm:space-y-6">
       {/* Breadcrumb & Header */}
-      <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
-        <div>
+      <div className="flex flex-col justify-between gap-4 lg:flex-row lg:items-center">
+        <div className="min-w-0">
           <Link
             href="/dashboard/admin/ask-an-ot"
             className="inline-flex items-center gap-1.5 font-manrope text-sm font-medium text-[#2F7D7E] hover:underline"
@@ -195,8 +195,8 @@ export function AskAnOtDetailPage({ orderId }: { orderId: string }) {
             <span>Back to Ask an OT Inbox</span>
           </Link>
 
-          <div className="mt-2 flex flex-wrap items-center gap-3">
-            <h1 className="font-nunito text-2xl font-bold text-[#263238] sm:text-[28px]">
+          <div className="mt-2 flex flex-wrap items-center gap-2.5 sm:gap-3">
+            <h1 className="font-nunito text-xl font-bold wrap-break-word text-[#263238] sm:text-[28px]">
               Order #{order.orderNumber} — {caregiverName}
             </h1>
 
@@ -209,7 +209,7 @@ export function AskAnOtDetailPage({ orderId }: { orderId: string }) {
         </div>
 
         {isSubmitted && (
-          <div className="flex flex-wrap items-center gap-2">
+          <div className="grid grid-cols-2 gap-2 sm:flex sm:flex-wrap sm:items-center">
             {(
               [
                 { value: 'PENDING_REPLY', label: 'Pending Reply' },
@@ -223,7 +223,7 @@ export function AskAnOtDetailPage({ orderId }: { orderId: string }) {
                 type="button"
                 disabled={statusMutation.isPending}
                 onClick={() => handleStatusChange(item.value)}
-                className={`rounded-full border px-3.5 py-1.5 font-nunito text-xs font-semibold transition-colors disabled:opacity-60 cursor-pointer ${
+                className={`rounded-full border px-3.5 py-2 text-center font-nunito text-xs font-semibold transition-colors disabled:opacity-60 sm:py-1.5 cursor-pointer ${
                   order.status === item.value
                     ? 'border-[#2F7D7E] bg-[#2F7D7E] text-white'
                     : 'border-[#DCE4E2] bg-white text-[#515B60] hover:border-[#ACCBCB] hover:text-[#174A4D]'
@@ -237,9 +237,9 @@ export function AskAnOtDetailPage({ orderId }: { orderId: string }) {
       </div>
 
       {/* Connected Order & Client Intake Card */}
-      <div className="grid gap-5 rounded-3xl border border-[#E8EBE8] bg-white p-5 shadow-[0_2px_8px_rgba(23,74,77,0.04)] sm:p-6 lg:grid-cols-[1.2fr_1fr]">
+      <div className="grid grid-cols-1 gap-5 rounded-3xl border border-[#E8EBE8] bg-white p-4 shadow-[0_2px_8px_rgba(23,74,77,0.04)] sm:p-6 lg:grid-cols-[1.2fr_1fr]">
         {/* Left: Client & Child Intake */}
-        <div className="space-y-4">
+        <div className="min-w-0 space-y-4">
           <div className="flex items-center gap-2 font-nunito text-base font-bold text-[#174A4D]">
             <User className="size-4 text-[#2F7D7E]" />
             <h2>Caregiver &amp; Child Context</h2>
@@ -294,53 +294,55 @@ export function AskAnOtDetailPage({ orderId }: { orderId: string }) {
         </div>
 
         {/* Right: Connected Order Summary */}
-        <div className="flex flex-col justify-between rounded-2xl border border-[#DCEEEE] bg-[#F7FBF9] p-4 sm:p-5">
+        <div className="flex min-w-0 flex-col justify-between rounded-2xl border border-[#DCEEEE] bg-[#F7FBF9] p-4 sm:p-5">
           <div>
-            <div className="flex items-center justify-between gap-2">
+            <div className="flex flex-wrap items-center justify-between gap-2">
               <span className="inline-flex items-center gap-1.5 font-nunito text-sm font-bold text-[#174A4D]">
                 <ReceiptText className="size-4 text-[#2F7D7E]" />
                 Connected Order
               </span>
-              <span className="rounded-full bg-white px-2.5 py-0.5 font-nunito text-[11px] font-semibold text-[#174A4D] shadow-2xs">
+              <span className="max-w-full truncate rounded-full bg-white px-2.5 py-0.5 font-nunito text-[11px] font-semibold text-[#174A4D] shadow-2xs">
                 {order.packageCode}
               </span>
             </div>
 
             <dl className="mt-4 space-y-2.5 text-sm">
-              <div className="flex items-center justify-between">
-                <dt className="font-manrope text-[#607077]">Package</dt>
-                <dd className="font-nunito font-bold text-[#263238]">{order.packageTitle}</dd>
+              <div className="flex items-start justify-between gap-3">
+                <dt className="shrink-0 font-manrope text-[#607077]">Package</dt>
+                <dd className="text-right font-nunito font-bold text-[#263238]">
+                  {order.packageTitle}
+                </dd>
               </div>
-              <div className="flex items-center justify-between">
-                <dt className="font-manrope text-[#607077]">Amount Paid</dt>
-                <dd className="font-nunito font-bold text-[#174A4D]">
+              <div className="flex items-start justify-between gap-3">
+                <dt className="shrink-0 font-manrope text-[#607077]">Amount Paid</dt>
+                <dd className="text-right font-nunito font-bold text-[#174A4D]">
                   ${Number(order.amountPaid).toFixed(2)}
                 </dd>
               </div>
-              <div className="flex items-center justify-between">
-                <dt className="font-manrope text-[#607077]">Question Quota</dt>
-                <dd className="font-nunito font-semibold text-[#263238]">
+              <div className="flex items-start justify-between gap-3">
+                <dt className="shrink-0 font-manrope text-[#607077]">Question Quota</dt>
+                <dd className="text-right font-nunito font-semibold text-[#263238]">
                   {quotaSummary.answeredCount}/{quotaSummary.purchasedCount} answered ·{' '}
                   {quotaSummary.remainingCount} left
                 </dd>
               </div>
-              <div className="flex items-center justify-between">
-                <dt className="inline-flex items-center gap-1 font-manrope text-[#607077]">
+              <div className="flex items-start justify-between gap-3">
+                <dt className="inline-flex shrink-0 items-center gap-1 font-manrope text-[#607077]">
                   <Calendar className="size-3.5" /> Submitted
                 </dt>
-                <dd className="font-manrope text-xs font-medium text-[#263238]">
+                <dd className="text-right font-manrope text-xs font-medium text-[#263238]">
                   {formatAskOtDateTime(order.submittedAt || order.createdAt)}
                 </dd>
               </div>
-              <div className="flex items-center justify-between">
-                <dt className="font-manrope text-[#607077]">Total OT Replies Sent</dt>
-                <dd className="font-nunito font-semibold text-[#263238]">
+              <div className="flex items-start justify-between gap-3">
+                <dt className="shrink-0 font-manrope text-[#607077]">Total OT Replies Sent</dt>
+                <dd className="text-right font-nunito font-semibold text-[#263238]">
                   {quotaSummary.totalAdminReplies}
                 </dd>
               </div>
-              <div className="flex items-center justify-between">
-                <dt className="font-manrope text-[#607077]">Website Links Inserted</dt>
-                <dd className="font-nunito font-semibold text-[#2F7D7E]">
+              <div className="flex items-start justify-between gap-3">
+                <dt className="shrink-0 font-manrope text-[#607077]">Website Links Inserted</dt>
+                <dd className="text-right font-nunito font-semibold text-[#2F7D7E]">
                   {quotaSummary.totalRecommendations}
                 </dd>
               </div>

@@ -138,10 +138,10 @@ export function ManageAskOtPackagesPage() {
   };
 
   return (
-    <section className="mx-auto w-full max-w-343.5 space-y-6 pb-14 text-[#263238]">
+    <section className="mx-auto w-full min-w-0 max-w-343.5 space-y-5 pb-14 text-[#263238] sm:space-y-6">
       {/* Header */}
-      <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
-        <div>
+      <div className="flex flex-col justify-between gap-4 lg:flex-row lg:items-end">
+        <div className="min-w-0">
           <Link
             href="/dashboard/admin/ask-an-ot"
             className="inline-flex items-center gap-1.5 font-manrope text-sm font-medium text-[#2F7D7E] hover:underline"
@@ -158,11 +158,11 @@ export function ManageAskOtPackagesPage() {
           </p>
         </div>
 
-        <div className="flex flex-wrap items-center gap-2.5">
+        <div className="grid grid-cols-1 gap-2.5 sm:flex sm:flex-wrap sm:items-center">
           <Link
             href="/ask-an-ot"
             target="_blank"
-            className="inline-flex h-11 items-center gap-1.5 rounded-full border border-[#ACCBCB] bg-white px-4 font-nunito text-sm font-semibold text-[#174A4D] transition-colors hover:bg-[#EDF6F2]"
+            className="inline-flex h-11 w-full items-center justify-center gap-1.5 rounded-full border border-[#ACCBCB] bg-white px-4 font-nunito text-sm font-semibold text-[#174A4D] transition-colors hover:bg-[#EDF6F2] sm:w-auto"
           >
             <span>Preview /ask-an-ot</span>
             <ArrowUpRight className="size-4" />
@@ -171,7 +171,7 @@ export function ManageAskOtPackagesPage() {
           <button
             type="button"
             onClick={handleOpenCreate}
-            className="inline-flex h-11 items-center gap-2 rounded-full bg-[#2F7D7E] px-5 font-nunito text-sm font-semibold text-white shadow-sm transition-colors hover:bg-[#174A4D] cursor-pointer"
+            className="inline-flex h-11 w-full items-center justify-center gap-2 rounded-full bg-[#2F7D7E] px-5 font-nunito text-sm font-semibold text-white shadow-sm transition-colors hover:bg-[#174A4D] sm:w-auto cursor-pointer"
           >
             <Plus className="size-4" />
             <span>Add Question Package</span>
@@ -180,7 +180,7 @@ export function ManageAskOtPackagesPage() {
       </div>
 
       {/* Summary Bar */}
-      <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
+      <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
         <div className="rounded-2xl border border-[#E8EBE8] bg-white p-4 shadow-2xs sm:p-5">
           <span className="font-manrope text-xs font-medium text-[#7D8488]">Total Packages</span>
           <p className="mt-1.5 font-nunito text-2xl font-bold text-[#263238]">{stats.total}</p>
@@ -328,7 +328,7 @@ export function ManageAskOtPackagesPage() {
                   type="button"
                   disabled={updateMutation.isPending}
                   onClick={() => handleToggleActive(pkg)}
-                  className="inline-flex h-9 items-center gap-1.5 rounded-full border border-[#DCE4E2] bg-white px-3.5 font-nunito text-xs font-semibold text-[#515B60] transition-colors hover:border-[#2F7D7E] hover:text-[#174A4D] cursor-pointer"
+                  className="inline-flex h-9 flex-1 items-center justify-center gap-1.5 rounded-full border border-[#DCE4E2] bg-white px-3.5 font-nunito text-xs font-semibold text-[#515B60] transition-colors hover:border-[#2F7D7E] hover:text-[#174A4D] sm:flex-none cursor-pointer"
                 >
                   {pkg.isActive ? (
                     <>
@@ -346,7 +346,7 @@ export function ManageAskOtPackagesPage() {
                 <button
                   type="button"
                   onClick={() => handleOpenEdit(pkg)}
-                  className="inline-flex h-9 items-center gap-1.5 rounded-full border border-[#ACCBCB] bg-[#EDF6F2] px-3.5 font-nunito text-xs font-semibold text-[#174A4D] transition-colors hover:bg-[#2F7D7E] hover:text-white cursor-pointer"
+                  className="inline-flex h-9 flex-1 items-center justify-center gap-1.5 rounded-full border border-[#ACCBCB] bg-[#EDF6F2] px-3.5 font-nunito text-xs font-semibold text-[#174A4D] transition-colors hover:bg-[#2F7D7E] hover:text-white sm:flex-none cursor-pointer"
                 >
                   <Pencil className="size-3.5" />
                   <span>Edit</span>
@@ -355,7 +355,7 @@ export function ManageAskOtPackagesPage() {
                 <button
                   type="button"
                   onClick={() => setDeletingPackage(pkg)}
-                  className="inline-flex h-9 items-center gap-1.5 rounded-full border border-[#F5C2C0] bg-white px-3.5 font-nunito text-xs font-semibold text-[#B24B4B] transition-colors hover:bg-[#FEE2E2] cursor-pointer"
+                  className="inline-flex h-9 flex-1 items-center justify-center gap-1.5 rounded-full border border-[#F5C2C0] bg-white px-3.5 font-nunito text-xs font-semibold text-[#B24B4B] transition-colors hover:bg-[#FEE2E2] sm:flex-none cursor-pointer"
                 >
                   <Trash2 className="size-3.5" />
                   <span>Delete</span>
@@ -403,12 +403,12 @@ export function ManageAskOtPackagesPage() {
               {deletingPackage.orderCount > 0 &&
                 ` Existing historical records for its ${deletingPackage.orderCount} past order(s) will remain safely intact.`}
             </p>
-            <div className="mt-5 flex justify-end gap-2.5">
+            <div className="mt-5 flex flex-col-reverse gap-2.5 sm:flex-row sm:justify-end">
               <button
                 type="button"
                 disabled={deleteMutation.isPending}
                 onClick={() => setDeletingPackage(null)}
-                className="inline-flex h-10 items-center rounded-full border border-[#DCE4E2] bg-white px-5 font-nunito text-sm font-semibold text-[#515B60] hover:bg-[#F4F8F6]"
+                className="inline-flex h-10 w-full items-center justify-center rounded-full border border-[#DCE4E2] bg-white px-5 font-nunito text-sm font-semibold text-[#515B60] hover:bg-[#F4F8F6] sm:w-auto"
               >
                 Cancel
               </button>
@@ -416,7 +416,7 @@ export function ManageAskOtPackagesPage() {
                 type="button"
                 disabled={deleteMutation.isPending}
                 onClick={handleConfirmDelete}
-                className="inline-flex h-10 items-center rounded-full bg-[#B24B4B] px-5 font-nunito text-sm font-semibold text-white hover:bg-[#933939] disabled:opacity-60 cursor-pointer"
+                className="inline-flex h-10 w-full items-center justify-center rounded-full bg-[#B24B4B] px-5 font-nunito text-sm font-semibold text-white hover:bg-[#933939] disabled:opacity-60 sm:w-auto cursor-pointer"
               >
                 {deleteMutation.isPending ? 'Deleting...' : 'Delete Package'}
               </button>

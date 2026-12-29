@@ -147,8 +147,8 @@ export function RecommendationPickerModal({
         </div>
 
         {/* Category Tabs + Search */}
-        <div className="space-y-3 border-b border-[#F1F4F2] bg-[#F9FBF9] px-5 py-3.5 sm:px-6">
-          <div className="grid grid-cols-3 gap-2">
+        <div className="space-y-3 border-b border-[#F1F4F2] bg-[#F9FBF9] px-4 py-3.5 sm:px-6">
+          <div className="grid grid-cols-1 gap-2 min-[420px]:grid-cols-3">
             {TABS.map((tab) => {
               const Icon = tab.icon;
               const active = activeTab === tab.type;

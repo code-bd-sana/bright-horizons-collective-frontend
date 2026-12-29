@@ -164,12 +164,12 @@ export function AskOtPackageModal({
         className="flex max-h-[90vh] w-full max-w-2xl flex-col overflow-hidden rounded-3xl border border-[#E8EBE8] bg-white shadow-2xl"
       >
         {/* Header */}
-        <div className="flex items-start justify-between gap-4 border-b border-[#F1F4F2] px-6 py-4">
+        <div className="flex items-start justify-between gap-4 border-b border-[#F1F4F2] px-4 py-4 sm:px-6">
           <div>
             <p className="font-manrope text-[11px] font-bold uppercase tracking-[0.08em] text-[#2F7D7E]">
               Ask an OT Offer Builder
             </p>
-            <h2 className="font-nunito text-xl font-bold text-[#263238]">
+            <h2 className="font-nunito text-lg font-bold text-[#263238] sm:text-xl">
               {editingPackage ? `Edit "${editingPackage.title}"` : 'Add New Question Package'}
             </h2>
           </div>
@@ -185,7 +185,10 @@ export function AskOtPackageModal({
         </div>
 
         {/* Form Body */}
-        <form onSubmit={handleSubmit} className="min-h-0 flex-1 space-y-5 overflow-y-auto p-6">
+        <form
+          onSubmit={handleSubmit}
+          className="min-h-0 flex-1 space-y-5 overflow-y-auto p-4 sm:p-6"
+        >
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
             <label className="flex flex-col gap-1.5">
               <span className="font-nunito text-xs font-bold uppercase tracking-wide text-[#515B60]">
@@ -428,14 +431,14 @@ export function AskOtPackageModal({
               type="button"
               disabled={isSaving}
               onClick={onClose}
-              className="inline-flex h-10 items-center justify-center rounded-full border border-[#DCE4E2] bg-white px-5 font-nunito text-sm font-semibold text-[#515B60] hover:bg-[#F4F8F6]"
+              className="inline-flex h-10 w-full items-center justify-center rounded-full border border-[#DCE4E2] bg-white px-5 font-nunito text-sm font-semibold text-[#515B60] hover:bg-[#F4F8F6] sm:w-auto"
             >
               Cancel
             </button>
             <button
               type="submit"
               disabled={isSaving}
-              className="inline-flex h-10 items-center justify-center rounded-full bg-[#2F7D7E] px-6 font-nunito text-sm font-semibold text-white shadow-xs transition-colors hover:bg-[#174A4D] disabled:opacity-60 cursor-pointer"
+              className="inline-flex h-10 w-full items-center justify-center rounded-full bg-[#2F7D7E] px-6 font-nunito text-sm font-semibold text-white shadow-xs transition-colors hover:bg-[#174A4D] disabled:opacity-60 sm:w-auto cursor-pointer"
             >
               {isSaving ? 'Saving...' : editingPackage ? 'Save Changes' : 'Create Package'}
             </button>
