@@ -292,7 +292,7 @@ export function AskAnOtPage() {
   const isAuthError = verificationError instanceof ApiError && verificationError.status === 401;
 
   return (
-    <main className="min-h-screen overflow-x-hidden bg-[#FDFDFC] text-[#263238]">
+    <main className="min-h-screen overflow-x-clip bg-[#FDFDFC] text-[#263238]">
       <AskAnOtHero />
 
       <section

@@ -145,7 +145,7 @@ export function QuestionPackageSelector({
         </div>
 
         {/* Right Column: Selected Package Summary & Checkout Action */}
-        <aside className="min-w-0 rounded-3xl border border-[#E8EBE8] bg-white p-5 shadow-[0_6px_24px_rgba(23,74,77,0.06)] sm:p-6 lg:sticky lg:top-28">
+        <aside className="min-w-0 rounded-3xl border border-[#E8EBE8] bg-white p-5 shadow-[0_6px_24px_rgba(23,74,77,0.06)] sm:p-6 lg:sticky lg:top-28 lg:self-start">
           <p className="font-manrope text-[11px] font-bold uppercase tracking-[0.08em] text-[#7D8488]">
             Package Summary
           </p>
