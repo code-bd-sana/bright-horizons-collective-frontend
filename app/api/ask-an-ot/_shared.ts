@@ -6,6 +6,7 @@ import {
   safeBackendErrorResponse,
   unauthenticatedResponse,
   validateMutationContentType,
+  validateSameOrigin,
 } from '@/lib/api/bff';
 import { serverApi } from '@/services/api/client/server-client';
 
@@ -73,6 +74,26 @@ export async function proxyPrivateAskOtMutation(
       method === 'patch'
         ? await serverApi.patch(upstreamPath, body, { headers: authHeaders })
         : await serverApi.post(upstreamPath, body, { headers: authHeaders });
+    const data = response.data?.data ?? response.data;
+    return NextResponse.json({ data }, { status: response.status, headers: NO_STORE_HEADERS });
+  } catch (error) {
+    return safeBackendErrorResponse(error, fallbackError);
+  }
+}
+
+export async function proxyPrivateAskOtDelete(
+  request: NextRequest,
+  upstreamPath: string,
+  fallbackError: string
+) {
+  const invalidOrigin = validateSameOrigin(request);
+  if (invalidOrigin) return invalidOrigin;
+
+  const authHeaders = await readAuthHeaders();
+  if (!authHeaders) return unauthenticatedResponse();
+
+  try {
+    const response = await serverApi.delete(upstreamPath, { headers: authHeaders });
     const data = response.data?.data ?? response.data;
     return NextResponse.json({ data }, { status: response.status, headers: NO_STORE_HEADERS });
   } catch (error) {

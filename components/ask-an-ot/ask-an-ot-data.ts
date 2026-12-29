@@ -1,6 +1,6 @@
 import { CheckCircle2, ClipboardList, MessageCircleQuestion, type LucideIcon } from 'lucide-react';
 
-export type AskOtPackageCode = 'INTRO_2' | 'SINGLE_1' | 'BUNDLE_3' | 'BUNDLE_5';
+export type AskOtPackageCode = string;
 
 export type QuestionPackage = {
   id: string;
