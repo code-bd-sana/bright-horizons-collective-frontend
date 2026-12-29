@@ -4,11 +4,13 @@ import {
   getParentResource,
   getParentResources,
   getAdminParentResourceSummary,
+  getAdminParentResourceHistory,
   getParentResourceFavorites,
   getMyParentResourcePurchases,
   getMyParentResourceLibrary,
 } from '../api/parent-resources.api';
 import { parentResourceKeys } from '../parent-resource.keys';
+import type { AdminResourceHistoryFilters } from '../model/parent-resource.types';
 
 export function useParentResources(
   filters: Record<string, unknown> = {},
@@ -44,6 +46,17 @@ export function useAdminParentResourceSummary() {
   return useQuery({
     queryKey: parentResourceKeys.adminSummary(),
     queryFn: getAdminParentResourceSummary,
+  });
+}
+
+export function useAdminParentResourceHistory(
+  filters: AdminResourceHistoryFilters = {},
+  options?: { enabled?: boolean }
+) {
+  return useQuery({
+    queryKey: parentResourceKeys.adminHistory(filters as Record<string, unknown>),
+    queryFn: () => getAdminParentResourceHistory(filters),
+    enabled: options?.enabled ?? true,
   });
 }
 

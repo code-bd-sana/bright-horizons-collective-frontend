@@ -109,3 +109,68 @@ export type ParentResourceSummary = {
   totalClaims?: number;
   totalIncome?: number;
 };
+
+export type AdminResourceHistoryPeriod = 'all' | 'month' | 'year' | 'custom';
+export type AdminResourceHistoryAccess = 'all' | 'free' | 'paid';
+
+export type AdminResourceHistoryFilters = {
+  period?: AdminResourceHistoryPeriod;
+  month?: number;
+  year?: number;
+  startDate?: string;
+  endDate?: string;
+  access?: AdminResourceHistoryAccess;
+  category?: string;
+  resourceType?: ResourceType;
+  resourceId?: string;
+  search?: string;
+  sortOrder?: 'desc' | 'asc';
+  page?: number;
+  limit?: number;
+};
+
+export type AdminResourceHistoryItem = {
+  id: string;
+  userId: string;
+  resourceId: string;
+  claimType: string;
+  amountPaid: number;
+  currency: string;
+  stripeSessionId?: string | null;
+  stripePaymentIntentId?: string | null;
+  createdAt: string;
+  user: {
+    id: string;
+    name: string;
+    email: string;
+    profileImage?: string | null;
+  };
+  resource: {
+    id: string;
+    title: string;
+    category: string;
+    resourceType: ResourceType;
+    isFree: boolean;
+    price?: number | null;
+    coverImageUrl?: string | null;
+    status: ContentStatus;
+  };
+};
+
+export type AdminResourceHistorySummary = {
+  totalTransactions: number;
+  freeClaimsCount: number;
+  paidPurchasesCount: number;
+  totalIncome: number;
+};
+
+export type AdminResourceHistoryResponse = {
+  items: AdminResourceHistoryItem[];
+  summary: AdminResourceHistorySummary;
+  meta: {
+    total: number;
+    page: number;
+    limit: number;
+    totalPages: number;
+  };
+};

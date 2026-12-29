@@ -96,4 +96,52 @@ export const parentResourceUploadEnvelopeSchema = z.object({
   }),
 });
 
+export const parentResourceAdminHistoryItemSchema = z.object({
+  id: z.string(),
+  userId: z.string(),
+  resourceId: z.string(),
+  claimType: z.string(),
+  amountPaid: z.coerce.number(),
+  currency: z.string().default('usd'),
+  stripeSessionId: z.string().nullable().optional(),
+  stripePaymentIntentId: z.string().nullable().optional(),
+  createdAt: z.string().or(z.date().transform((d) => d.toISOString())),
+  user: z.object({
+    id: z.string(),
+    name: z.string(),
+    email: z.string(),
+    profileImage: z.string().nullable().optional(),
+  }),
+  resource: z.object({
+    id: z.string(),
+    title: z.string(),
+    category: z.string(),
+    resourceType: resourceTypeSchema,
+    isFree: z.boolean(),
+    price: z.number().nullable().optional(),
+    coverImageUrl: z.string().nullable().optional(),
+    status: contentStatusSchema,
+  }),
+});
+
+export const parentResourceAdminHistoryEnvelopeSchema = z.object({
+  statusCode: z.number().optional(),
+  message: z.string().optional(),
+  data: z.object({
+    items: z.array(parentResourceAdminHistoryItemSchema),
+    summary: z.object({
+      totalTransactions: z.number().int().nonnegative(),
+      freeClaimsCount: z.number().int().nonnegative(),
+      paidPurchasesCount: z.number().int().nonnegative(),
+      totalIncome: z.number(),
+    }),
+    meta: z.object({
+      total: z.number().int().nonnegative(),
+      page: z.number().int().positive(),
+      limit: z.number().int().positive(),
+      totalPages: z.number().int().positive(),
+    }),
+  }),
+});
+
 export const parentResourceIdSchema = z.string().trim().min(1, 'Resource ID is required.');

@@ -5,11 +5,14 @@ import { browserApi } from '@/services/api/client/browser-client';
 import {
   backendParentResourceEnvelopeSchema,
   backendParentResourcesListEnvelopeSchema,
+  parentResourceAdminHistoryEnvelopeSchema,
   parentResourceAdminSummaryEnvelopeSchema,
   parentResourceIdSchema,
   parentResourceUploadEnvelopeSchema,
 } from '../model/parent-resource.schemas';
 import type {
+  AdminResourceHistoryFilters,
+  AdminResourceHistoryResponse,
   CreateParentResourceInput,
   ParentResource,
   ParentResourcePurchaseRecord,
@@ -119,6 +122,31 @@ export function getAdminParentResourceSummary(): Promise<ParentResourceSummary> 
     const response = await browserApi.get('/parent-resources/admin/summary');
     const envelope = parseResponse(parentResourceAdminSummaryEnvelopeSchema, response.data);
     return envelope.data as ParentResourceSummary;
+  });
+}
+
+export function getAdminParentResourceHistory(
+  filters: AdminResourceHistoryFilters = {}
+): Promise<AdminResourceHistoryResponse> {
+  return handleApiCall(async () => {
+    const params: Record<string, string | number> = {};
+    if (filters.period) params.period = filters.period;
+    if (filters.month) params.month = filters.month;
+    if (filters.year) params.year = filters.year;
+    if (filters.startDate) params.startDate = filters.startDate;
+    if (filters.endDate) params.endDate = filters.endDate;
+    if (filters.access) params.access = filters.access;
+    if (filters.category?.trim()) params.category = filters.category.trim();
+    if (filters.resourceType) params.resourceType = filters.resourceType;
+    if (filters.resourceId?.trim()) params.resourceId = filters.resourceId.trim();
+    if (filters.search?.trim()) params.search = filters.search.trim();
+    if (filters.sortOrder) params.sortOrder = filters.sortOrder;
+    if (filters.page) params.page = filters.page;
+    if (filters.limit) params.limit = filters.limit;
+
+    const response = await browserApi.get('/parent-resources/admin/history', { params });
+    const envelope = parseResponse(parentResourceAdminHistoryEnvelopeSchema, response.data);
+    return envelope.data as AdminResourceHistoryResponse;
   });
 }
 
