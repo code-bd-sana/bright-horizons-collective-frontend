@@ -4,7 +4,10 @@ import { ApiError, toApiError } from '@/services/api/client/api-error';
 import { browserApi } from '@/services/api/client/browser-client';
 import {
   askOtAdminOrdersEnvelopeSchema,
+  askOtAdminPackageEnvelopeSchema,
+  askOtAdminPackagesEnvelopeSchema,
   askOtCheckoutSessionResponseSchema,
+  askOtDeletePackageEnvelopeSchema,
   askOtOrderEnvelopeSchema,
   askOtOrderSubmissionStatusEnvelopeSchema,
   askOtOrdersEnvelopeSchema,
@@ -12,23 +15,28 @@ import {
   askOtPackageCodeSchema,
   askOtSessionStatusResponseSchema,
   askOtUuidSchema,
+  createAskOtPackageInputSchema,
   saveOrPublishAdminReplyInputSchema,
   sendCaregiverFollowUpInputSchema,
   submitAskOtQuestionsInputSchema,
   updateAdminOrderStatusInputSchema,
+  updateAskOtPackageInputSchema,
 } from '../model/ask-an-ot.schemas';
 import type {
   AskOtAdminOrdersFilters,
   AskOtAdminOrdersResponse,
+  AskOtAdminPackage,
   AskOtOrder,
   AskOtOrderSubmissionStatus,
   AskOtPackageCatalogResponse,
   AskOtPackageCode,
   AskOtSessionStatusResponse,
+  CreateAskOtPackageVariables,
   SaveOrPublishAdminReplyVariables,
   SendCaregiverFollowUpVariables,
   SubmitAskOtQuestionsVariables,
   UpdateAdminOrderStatusVariables,
+  UpdateAskOtPackageVariables,
 } from '../model/ask-an-ot.types';
 
 function parseInput<T>(schema: ZodType<T>, value: unknown): T {
@@ -192,6 +200,47 @@ export function updateAdminAskOtOrderStatus(
       status,
     });
     const envelope = parseResponse(askOtOrderEnvelopeSchema, response.data);
+    return envelope.data;
+  });
+}
+
+export function getAdminAskOtPackages(): Promise<AskOtAdminPackage[]> {
+  return handleApiCall(async () => {
+    const response = await browserApi.get('/admin/ask-an-ot/packages');
+    const envelope = parseResponse(askOtAdminPackagesEnvelopeSchema, response.data);
+    return envelope.data;
+  });
+}
+
+export function createAdminAskOtPackage(
+  variables: CreateAskOtPackageVariables
+): Promise<AskOtAdminPackage> {
+  const payload = parseInput(createAskOtPackageInputSchema, variables);
+  return handleApiCall(async () => {
+    const response = await browserApi.post('/admin/ask-an-ot/packages', payload);
+    const envelope = parseResponse(askOtAdminPackageEnvelopeSchema, response.data);
+    return envelope.data;
+  });
+}
+
+export function updateAdminAskOtPackage(
+  variables: UpdateAskOtPackageVariables
+): Promise<AskOtAdminPackage> {
+  const { packageId, ...payload } = parseInput(updateAskOtPackageInputSchema, variables);
+  return handleApiCall(async () => {
+    const response = await browserApi.patch(`/admin/ask-an-ot/packages/${packageId}`, payload);
+    const envelope = parseResponse(askOtAdminPackageEnvelopeSchema, response.data);
+    return envelope.data;
+  });
+}
+
+export function deleteAdminAskOtPackage(
+  packageId: string
+): Promise<{ deleted: boolean; id: string }> {
+  const validId = parseInput(askOtUuidSchema, packageId);
+  return handleApiCall(async () => {
+    const response = await browserApi.delete(`/admin/ask-an-ot/packages/${validId}`);
+    const envelope = parseResponse(askOtDeletePackageEnvelopeSchema, response.data);
     return envelope.data;
   });
 }

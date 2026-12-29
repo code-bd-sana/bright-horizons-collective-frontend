@@ -11,6 +11,7 @@ import {
   MessageSquareMore,
   ReceiptText,
   Search,
+  Settings2,
   Stethoscope,
 } from 'lucide-react';
 import Link from 'next/link';
@@ -24,6 +25,7 @@ import {
   type AskOtOrderStatus,
   type AskOtPackageCode,
   useAdminAskOtOrders,
+  useAdminAskOtPackages,
 } from '@/features/ask-an-ot';
 
 function FilterDropdown({
@@ -119,6 +121,27 @@ export function AskAnOtInboxPage() {
     search: searchQuery.trim() || undefined,
     limit: 50,
   });
+  const packagesQuery = useAdminAskOtPackages();
+
+  const packageFilterOptions = useMemo(() => {
+    const items = packagesQuery.data ?? [];
+    if (items.length === 0) {
+      return [
+        { label: 'All Packages', value: 'ALL' },
+        { label: 'First 2 questions ($1.99)', value: 'INTRO_2' },
+        { label: '1 question ($4.99)', value: 'SINGLE_1' },
+        { label: '3 questions ($9.99)', value: 'BUNDLE_3' },
+        { label: '5 questions ($14.99)', value: 'BUNDLE_5' },
+      ];
+    }
+    return [
+      { label: 'All Packages', value: 'ALL' },
+      ...items.map((pkg) => ({
+        label: `${pkg.title} ($${Number(pkg.priceUsd).toFixed(2)})`,
+        value: pkg.code,
+      })),
+    ];
+  }, [packagesQuery.data]);
 
   const orders = useMemo(() => ordersQuery.data?.items ?? [], [ordersQuery.data?.items]);
   const statusCounts = ordersQuery.data?.statusCounts;
@@ -151,6 +174,14 @@ export function AskAnOtInboxPage() {
             and relevant website content.
           </p>
         </div>
+
+        <Link
+          href="/dashboard/admin/ask-an-ot/manage-packages"
+          className="inline-flex h-11 shrink-0 items-center justify-center gap-2 rounded-full bg-[#2F7D7E] px-5 font-nunito text-sm font-semibold text-white shadow-sm transition-colors hover:bg-[#174A4D]"
+        >
+          <Settings2 className="size-4" />
+          <span>Manage Question Packages</span>
+        </Link>
       </header>
 
       {/* Summary Cards */}
@@ -222,13 +253,7 @@ export function AskAnOtInboxPage() {
             label="All Packages"
             value={packageFilter}
             onChange={setPackageFilter}
-            options={[
-              { label: 'All Packages', value: 'ALL' },
-              { label: 'First 2 questions ($1.99)', value: 'INTRO_2' },
-              { label: '1 question ($4.99)', value: 'SINGLE_1' },
-              { label: '3 questions ($9.99)', value: 'BUNDLE_3' },
-              { label: '5 questions ($14.99)', value: 'BUNDLE_5' },
-            ]}
+            options={packageFilterOptions}
           />
         </div>
       </div>

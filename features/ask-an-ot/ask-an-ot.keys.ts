@@ -11,6 +11,7 @@ export const askAnOtKeys = {
   adminOrders: () => [...askAnOtKeys.all, 'admin-orders'] as const,
   adminOrdersList: (filters: AskOtAdminOrdersFilters = {}) =>
     [...askAnOtKeys.adminOrders(), filters] as const,
+  adminPackages: () => [...askAnOtKeys.all, 'admin-packages'] as const,
   adminOrderDetails: () => [...askAnOtKeys.all, 'admin-order-detail'] as const,
   adminOrderDetail: (orderId: string) => [...askAnOtKeys.adminOrderDetails(), orderId] as const,
 };

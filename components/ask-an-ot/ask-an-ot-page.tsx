@@ -9,7 +9,6 @@ import { toast } from 'sonner';
 
 import {
   QUESTION_PACKAGES,
-  type AskOtPackageCode,
   type FlowStep,
   type QuestionPackage,
 } from '@/components/ask-an-ot/ask-an-ot-data';
@@ -30,12 +29,10 @@ import {
 import { useSession } from '@/services/api/auth/auth.queries';
 import { ApiError } from '@/services/api/client/api-error';
 
-const CODE_TO_UI_ID: Record<AskOtPackageCode, string> = {
-  INTRO_2: 'intro-2',
-  SINGLE_1: 'single-1',
-  BUNDLE_3: 'bundle-3',
-  BUNDLE_5: 'bundle-5',
-};
+const getDefaultQuestionHighlights = (count: number) =>
+  count === 1
+    ? ['Focused guidance for one specific concern']
+    : [`Ask up to ${count} child development questions`];
 
 export function AskAnOtPage() {
   const router = useRouter();
@@ -83,24 +80,26 @@ export function AskAnOtPage() {
   });
 
   const packages = useMemo<QuestionPackage[]>(() => {
-    if (!catalogQuery.data?.packages?.length) return QUESTION_PACKAGES;
-    return catalogQuery.data.packages.map((pkg) => ({
-      id: CODE_TO_UI_ID[pkg.code] ?? pkg.code.toLowerCase(),
-      code: pkg.code,
-      title: pkg.title,
-      subtitle: pkg.subtitle,
-      questionCount: pkg.questionCount,
-      price: Number(pkg.priceUsd),
-      perQuestionText: pkg.perQuestionText,
-      badge: pkg.badge ?? undefined,
-      badgeTone: pkg.badgeTone ?? undefined,
-      introOnlyOncePerCustomer: pkg.introOnlyOncePerCustomer,
-      eligible: pkg.eligible,
-      highlights: pkg.highlights,
-    }));
-  }, [catalogQuery.data]);
+    if (catalogQuery.isSuccess) {
+      return catalogQuery.data.packages.map((pkg) => ({
+        id: pkg.code,
+        code: pkg.code,
+        title: pkg.title,
+        subtitle: pkg.subtitle,
+        questionCount: pkg.questionCount,
+        price: Number(pkg.priceUsd),
+        perQuestionText: pkg.perQuestionText,
+        badge: pkg.badge ?? undefined,
+        badgeTone: pkg.badgeTone ?? undefined,
+        introOnlyOncePerCustomer: pkg.introOnlyOncePerCustomer,
+        eligible: pkg.eligible,
+        highlights: pkg.highlights,
+      }));
+    }
+    return QUESTION_PACKAGES;
+  }, [catalogQuery.data, catalogQuery.isSuccess]);
 
-  const [selectedId, setSelectedId] = useState<string>(QUESTION_PACKAGES[0].id);
+  const [selectedId, setSelectedId] = useState<string>(QUESTION_PACKAGES[0].code);
   const [submittedOrder, setSubmittedOrder] = useState<AskOtOrder | null>(null);
 
   const [caregiverFirstNameInput, setCaregiverFirstNameInput] = useState<string | null>(null);
@@ -112,6 +111,7 @@ export function AskAnOtPage() {
   const [agreedToTerms, setAgreedToTerms] = useState(false);
 
   const selectedPackage = useMemo(() => {
+    if (packages.length === 0) return undefined;
     const matched = packages.find((pkg) => pkg.id === selectedId);
     if (matched && matched.eligible !== false) return matched;
     return packages.find((pkg) => pkg.eligible !== false) ?? packages[0];
@@ -127,22 +127,23 @@ export function AskAnOtPage() {
 
   const activePackage = useMemo<QuestionPackage>(() => {
     const orderSource = resolvedSubmittedOrder ?? activeOrder;
-    if (!orderSource) return selectedPackage;
+    if (orderSource) {
+      const matched = packages.find((p) => p.code === orderSource.packageCode);
+      if (matched) return matched;
 
-    const matched = packages.find((p) => p.code === orderSource.packageCode);
-    if (matched) return matched;
-
-    return {
-      id: orderSource.packageCode.toLowerCase(),
-      code: orderSource.packageCode,
-      title: orderSource.packageTitle,
-      subtitle: 'Question package',
-      questionCount: orderSource.purchasedQuestionsCount,
-      price: Number(orderSource.amountPaid),
-      perQuestionText: '',
-      highlights: [],
-      eligible: true,
-    };
+      return {
+        id: orderSource.packageCode,
+        code: orderSource.packageCode,
+        title: orderSource.packageTitle,
+        subtitle: 'Question package',
+        questionCount: orderSource.purchasedQuestionsCount,
+        price: Number(orderSource.amountPaid),
+        perQuestionText: '',
+        highlights: getDefaultQuestionHighlights(orderSource.purchasedQuestionsCount),
+        eligible: true,
+      };
+    }
+    return selectedPackage ?? QUESTION_PACKAGES[0];
   }, [activeOrder, packages, resolvedSubmittedOrder, selectedPackage]);
 
   const defaultFirstName = '';
@@ -153,7 +154,7 @@ export function AskAnOtPage() {
 
   const activeOrderKey = activeOrder?.id ?? 'default';
   const expectedQuestionCount =
-    activeOrder?.purchasedQuestionsCount ?? selectedPackage.questionCount;
+    activeOrder?.purchasedQuestionsCount ?? selectedPackage?.questionCount ?? 1;
   const questions = useMemo(() => {
     const saved = questionsByOrder[activeOrderKey];
     if (saved && saved.length === expectedQuestionCount) {
@@ -167,6 +168,10 @@ export function AskAnOtPage() {
   };
 
   const handleBuyNow = async () => {
+    if (!selectedPackage) {
+      toast.error('Please select an available question package.');
+      return;
+    }
     if (!isAuthenticated) {
       toast.info('Please sign in or create an account to purchase an Ask an OT package.');
       router.push(`/login?redirect=${encodeURIComponent('/ask-an-ot')}`);
@@ -383,15 +388,32 @@ export function AskAnOtPage() {
             </div>
           ) : (
             <>
-              {flowStep === 'select' && (
-                <QuestionPackageSelector
-                  packages={packages}
-                  selectedPackage={selectedPackage}
-                  isSubmitting={createCheckoutMutation.isPending}
-                  onSelectPackage={setSelectedId}
-                  onBuyNow={handleBuyNow}
-                />
-              )}
+              {flowStep === 'select' &&
+                (catalogQuery.isLoading ? (
+                  <div className="mx-auto flex max-w-xl flex-col items-center justify-center rounded-3xl border border-[#E8EBE8] bg-white px-6 py-14 text-center shadow-xs">
+                    <Loader2 className="size-8 animate-spin text-[#2F7D7E]" />
+                    <p className="mt-4 font-nunito text-lg font-bold text-[#263238]">
+                      Loading question packages...
+                    </p>
+                  </div>
+                ) : selectedPackage ? (
+                  <QuestionPackageSelector
+                    packages={packages}
+                    selectedPackage={selectedPackage}
+                    isSubmitting={createCheckoutMutation.isPending}
+                    onSelectPackage={setSelectedId}
+                    onBuyNow={handleBuyNow}
+                  />
+                ) : (
+                  <div className="mx-auto max-w-xl rounded-3xl border border-dashed border-[#ACCBCB] bg-white px-6 py-14 text-center">
+                    <h3 className="font-nunito text-lg font-bold text-[#263238]">
+                      No question packages currently available
+                    </h3>
+                    <p className="mt-1.5 font-manrope text-sm text-[#607077]">
+                      Please check back soon or reach out via our contact page for assistance.
+                    </p>
+                  </div>
+                ))}
 
               {flowStep === 'submit' && (
                 <QuestionSubmissionForm
