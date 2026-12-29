@@ -46,10 +46,13 @@ const MONTHS = [
 const RESOURCE_TYPE_OPTIONS: Array<{ value: '' | ResourceType; label: string }> = [
   { value: '', label: 'All Types' },
   { value: 'ARTICLE', label: 'Article' },
-  { value: 'GUIDE', label: 'Guide' },
-  { value: 'PRINTABLE', label: 'Printable' },
+  { value: 'WORKSHEET', label: 'Worksheet' },
   { value: 'CHECKLIST', label: 'Checklist' },
-  { value: 'PDF', label: 'PDF' },
+  { value: 'PRINTABLE', label: 'Printable' },
+  { value: 'GUIDE', label: 'Guide' },
+  { value: 'TOOLKIT', label: 'Toolkit' },
+  { value: 'BUNDLE', label: 'Bundle' },
+  { value: 'PDF', label: 'PDF (Legacy)' },
 ];
 
 function formatDateTime(value: string): string {

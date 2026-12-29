@@ -6,6 +6,7 @@ import {
   BookOpen,
   Copy,
   Download,
+  Eye,
   FileText,
   Pencil,
   RotateCcw,
@@ -171,8 +172,15 @@ export function ResourceDetailsPage({ resource }: ResourceDetailsPageProps) {
     }
   };
 
+  const resourceCategories = currentResource.categories?.length
+    ? currentResource.categories
+    : currentResource.category
+      ? [currentResource.category]
+      : [];
+  const previewFiles = currentResource.previews ?? [];
+
   const detailCards = [
-    { label: 'Category', value: currentResource.category || '—' },
+    { label: 'Category', value: resourceCategories.length ? resourceCategories.join(', ') : '—' },
     {
       label: 'Type',
       value:
@@ -230,11 +238,14 @@ export function ResourceDetailsPage({ resource }: ResourceDetailsPageProps) {
                   {BACKEND_TO_UI_RESOURCE_TYPE[currentResource.resourceType] ||
                     currentResource.resourceType}
                 </span>
-                {currentResource.category && (
-                  <span className="rounded-full bg-[#f4f8f6] px-2.5 py-0.5 font-manrope text-xs font-semibold leading-4 text-[#607d8b]">
-                    {currentResource.category}
+                {resourceCategories.map((cat) => (
+                  <span
+                    key={cat}
+                    className="rounded-full bg-[#f4f8f6] px-2.5 py-0.5 font-manrope text-xs font-semibold leading-4 text-[#607d8b]"
+                  >
+                    {cat}
                   </span>
-                )}
+                ))}
               </div>
               <h1 className="pt-3 font-nunito text-[22px] font-bold leading-8.25 text-[#263238]">
                 {currentResource.title}
@@ -360,6 +371,44 @@ export function ResourceDetailsPage({ resource }: ResourceDetailsPageProps) {
           </p>
         )}
       </article>
+
+      {previewFiles.length > 0 && (
+        <article className="rounded-2xl border border-[#e7eceb] bg-white p-4 shadow-[0_4px_6px_rgba(0,0,0,0.06)] sm:p-5 2xl:p-6.25">
+          <h2 className="font-nunito text-lg font-bold leading-6.75">
+            Public Previews ({previewFiles.length})
+          </h2>
+          <div className="mt-4 divide-y divide-[#e7eceb]">
+            {previewFiles.map((file, idx) => (
+              <div
+                key={idx}
+                className="flex items-center justify-between py-3 first:pt-0 last:pb-0"
+              >
+                <div className="flex min-w-0 items-center gap-3">
+                  <span className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-[#fef3c7] text-[#92400e]">
+                    <Eye aria-hidden="true" size={18} strokeWidth={1.7} />
+                  </span>
+                  <div className="min-w-0">
+                    <p className="truncate font-manrope text-sm font-semibold text-[#263238]">
+                      {file.name}
+                    </p>
+                    <p className="font-manrope text-xs text-[#607d8b]">
+                      {formatFileSize(file.size)}
+                    </p>
+                  </div>
+                </div>
+                <a
+                  href={file.url}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex shrink-0 items-center gap-1.5 rounded-[10px] border border-[#e7eceb] px-3 py-1.5 font-manrope text-xs font-semibold text-[#2f7d7e] transition-colors hover:bg-[#edf6f2]"
+                >
+                  Open Preview
+                </a>
+              </div>
+            ))}
+          </div>
+        </article>
+      )}
 
       {(currentResource.seoTitle || currentResource.seoDescription) && (
         <article className="rounded-2xl border border-[#e7eceb] bg-white p-4 shadow-[0_4px_6px_rgba(0,0,0,0.06)] sm:p-5 2xl:p-6.25">

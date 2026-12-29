@@ -79,7 +79,13 @@ export function ParentResourcesPage() {
   const meta = resourcesResponse?.meta;
 
   const availableCategories = useMemo(() => {
-    return Array.from(new Set(resources.map((r) => r.category).filter(Boolean)));
+    return Array.from(
+      new Set(
+        resources
+          .flatMap((r) => (r.categories?.length ? r.categories : r.category ? [r.category] : []))
+          .filter(Boolean)
+      )
+    );
   }, [resources]);
 
   const updateFilter = (filter: FilterName, value: string) => {

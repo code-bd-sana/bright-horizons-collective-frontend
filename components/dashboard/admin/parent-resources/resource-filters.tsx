@@ -29,7 +29,7 @@ const baseFilterOptions: Record<FilterName, { label: string; values: string[] }>
   },
   type: {
     label: 'Type',
-    values: ['Article', 'Guide', 'PDF', 'Printable', 'Checklist'],
+    values: ['Article', 'Worksheet', 'Checklist', 'Printable', 'Guide', 'Toolkit', 'Bundle'],
   },
   pricing: {
     label: 'Pricing',

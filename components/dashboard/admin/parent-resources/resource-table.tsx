@@ -193,7 +193,9 @@ export function ResourceTable({
                     <p>
                       Category{' '}
                       <span className="mt-1 block font-medium text-[#263238]">
-                        {resource.category || 'General'}
+                        {resource.categories?.length
+                          ? resource.categories.join(', ')
+                          : resource.category || 'General'}
                       </span>
                     </p>
                     <p>
@@ -299,8 +301,18 @@ export function ResourceTable({
                       </div>
 
                       {/* Category */}
-                      <div role="cell" className="truncate pr-3 text-sm text-[#263238]">
-                        {resource.category || 'General'}
+                      <div
+                        role="cell"
+                        title={
+                          resource.categories?.length
+                            ? resource.categories.join(', ')
+                            : resource.category || 'General'
+                        }
+                        className="truncate pr-3 text-sm text-[#263238]"
+                      >
+                        {resource.categories?.length
+                          ? resource.categories.join(', ')
+                          : resource.category || 'General'}
                       </div>
 
                       {/* Type */}
