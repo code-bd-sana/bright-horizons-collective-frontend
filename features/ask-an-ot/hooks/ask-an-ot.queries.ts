@@ -5,6 +5,7 @@ import { useQuery } from '@tanstack/react-query';
 import {
   getAdminAskOtOrder,
   getAdminAskOtOrders,
+  getAdminAskOtPackages,
   getAskOtPackages,
   getMyAskOtOrder,
   getMyAskOtOrderSubmissionStatus,
@@ -70,5 +71,13 @@ export function useAdminAskOtOrder(
     queryKey: askAnOtKeys.adminOrderDetail(orderId ?? ''),
     queryFn: () => getAdminAskOtOrder(orderId!),
     enabled: Boolean(orderId) && (options?.enabled ?? true),
+  });
+}
+
+export function useAdminAskOtPackages(options?: { enabled?: boolean }) {
+  return useQuery({
+    queryKey: askAnOtKeys.adminPackages(),
+    queryFn: getAdminAskOtPackages,
+    enabled: options?.enabled ?? true,
   });
 }

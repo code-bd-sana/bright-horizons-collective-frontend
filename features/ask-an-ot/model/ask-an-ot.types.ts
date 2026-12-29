@@ -1,4 +1,4 @@
-export type AskOtPackageCode = 'INTRO_2' | 'SINGLE_1' | 'BUNDLE_3' | 'BUNDLE_5';
+export type AskOtPackageCode = string;
 
 export type AskOtOrderStatus =
   'AWAITING_PAYMENT' | 'AWAITING_SUBMISSION' | 'PENDING_REPLY' | 'IN_REVIEW' | 'REPLIED' | 'CLOSED';
@@ -10,6 +10,7 @@ export type AskOtSenderRole = 'ADMIN' | 'USER';
 export type AskOtRecommendationType = 'PARENT_RESOURCE' | 'FREE_ACTIVITY' | 'TOY_SPOTLIGHT';
 
 export type AskOtCatalogPackage = {
+  id?: string;
   code: AskOtPackageCode;
   title: string;
   subtitle: string;
@@ -21,7 +22,57 @@ export type AskOtCatalogPackage = {
   badgeTone?: 'intro' | 'popular' | null;
   introOnlyOncePerCustomer: boolean;
   highlights: string[];
+  sortOrder?: number;
+  isActive?: boolean;
   eligible: boolean;
+};
+
+export type AskOtAdminPackage = {
+  id: string;
+  code: string;
+  title: string;
+  subtitle: string;
+  questionCount: number;
+  priceUsd: number;
+  unitAmountCents: number;
+  perQuestionText: string;
+  badge?: string | null;
+  badgeTone?: 'intro' | 'popular' | null;
+  introOnlyOncePerCustomer: boolean;
+  highlights: string[];
+  sortOrder: number;
+  isActive: boolean;
+  orderCount: number;
+};
+
+export type CreateAskOtPackageVariables = {
+  code?: string;
+  title: string;
+  subtitle: string;
+  questionCount: number;
+  priceUsd: number;
+  perQuestionText?: string;
+  badge?: string | null;
+  badgeTone?: 'intro' | 'popular' | null;
+  introOnlyOncePerCustomer?: boolean;
+  highlights?: string[];
+  sortOrder?: number;
+  isActive?: boolean;
+};
+
+export type UpdateAskOtPackageVariables = {
+  packageId: string;
+  title?: string;
+  subtitle?: string;
+  questionCount?: number;
+  priceUsd?: number;
+  perQuestionText?: string | null;
+  badge?: string | null;
+  badgeTone?: 'intro' | 'popular' | null;
+  introOnlyOncePerCustomer?: boolean;
+  highlights?: string[];
+  sortOrder?: number;
+  isActive?: boolean;
 };
 
 export type AskOtPackageCatalogResponse = {

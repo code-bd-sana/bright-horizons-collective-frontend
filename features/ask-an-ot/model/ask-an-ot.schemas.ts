@@ -2,7 +2,7 @@ import { z } from 'zod';
 
 export const askOtUuidSchema = z.string().uuid('Invalid identifier.');
 
-export const askOtPackageCodeSchema = z.enum(['INTRO_2', 'SINGLE_1', 'BUNDLE_3', 'BUNDLE_5']);
+export const askOtPackageCodeSchema = z.string().min(1, 'Package code is required.');
 
 export const askOtOrderStatusSchema = z.enum([
   'AWAITING_PAYMENT',
@@ -24,6 +24,7 @@ export const askOtRecommendationTypeSchema = z.enum([
 ]);
 
 export const askOtCatalogPackageSchema = z.object({
+  id: z.string().optional(),
   code: askOtPackageCodeSchema,
   title: z.string(),
   subtitle: z.string(),
@@ -35,7 +36,42 @@ export const askOtCatalogPackageSchema = z.object({
   badgeTone: z.enum(['intro', 'popular']).nullable().optional(),
   introOnlyOncePerCustomer: z.boolean(),
   highlights: z.array(z.string()),
+  sortOrder: z.number().int().optional(),
+  isActive: z.boolean().optional(),
   eligible: z.boolean(),
+});
+
+export const askOtAdminPackageSchema = z.object({
+  id: z.string(),
+  code: z.string(),
+  title: z.string(),
+  subtitle: z.string(),
+  questionCount: z.number().int().positive(),
+  priceUsd: z.number(),
+  unitAmountCents: z.number().int().nonnegative(),
+  perQuestionText: z.string(),
+  badge: z.string().nullable().optional(),
+  badgeTone: z.enum(['intro', 'popular']).nullable().optional(),
+  introOnlyOncePerCustomer: z.boolean(),
+  highlights: z.array(z.string()),
+  sortOrder: z.number().int(),
+  isActive: z.boolean(),
+  orderCount: z.number().int().nonnegative().default(0),
+});
+
+export const askOtAdminPackagesEnvelopeSchema = z.object({
+  data: z.array(askOtAdminPackageSchema),
+});
+
+export const askOtAdminPackageEnvelopeSchema = z.object({
+  data: askOtAdminPackageSchema,
+});
+
+export const askOtDeletePackageEnvelopeSchema = z.object({
+  data: z.object({
+    deleted: z.boolean(),
+    id: z.string(),
+  }),
 });
 
 export const askOtPackageCatalogEnvelopeSchema = z.object({
@@ -231,4 +267,43 @@ export const saveOrPublishAdminReplyInputSchema = z
 export const updateAdminOrderStatusInputSchema = z.object({
   orderId: askOtUuidSchema,
   status: askOtManualStatusSchema,
+});
+
+export const createAskOtPackageInputSchema = z.object({
+  code: z
+    .string()
+    .trim()
+    .regex(/^[A-Za-z0-9_-]+$/, 'Code may only include letters, numbers, hyphens, and underscores.')
+    .max(60)
+    .optional(),
+  title: z.string().trim().min(1, 'Package title is required.').max(120),
+  subtitle: z.string().trim().min(1, 'Package subtitle is required.').max(240),
+  questionCount: z.number().int().min(1).max(20),
+  priceUsd: z.number().min(0.5, 'Price must be at least $0.50 for Stripe checkout.').max(9999),
+  perQuestionText: z.string().trim().max(80).optional(),
+  badge: z.string().trim().max(60).nullable().optional(),
+  badgeTone: z.enum(['intro', 'popular']).nullable().optional(),
+  introOnlyOncePerCustomer: z.boolean().optional(),
+  highlights: z.array(z.string().trim().max(200)).max(8).optional(),
+  sortOrder: z.number().int().min(0).max(1000).optional(),
+  isActive: z.boolean().optional(),
+});
+
+export const updateAskOtPackageInputSchema = z.object({
+  packageId: askOtUuidSchema,
+  title: z.string().trim().min(1, 'Package title cannot be empty.').max(120).optional(),
+  subtitle: z.string().trim().min(1, 'Package subtitle cannot be empty.').max(240).optional(),
+  questionCount: z.number().int().min(1).max(20).optional(),
+  priceUsd: z
+    .number()
+    .min(0.5, 'Price must be at least $0.50 for Stripe checkout.')
+    .max(9999)
+    .optional(),
+  perQuestionText: z.string().trim().max(80).nullable().optional(),
+  badge: z.string().trim().max(60).nullable().optional(),
+  badgeTone: z.enum(['intro', 'popular']).nullable().optional(),
+  introOnlyOncePerCustomer: z.boolean().optional(),
+  highlights: z.array(z.string().trim().max(200)).max(8).optional(),
+  sortOrder: z.number().int().min(0).max(1000).optional(),
+  isActive: z.boolean().optional(),
 });
