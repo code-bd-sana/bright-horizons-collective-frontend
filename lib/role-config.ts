@@ -38,12 +38,12 @@ export const roleConfigs: Record<AuthRole, RoleConfig> = {
         icon: '/Home/figma-dashboard-nav-dashboard.svg',
         match: 'exact',
       },
-      {
-        name: 'Weekly Plans',
-        href: '/dashboard/weekly-plans',
-        icon: '/Home/figma-dashboard-nav-weekly.svg',
-        match: 'prefix',
-      },
+      // {
+      //   name: 'Weekly Plans',
+      //   href: '/dashboard/weekly-plans',
+      //   icon: '/Home/figma-dashboard-nav-weekly.svg',
+      //   match: 'prefix',
+      // },
       {
         name: 'Explore',
         href: '/dashboard/explore',
@@ -123,12 +123,12 @@ export const roleConfigs: Record<AuthRole, RoleConfig> = {
         icon: '/Home/figma-admin-sidebar-activities.svg',
         match: 'prefix',
       },
-      {
-        name: 'Weekly Plans',
-        href: '/dashboard/admin/weekly-plans',
-        icon: '/Home/figma-admin-sidebar-weekly.svg',
-        match: 'prefix',
-      },
+      // {
+      //   name: 'Weekly Plans',
+      //   href: '/dashboard/admin/weekly-plans',
+      //   icon: '/Home/figma-admin-sidebar-weekly.svg',
+      //   match: 'prefix',
+      // },
       {
         name: 'Families',
         href: '/dashboard/admin/families',
