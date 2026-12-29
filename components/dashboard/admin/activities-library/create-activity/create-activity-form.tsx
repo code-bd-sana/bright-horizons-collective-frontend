@@ -8,7 +8,6 @@ import {
   FileText,
   Gift,
   ImageUp,
-  Loader2,
   Plus,
   ShieldCheck,
   X,
@@ -32,6 +31,7 @@ import type {
 } from '@/features/activities/model/activity.types';
 import { ActivityFormSection } from './activity-form-section';
 import { ActivityFormSelect } from './activity-form-select';
+import { ScheduleActionBar } from '@/components/dashboard/admin/scheduling/schedule-action-controls';
 
 const MAX_IMAGE_SIZE = 5 * 1024 * 1024;
 const ALWAYS_FREE_ACCESS = ['LITTLE_STEPS', 'GROW_TOGETHER', 'PERSONALIZED_PATHWAYS'];
@@ -357,9 +357,9 @@ export function CreateActivityForm({
   const router = useRouter();
   const isEditMode = Boolean(activity && !isDuplicate);
 
-  const [submitStatus, setSubmitStatus] = useState<'DRAFT' | 'PUBLISHED'>(
-    activity?.status === 'DRAFT' ? 'DRAFT' : 'PUBLISHED'
-  );
+  const [activeAction, setActiveAction] = useState<
+    'draft' | 'schedule' | 'publish' | 'cancel-schedule' | null
+  >(null);
   const [selectedImage, setSelectedImage] = useState<File | null>(null);
   const [imagePreview, setImagePreview] = useState<string | null>(
     activity?.featuredImageUrl ?? null
@@ -447,8 +447,12 @@ export function CreateActivityForm({
 
   const handleFormSubmit = async (
     values: ActivityFormValues,
-    targetStatus: 'DRAFT' | 'PUBLISHED' = 'PUBLISHED'
+    targetStatus: 'DRAFT' | 'SCHEDULED' | 'PUBLISHED' = 'PUBLISHED',
+    scheduledIso?: string | null
   ) => {
+    setActiveAction(
+      targetStatus === 'DRAFT' ? 'draft' : targetStatus === 'SCHEDULED' ? 'schedule' : 'publish'
+    );
     try {
       let featuredImageUrl: string | undefined = existingImageUrl ?? undefined;
 
@@ -492,6 +496,7 @@ export function CreateActivityForm({
         safetyNotes: values.safetyNotes?.trim() || '',
         accessLevel: ALWAYS_FREE_ACCESS,
         status: targetStatus,
+        scheduledPublishAt: targetStatus === 'SCHEDULED' ? (scheduledIso ?? null) : null,
       };
 
       if (isEditMode && activity) {
@@ -503,7 +508,9 @@ export function CreateActivityForm({
         toast.success(
           targetStatus === 'PUBLISHED'
             ? `Activity “${values.title}” updated and published!`
-            : `Activity “${values.title}” updated as draft!`
+            : targetStatus === 'SCHEDULED'
+              ? `Activity “${values.title}” scheduled for publication!`
+              : `Activity “${values.title}” updated as draft!`
         );
       } else {
         await createActivityMutation.mutateAsync(payload);
@@ -511,7 +518,9 @@ export function CreateActivityForm({
         toast.success(
           targetStatus === 'PUBLISHED'
             ? `Activity “${values.title}” has been published!`
-            : `Activity “${values.title}” saved as draft!`
+            : targetStatus === 'SCHEDULED'
+              ? `Activity “${values.title}” has been scheduled!`
+              : `Activity “${values.title}” saved as draft!`
         );
       }
 
@@ -519,12 +528,33 @@ export function CreateActivityForm({
     } catch (error) {
       const err = error as Error;
       toast.error(err.message || 'Failed to save activity. Please try again.');
+    } finally {
+      setActiveAction(null);
     }
   };
 
-  const submitWithStatus = (targetStatus: 'DRAFT' | 'PUBLISHED') => {
-    setSubmitStatus(targetStatus);
-    void handleSubmit((values) => handleFormSubmit(values, targetStatus))();
+  const submitWithStatus = (
+    targetStatus: 'DRAFT' | 'SCHEDULED' | 'PUBLISHED',
+    scheduledIso?: string
+  ) => {
+    void handleSubmit((values) => handleFormSubmit(values, targetStatus, scheduledIso))();
+  };
+
+  const handleCancelSchedule = async () => {
+    if (!isEditMode || !activity) return;
+    setActiveAction('cancel-schedule');
+    try {
+      await updateActivityMutation.mutateAsync({
+        id: activity.id,
+        input: { status: 'DRAFT', scheduledPublishAt: null },
+      });
+      toast.success('Schedule cancelled and activity moved back to Draft.');
+      router.push('/dashboard/admin/activities-library');
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : 'Failed to cancel schedule.');
+    } finally {
+      setActiveAction(null);
+    }
   };
 
   const parsedPreviewSteps = showInstructionsPreview
@@ -533,7 +563,7 @@ export function CreateActivityForm({
 
   return (
     <form
-      onSubmit={handleSubmit((values) => handleFormSubmit(values, submitStatus))}
+      onSubmit={handleSubmit((values) => handleFormSubmit(values, 'PUBLISHED'))}
       className="min-w-0 space-y-5"
     >
       {/* Always Free & Auto Publication Notice */}
@@ -943,28 +973,18 @@ export function CreateActivityForm({
         </div>
       </ActivityFormSection>
 
-      <footer className="flex flex-col gap-3 rounded-[18px] border border-[#e3e9e8] bg-white px-4 py-4 shadow-[0_5px_10px_rgba(38,50,56,0.055)] sm:flex-row sm:items-center sm:justify-end sm:px-5">
-        <button
-          type="button"
-          disabled={isSubmitting}
-          onClick={() => submitWithStatus('DRAFT')}
-          className="inline-flex h-10 w-full cursor-pointer items-center justify-center gap-2 rounded-xl border border-[#2f8b8f] px-4 font-nunito text-sm font-bold text-[#278488] hover:bg-[#f4fafa] disabled:opacity-50 sm:w-auto"
-        >
-          {isSubmitting && submitStatus === 'DRAFT' && <Loader2 className="size-4 animate-spin" />}
-          Save as Draft
-        </button>
-        <button
-          type="button"
-          disabled={isSubmitting}
-          onClick={() => submitWithStatus('PUBLISHED')}
-          className="inline-flex h-10 w-full cursor-pointer items-center justify-center gap-2 rounded-xl bg-[#2f7d7e] px-5 font-nunito text-sm font-bold text-white shadow-[inset_0_-2px_0_rgba(0,0,0,0.08)] hover:bg-[#276d6e] disabled:opacity-50 sm:w-auto"
-        >
-          {isSubmitting && submitStatus === 'PUBLISHED' && (
-            <Loader2 className="size-4 animate-spin" />
-          )}
-          {isEditMode ? 'Save Changes' : 'Publish'}
-        </button>
-      </footer>
+      <ScheduleActionBar
+        backHref="/dashboard/admin/activities-library"
+        currentStatus={isDuplicate ? 'DRAFT' : activity?.status}
+        currentScheduledAt={isDuplicate ? null : activity?.scheduledPublishAt}
+        isEditMode={isEditMode}
+        isBusy={isSubmitting}
+        activeAction={activeAction}
+        onSaveDraft={() => submitWithStatus('DRAFT')}
+        onSchedule={(scheduledIso) => submitWithStatus('SCHEDULED', scheduledIso)}
+        onCancelSchedule={isEditMode ? () => void handleCancelSchedule() : undefined}
+        onPublishNow={() => submitWithStatus('PUBLISHED')}
+      />
     </form>
   );
 }

@@ -1,6 +1,6 @@
 'use client';
 
-import { Activity, Archive, BadgeCheck, FileText } from 'lucide-react';
+import { Activity, Archive, BadgeCheck, CalendarClock, FileText } from 'lucide-react';
 import type { ActivitySummary } from '@/features/activities/model/activity.types';
 
 export function ActivitySummaryCards({
@@ -24,6 +24,12 @@ export function ActivitySummaryCards({
       tone: 'border-[#dcfce7] bg-[#f0fdf4] text-[#34a853]',
     },
     {
+      label: 'Scheduled',
+      value: summary !== undefined ? summary.scheduled : '—',
+      icon: CalendarClock,
+      tone: 'border-[#c7d2fe] bg-[#eef2ff] text-[#3730a3]',
+    },
+    {
       label: 'Draft',
       value: summary !== undefined ? summary.draft : '—',
       icon: FileText,
@@ -39,7 +45,7 @@ export function ActivitySummaryCards({
 
   return (
     <section
-      className="grid min-w-0 grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4 2xl:grid-cols-4 2xl:gap-6"
+      className="grid min-w-0 grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-5 2xl:grid-cols-5 2xl:gap-6"
       aria-label="Activity library summary"
     >
       {cards.map(({ label, value, icon: Icon, tone }) => (

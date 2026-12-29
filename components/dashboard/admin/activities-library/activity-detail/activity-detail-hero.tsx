@@ -1,4 +1,5 @@
 import Image from 'next/image';
+import { formatScheduledDateTime } from '@/components/dashboard/admin/scheduling/schedule-utils';
 import type { Activity } from '@/features/activities/model/activity.types';
 
 function formatAgeRange(minMonths: number, maxMonths: number): string {
@@ -32,6 +33,7 @@ export function ActivityDetailHero({
   hideStatus?: boolean;
 }) {
   const isPublished = activity.status === 'PUBLISHED';
+  const isScheduled = activity.status === 'SCHEDULED';
   const isDraft = activity.status === 'DRAFT';
 
   const imageSrc =
@@ -78,12 +80,20 @@ export function ActivityDetailHero({
               className={`rounded-full px-3 py-1 font-manrope text-xs font-semibold leading-4 ${
                 isPublished
                   ? 'bg-white text-[#007b75] shadow-xs'
-                  : isDraft
-                    ? 'border border-[#fef3c7] bg-[#fffbeb] text-[#b45309]'
-                    : 'border border-[#e5e7eb] bg-[#f3f4f6] text-[#6b7280]'
+                  : isScheduled
+                    ? 'border border-[#c7d2fe] bg-[#eef2ff] text-[#3730a3]'
+                    : isDraft
+                      ? 'border border-[#fef3c7] bg-[#fffbeb] text-[#b45309]'
+                      : 'border border-[#e5e7eb] bg-[#f3f4f6] text-[#6b7280]'
               }`}
             >
-              {isPublished ? 'Published' : isDraft ? 'Draft' : 'Archived'}
+              {isPublished
+                ? 'Published'
+                : isScheduled
+                  ? `Scheduled${activity.scheduledPublishAt ? ` · ${formatScheduledDateTime(activity.scheduledPublishAt)}` : ''}`
+                  : isDraft
+                    ? 'Draft'
+                    : 'Archived'}
             </span>
           </div>
         )}

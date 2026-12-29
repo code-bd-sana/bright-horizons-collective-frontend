@@ -70,6 +70,7 @@ const filterOptions: Record<FilterName, { label: string; options: FilterOption[]
     options: [
       { label: 'All Statuses', value: 'all' },
       { label: 'Published', value: 'PUBLISHED' },
+      { label: 'Scheduled', value: 'SCHEDULED' },
       { label: 'Draft', value: 'DRAFT' },
       { label: 'Archived', value: 'ARCHIVED' },
     ],

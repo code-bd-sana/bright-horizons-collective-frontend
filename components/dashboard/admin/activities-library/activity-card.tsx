@@ -3,6 +3,7 @@
 import {
   Archive,
   Calendar,
+  CalendarClock,
   Clock3,
   Copy,
   Eye,
@@ -14,6 +15,7 @@ import {
 } from 'lucide-react';
 import Image from 'next/image';
 import Link from 'next/link';
+import { formatScheduledDateTime } from '@/components/dashboard/admin/scheduling/schedule-utils';
 import type { Activity } from '@/features/activities/model/activity.types';
 
 function formatAgeRange(minMonths: number, maxMonths: number): string {
@@ -55,6 +57,7 @@ export function ActivityCard({
   activity,
   onArchive,
   onPublish,
+  onSchedule,
   onDelete,
   onDuplicate,
   isArchiving = false,
@@ -63,12 +66,14 @@ export function ActivityCard({
   activity: Activity;
   onArchive?: (activity: Activity) => void;
   onPublish?: (activity: Activity) => void;
+  onSchedule?: (activity: Activity) => void;
   onDelete?: (activity: Activity) => void;
   onDuplicate?: (activity: Activity) => void;
   isArchiving?: boolean;
   isDeleting?: boolean;
 }) {
   const isPublished = activity.status === 'PUBLISHED';
+  const isScheduled = activity.status === 'SCHEDULED';
   const isDraft = activity.status === 'DRAFT';
   const isArchived = activity.status === 'ARCHIVED';
 
@@ -95,12 +100,14 @@ export function ActivityCard({
           className={`absolute right-4 top-3 rounded-full px-3 py-1 font-manrope text-xs font-semibold leading-4 ${
             isPublished
               ? 'bg-white text-[#007b75] shadow-xs'
-              : isDraft
-                ? 'bg-[#fffbeb] text-[#b45309] border border-[#fef3c7]'
-                : 'bg-[#f3f4f6] text-[#6b7280] border border-[#e5e7eb]'
+              : isScheduled
+                ? 'border border-[#c7d2fe] bg-[#eef2ff] text-[#3730a3]'
+                : isDraft
+                  ? 'border border-[#fef3c7] bg-[#fffbeb] text-[#b45309]'
+                  : 'border border-[#e5e7eb] bg-[#f3f4f6] text-[#6b7280]'
           }`}
         >
-          {isPublished ? 'Published' : isDraft ? 'Draft' : 'Archived'}
+          {isPublished ? 'Published' : isScheduled ? 'Scheduled' : isDraft ? 'Draft' : 'Archived'}
         </span>
       </div>
 
@@ -126,8 +133,24 @@ export function ActivityCard({
 
         <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-2 font-manrope text-xs leading-4.5 text-[#668a9e] 2xl:flex-nowrap 2xl:justify-between 2xl:gap-0">
           <span className="flex items-center gap-1.5">
-            <Calendar aria-hidden="true" size={14} strokeWidth={1.5} />
-            {formatDate(activity.activityDate || activity.createdAt)}
+            {isScheduled && activity.scheduledPublishAt ? (
+              <>
+                <CalendarClock
+                  aria-hidden="true"
+                  size={14}
+                  strokeWidth={1.5}
+                  className="text-[#3730a3]"
+                />
+                <span className="font-medium text-[#3730a3]">
+                  {formatScheduledDateTime(activity.scheduledPublishAt)}
+                </span>
+              </>
+            ) : (
+              <>
+                <Calendar aria-hidden="true" size={14} strokeWidth={1.5} />
+                {formatDate(activity.activityDate || activity.createdAt)}
+              </>
+            )}
           </span>
           <span className="flex items-center gap-1.5">
             <Clock3 aria-hidden="true" size={14} strokeWidth={1.5} />
@@ -159,6 +182,16 @@ export function ActivityCard({
               <PencilLine aria-hidden="true" size={15} strokeWidth={1.5} />
               Edit
             </Link>
+            {(isDraft || isScheduled) && onSchedule && (
+              <button
+                type="button"
+                onClick={() => onSchedule(activity)}
+                className="inline-flex items-center gap-1.5 font-manrope text-sm leading-5.5 text-[#3730a3] transition-colors hover:text-[#2c2585]"
+              >
+                <CalendarClock aria-hidden="true" size={15} strokeWidth={1.5} />
+                {isScheduled ? 'Reschedule' : 'Schedule'}
+              </button>
+            )}
             <button
               type="button"
               onClick={() => onDuplicate?.(activity)}

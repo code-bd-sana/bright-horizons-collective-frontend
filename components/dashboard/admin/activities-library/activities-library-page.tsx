@@ -20,6 +20,10 @@ import { ActivityDeleteModal } from './activity-delete-modal';
 import { ActivityPublishModal } from './activity-publish-modal';
 import { ActivityFilters, type ActivityFiltersState, type FilterName } from './activity-filters';
 import { ActivitySummaryCards } from './activity-summary-cards';
+import {
+  ScheduleContentModal,
+  type ScheduleContentTarget,
+} from '@/components/dashboard/admin/scheduling/schedule-content-modal';
 
 const defaultFilters: ActivityFiltersState = {
   search: '',
@@ -56,6 +60,7 @@ export function ActivitiesLibraryPage() {
   const [filters, setFilters] = useState<ActivityFiltersState>(defaultFilters);
   const [publishTarget, setPublishTarget] = useState<Activity | null>(null);
   const [deleteTarget, setDeleteTarget] = useState<Activity | null>(null);
+  const [scheduleTarget, setScheduleTarget] = useState<ScheduleContentTarget | null>(null);
   const [archivingId, setArchivingId] = useState<string | null>(null);
 
   const updateActivityMutation = useUpdateActivity();
@@ -262,6 +267,14 @@ export function ActivitiesLibraryPage() {
                 }
                 onArchive={handleArchive}
                 onPublish={setPublishTarget}
+                onSchedule={(item) =>
+                  setScheduleTarget({
+                    id: item.id,
+                    title: item.title,
+                    status: item.status,
+                    scheduledPublishAt: item.scheduledPublishAt,
+                  })
+                }
                 onDelete={setDeleteTarget}
                 onDuplicate={handleDuplicate}
               />
@@ -281,6 +294,49 @@ export function ActivitiesLibraryPage() {
         isDeleting={deleteActivityMutation.isPending}
         onClose={() => setDeleteTarget(null)}
         onConfirm={handleConfirmDelete}
+      />
+      <ScheduleContentModal
+        key={scheduleTarget?.id ?? 'none'}
+        target={scheduleTarget}
+        itemLabel="Activity"
+        isPending={updateActivityMutation.isPending}
+        onClose={() => setScheduleTarget(null)}
+        onSchedule={async (id, scheduledPublishAt) => {
+          try {
+            await updateActivityMutation.mutateAsync({
+              id,
+              input: { status: 'SCHEDULED', scheduledPublishAt },
+            });
+            toast.success('Activity scheduled for publication.');
+            setScheduleTarget(null);
+          } catch (err: unknown) {
+            toast.error(err instanceof Error ? err.message : 'Failed to schedule activity.');
+          }
+        }}
+        onCancelSchedule={async (id) => {
+          try {
+            await updateActivityMutation.mutateAsync({
+              id,
+              input: { status: 'DRAFT', scheduledPublishAt: null },
+            });
+            toast.success('Schedule cancelled and moved back to Draft.');
+            setScheduleTarget(null);
+          } catch (err: unknown) {
+            toast.error(err instanceof Error ? err.message : 'Failed to cancel schedule.');
+          }
+        }}
+        onPublishNow={async (id) => {
+          try {
+            await updateActivityMutation.mutateAsync({
+              id,
+              input: { status: 'PUBLISHED', scheduledPublishAt: null },
+            });
+            toast.success('Activity published now.');
+            setScheduleTarget(null);
+          } catch (err: unknown) {
+            toast.error(err instanceof Error ? err.message : 'Failed to publish activity.');
+          }
+        }}
       />
     </section>
   );
