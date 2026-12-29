@@ -1,6 +1,6 @@
 'use client';
 
-import { Plus } from 'lucide-react';
+import { History, Plus } from 'lucide-react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useMemo, useState } from 'react';
@@ -173,14 +173,23 @@ export function ParentResourcesPage() {
             parents.
           </p>
         </div>
-        <Link
-          href="/dashboard/admin/parent-resources/add-resource"
-          onClick={() => resetForm()}
-          className="flex h-10 w-full items-center justify-center gap-2 rounded-full bg-[#2f7d7e] px-4 py-2.5 font-nunito text-sm font-medium leading-5 tracking-[-0.084px] text-white sm:w-auto"
-        >
-          <Plus aria-hidden="true" size={16} strokeWidth={2} />
-          Add Resource
-        </Link>
+        <div className="flex w-full flex-col gap-2.5 sm:w-auto sm:flex-row sm:items-center">
+          <Link
+            href="/dashboard/admin/parent-resources/history"
+            className="flex h-10 w-full items-center justify-center gap-2 rounded-full border border-[#accbcb] bg-white px-4 py-2.5 font-nunito text-sm font-medium leading-5 tracking-[-0.084px] text-[#174a4d] transition-colors hover:bg-[#edf6f2] sm:w-auto"
+          >
+            <History aria-hidden="true" size={16} strokeWidth={2} />
+            Claim &amp; Purchase History
+          </Link>
+          <Link
+            href="/dashboard/admin/parent-resources/add-resource"
+            onClick={() => resetForm()}
+            className="flex h-10 w-full items-center justify-center gap-2 rounded-full bg-[#2f7d7e] px-4 py-2.5 font-nunito text-sm font-medium leading-5 tracking-[-0.084px] text-white transition-colors hover:bg-[#236364] sm:w-auto"
+          >
+            <Plus aria-hidden="true" size={16} strokeWidth={2} />
+            Add Resource
+          </Link>
+        </div>
       </header>
       <div className="mt-8 space-y-8">
         <ResourceSummary />

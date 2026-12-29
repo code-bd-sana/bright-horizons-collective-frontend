@@ -9,4 +9,6 @@ export const parentResourceKeys = {
   details: () => [...parentResourceKeys.all, 'detail'] as const,
   detail: (id: string) => [...parentResourceKeys.details(), id] as const,
   adminSummary: () => [...parentResourceKeys.all, 'admin-summary'] as const,
+  adminHistory: (filters: Record<string, unknown> = {}) =>
+    [...parentResourceKeys.all, 'admin-history', filters] as const,
 };
