@@ -1,6 +1,6 @@
 export type ResourceType =
   'ARTICLE' | 'WORKSHEET' | 'CHECKLIST' | 'PRINTABLE' | 'GUIDE' | 'TOOLKIT' | 'BUNDLE' | 'PDF';
-export type ContentStatus = 'DRAFT' | 'PUBLISHED' | 'ARCHIVED';
+export type ContentStatus = 'DRAFT' | 'SCHEDULED' | 'PUBLISHED' | 'ARCHIVED';
 
 export type UiResourceType =
   'Article' | 'Worksheet' | 'Checklist' | 'Printable' | 'Guide' | 'Toolkit' | 'Bundle' | 'PDF';
@@ -61,6 +61,7 @@ export type ParentResource = {
   seoTitle?: string | null;
   seoDescription?: string | null;
   status: ContentStatus;
+  scheduledPublishAt?: string | null;
   isFavorited?: boolean;
   purchaseCount?: number;
   resourceDate?: string | null;
@@ -88,6 +89,7 @@ export type CreateParentResourceInput = {
   seoDescription?: string;
   resourceDate?: string;
   status?: ContentStatus;
+  scheduledPublishAt?: string | null;
 };
 
 export type ParentResourcePurchaseRecord = {
@@ -116,6 +118,7 @@ export type ParentResourceSummary = {
   printables: number;
   pdfs: number;
   published: number;
+  scheduled?: number;
   draft: number;
   archived: number;
   totalClaims?: number;

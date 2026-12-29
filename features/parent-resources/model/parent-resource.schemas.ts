@@ -10,7 +10,7 @@ export const resourceTypeSchema = z.enum([
   'BUNDLE',
   'PDF',
 ]);
-export const contentStatusSchema = z.enum(['DRAFT', 'PUBLISHED', 'ARCHIVED']);
+export const contentStatusSchema = z.enum(['DRAFT', 'SCHEDULED', 'PUBLISHED', 'ARCHIVED']);
 
 export const resourceAttachmentSchema = z.object({
   name: z.string(),
@@ -48,6 +48,11 @@ export const backendParentResourceSchema = z.object({
   seoTitle: z.string().nullable().optional(),
   seoDescription: z.string().nullable().optional(),
   status: contentStatusSchema,
+  scheduledPublishAt: z
+    .string()
+    .or(z.date().transform((d) => d.toISOString()))
+    .nullable()
+    .optional(),
   isFavorited: z.boolean().optional(),
   purchaseCount: z.number().int().nonnegative().optional(),
   resourceDate: z
@@ -92,6 +97,7 @@ export const parentResourceAdminSummaryEnvelopeSchema = z.object({
     printables: z.number().default(0),
     pdfs: z.number().default(0),
     published: z.number().default(0),
+    scheduled: z.number().default(0),
     draft: z.number().default(0),
     archived: z.number().default(0),
     totalClaims: z.number().default(0),

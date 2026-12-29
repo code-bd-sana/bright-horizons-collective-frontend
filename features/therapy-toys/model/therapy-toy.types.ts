@@ -1,4 +1,4 @@
-export const THERAPY_TOY_STATUSES = ['DRAFT', 'PUBLISHED', 'ARCHIVED'] as const;
+export const THERAPY_TOY_STATUSES = ['DRAFT', 'SCHEDULED', 'PUBLISHED', 'ARCHIVED'] as const;
 export const MEMBERSHIP_TIERS = ['LITTLE_STEPS', 'GROW_TOGETHER', 'PERSONALIZED_PATHWAYS'] as const;
 export const THERAPY_TOY_SORT_FIELDS = [
   'createdAt',
@@ -35,6 +35,7 @@ export interface TherapyToy {
   relatedResourcesIds: string[];
   accessLevel: MembershipTier[];
   status: TherapyToyStatus;
+  scheduledPublishAt?: string | null;
   toyDate?: string | null;
   createdAt: string;
   updatedAt: string;
@@ -104,6 +105,7 @@ export interface CreateTherapyToyInput {
   relatedResourcesIds?: string[];
   accessLevel?: MembershipTier[];
   status?: TherapyToyStatus;
+  scheduledPublishAt?: string | null;
   toyDate?: string;
 }
 
@@ -119,6 +121,7 @@ export interface UpdateTherapyToyVariables {
 export interface TherapyToyAdminSummary {
   total: number;
   published: number;
+  scheduled: number;
   draft: number;
   archived: number;
   categories: number;

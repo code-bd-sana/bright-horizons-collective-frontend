@@ -54,6 +54,7 @@ export interface ResourceFormState {
 
   // Status
   status: ContentStatus;
+  scheduledPublishAt: string | null;
 
   // Edit Mode
   editingResourceId: string | null;
@@ -119,6 +120,7 @@ const initialState = {
   seoDescription: '',
   keywords: '',
   status: 'DRAFT' as ContentStatus,
+  scheduledPublishAt: null as string | null,
 };
 
 export const useResourceFormStore = create<ResourceFormState>((set, get) => ({
@@ -203,6 +205,7 @@ export const useResourceFormStore = create<ResourceFormState>((set, get) => ({
       seoDescription: resource.seoDescription || '',
       keywords: '',
       status: resource.status || 'DRAFT',
+      scheduledPublishAt: resource.scheduledPublishAt ?? null,
     });
   },
 
@@ -252,6 +255,7 @@ export const useResourceFormStore = create<ResourceFormState>((set, get) => ({
       seoTitle: state.seoTitle.trim() || undefined,
       seoDescription: state.seoDescription.trim() || undefined,
       status: state.status,
+      scheduledPublishAt: state.status === 'SCHEDULED' ? state.scheduledPublishAt : null,
     };
   },
 }));

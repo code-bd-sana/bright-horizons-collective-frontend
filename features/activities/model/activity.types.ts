@@ -1,5 +1,5 @@
 export type ActivityDifficulty = 'EASY' | 'MODERATE' | 'CHALLENGING';
-export type ActivityStatus = 'DRAFT' | 'PUBLISHED' | 'ARCHIVED';
+export type ActivityStatus = 'DRAFT' | 'SCHEDULED' | 'PUBLISHED' | 'ARCHIVED';
 
 export type ActivityMaterial = {
   name: string;
@@ -34,6 +34,7 @@ export type Activity = {
   safetyNotes?: string | null;
   accessLevel: string[];
   status: ActivityStatus;
+  scheduledPublishAt?: string | null;
   isFavorited?: boolean;
   isCompleted?: boolean;
   activityDate?: string | null;
@@ -63,6 +64,7 @@ export type CreateActivityInput = {
   safetyNotes?: string;
   accessLevel?: string[];
   status?: ActivityStatus;
+  scheduledPublishAt?: string | null;
   activityDate?: string;
 };
 
@@ -76,6 +78,7 @@ export type UpdateActivityVariables = {
 export type ActivitySummary = {
   total: number;
   published: number;
+  scheduled: number;
   draft: number;
   archived: number;
   categories: number;

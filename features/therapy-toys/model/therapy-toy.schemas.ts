@@ -55,6 +55,7 @@ const therapyToyInputShape = {
     })
     .optional(),
   status: therapyToyStatusSchema.optional(),
+  scheduledPublishAt: z.string().nullable().optional(),
   toyDate: z.string().optional(),
 };
 
@@ -152,6 +153,7 @@ export const therapyToySchema = z.object({
   relatedResourcesIds: z.array(z.string()).default([]),
   accessLevel: z.array(membershipTierSchema),
   status: therapyToyStatusSchema,
+  scheduledPublishAt: z.string().nullable().optional(),
   toyDate: z.string().nullable().optional(),
   createdAt: z.string().datetime(),
   updatedAt: z.string().datetime(),
@@ -172,6 +174,7 @@ export const therapyToyPageSchema = z.object({
 export const therapyToyAdminSummarySchema = z.object({
   total: z.number().int().nonnegative(),
   published: z.number().int().nonnegative(),
+  scheduled: z.number().int().nonnegative().default(0),
   draft: z.number().int().nonnegative(),
   archived: z.number().int().nonnegative(),
   categories: z.number().int().nonnegative(),
